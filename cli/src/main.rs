@@ -95,14 +95,13 @@ async fn run() -> anyhow::Result<()> {
     if let Some(cache_file) = cli.cache_file {
         rp = rp.storage(Box::new(FileStorage::new(cache_file)));
     }
-    if let Some(report_dir) = cli.report_dir {
-        rp = rp.reporter(Box::new(FileReporter::new(report_dir)));
-    }
-
     if cli.report {
         rp = rp
             .report()
             .reporter(Box::new(FileReporter::new("rustypipe_reports")));
+    }
+    if let Some(report_dir) = cli.report_dir {
+        rp = rp.reporter(Box::new(FileReporter::new(report_dir)));
     }
     if let Some(lang) = cli.lang {
         rp = rp.lang(Language::from_str(&lang).context("invalid language")?);
