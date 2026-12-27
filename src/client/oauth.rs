@@ -3,7 +3,8 @@
 use std::fmt;
 use std::time::{Duration, Instant};
 
-use reqwest::header;
+use reqwest::{header, Response};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
@@ -121,6 +122,14 @@ impl OauthToken {
     }
 }
 
+/// Read the JSON answer of the login server, with the size limit of all answers
+async fn read_answer<T: DeserializeOwned>(response: Response) -> Result<T, Error> {
+    let text = util::read_text(response).await?;
+    // Without the parser's message, which may quote a token
+    serde_json::from_str(&text)
+        .map_err(|_| Error::Http("the answer of the login server could not be read".into()))
+}
+
 impl RustyPipe {
     /// Get a new device code for logging into YouTube
     pub async fn user_auth_get_code(&self) -> Result<OauthDeviceCode, Error> {
@@ -133,7 +142,8 @@ impl RustyPipe {
             scope: OAUTH_SCOPES,
         };
 
-        self.inner
+        let response = self
+            .inner
             .http
             .post("https://www.youtube.com/o/oauth2/device/code")
             .header(header::USER_AGENT, TV_UA)
@@ -142,10 +152,8 @@ impl RustyPipe {
             .json(&code_request)
             .send()
             .await?
-            .error_for_status()?
-            .json::<OauthDeviceCode>()
-            .await
-            .map_err(Error::from)
+            .error_for_status()?;
+        read_answer(response).await
     }
 
     /// Attempt to log in the user using the given device code
@@ -166,7 +174,7 @@ impl RustyPipe {
             grant_type: "http://oauth.net/grant_type/device/1.0",
         };
 
-        let token_response = self
+        let response = self
             .inner
             .http
             .post("https://www.youtube.com/o/oauth2/token")
@@ -176,11 +184,9 @@ impl RustyPipe {
             .json(&token_request)
             .send()
             .await?
-            .error_for_status()?
-            .json::<OauthTokenResponse>()
-            .await?;
+            .error_for_status()?;
 
-        match token_response {
+        match read_answer::<OauthTokenResponse>(response).await? {
             OauthTokenResponse::Ok(token) => {
                 let token = OauthToken::from_response(token, None)?;
                 self.inner.cache.set_oauth_token(token);
@@ -263,7 +269,7 @@ impl RustyPipe {
             if let Ok(OauthTokenResponse::Error {
                 error,
                 error_description,
-            }) = resp.json::<OauthTokenResponse>().await
+            }) = read_answer::<OauthTokenResponse>(resp).await
             {
                 // User is already logged out
                 if error == "invalid_token" {
@@ -298,7 +304,7 @@ impl RustyPipe {
             grant_type: "refresh_token",
         };
 
-        let token_response = self
+        let response = self
             .inner
             .http
             .post("https://www.youtube.com/o/oauth2/token")
@@ -307,11 +313,9 @@ impl RustyPipe {
             .header(header::REFERER, YOUTUBE_TV_URL)
             .json(&token_request)
             .send()
-            .await?
-            .json::<OauthTokenResponse>()
             .await?;
 
-        match token_response {
+        match read_answer::<OauthTokenResponse>(response).await? {
             OauthTokenResponse::Ok(token) => {
                 OauthToken::from_response(token, Some(refresh_token.to_owned()))
             }
@@ -349,5 +353,55 @@ impl RustyPipe {
         } else {
             Err(Error::Auth(AuthError::NoLogin))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+
+    use reqwest::Client;
+    use tokio::task;
+
+    use super::*;
+
+    /// The answer of a local server: `json`, then as many MiB of spaces
+    async fn answer(json: &'static str, padding_mib: usize) -> Result<OauthTokenResponse, Error> {
+        const MIB: usize = 1024 * 1024;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let server = task::spawn_blocking(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let read = stream.read(&mut [0; 4096]).unwrap();
+            assert_ne!(read, 0, "a request was sent");
+            let length = json.len() + padding_mib * MIB;
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {length}\r\n\r\n{json}");
+            stream.write_all(head.as_bytes()).unwrap();
+            let spaces = vec![b' '; MIB];
+            for _ in 0..padding_mib {
+                // The client hangs up once it has read too much
+                if stream.write_all(&spaces).is_err() {
+                    break;
+                }
+            }
+        });
+        let client = Client::builder().no_proxy().build().unwrap();
+        let answer = read_answer(client.get(url).send().await.unwrap()).await;
+        // Awaited, not joined: the client's side is closed by this thread
+        server.await.unwrap();
+        answer
+    }
+
+    #[tokio::test]
+    async fn answers_of_the_login_server_are_limited_in_size() {
+        let json = r#"{"error":"authorization_pending"}"#;
+        let small = answer(json, 1).await;
+        assert!(
+            matches!(small, Ok(OauthTokenResponse::Error { .. })),
+            "a normal answer is read"
+        );
+        assert!(answer(json, 65).await.is_err(), "a huge answer is refused");
     }
 }
