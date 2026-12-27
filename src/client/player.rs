@@ -553,78 +553,7 @@ impl MapResponse<VideoPlayer> for response::Player {
     ) -> Result<MapResult<VideoPlayer>, ExtractionError> {
         let mut warnings = vec![];
 
-        // Check playability status
-        let is_live = match self.playability_status {
-            PlayabilityStatus::Ok { live_streamability } => {
-                live_streamability.is_some()
-            }
-            PlayabilityStatus::Unplayable {
-                reason,
-                error_screen,
-            } => {
-                let mut msg = reason;
-                if let Some(error_screen) = error_screen.player_error_message_renderer {
-                    msg.push_str(" - ");
-                    msg.push_str(&error_screen.subreason);
-                }
-
-                let reason = if error_screen.player_captcha_view_model.is_some() {
-                    UnavailabilityReason::Captcha
-                } else {
-                    msg.split_whitespace()
-                        .find_map(|word| match word {
-                            "payment" => Some(UnavailabilityReason::Paid),
-                            "Premium" => Some(UnavailabilityReason::Premium),
-                            "members-only" => Some(UnavailabilityReason::MembersOnly),
-                            "country" => Some(UnavailabilityReason::Geoblocked),
-                            "version" | "websites" => Some(UnavailabilityReason::UnsupportedClient),
-                            "bot" => Some(UnavailabilityReason::IpBan),
-                            "VPN/Proxy" => Some(UnavailabilityReason::VpnBan),
-                            "later." => Some(UnavailabilityReason::TryAgain),
-                            _ => None,
-                        })
-                        .unwrap_or_default()
-                };
-                return Err(ExtractionError::Unavailable { reason, msg });
-            }
-            PlayabilityStatus::LoginRequired { reason, messages } => {
-                let mut msg = reason;
-                for m in &messages {
-                    if !msg.is_empty() {
-                        msg.push(' ');
-                    }
-                    msg.push_str(m);
-                }
-
-                // reason (age restriction): "Sign in to confirm your age"
-                // or: "This video may be inappropriate for some users."
-                // reason (private): "This video is private"
-                let reason = msg
-                    .split_whitespace()
-                    .find_map(|word| match word {
-                        "age" | "inappropriate" => Some(UnavailabilityReason::AgeRestricted),
-                        "private" => Some(UnavailabilityReason::Private),
-                        "bot" => Some(UnavailabilityReason::IpBan),
-                        _ => None,
-                    })
-                    .unwrap_or_default();
-                return Err(ExtractionError::Unavailable { reason, msg });
-            }
-            PlayabilityStatus::LiveStreamOffline { reason } => {
-                return Err(ExtractionError::Unavailable {
-                    reason: UnavailabilityReason::OfflineLivestream,
-                    msg: reason,
-                });
-            }
-            PlayabilityStatus::Error { reason } => {
-                // reason (censored): "This video has been removed for violating YouTube's policy on hate speech. Learn more about combating hate speech in your country."
-                // reason: "This video is unavailable"
-                return Err(ExtractionError::Unavailable {
-                    reason: UnavailabilityReason::Deleted,
-                    msg: reason,
-                });
-            }
-        };
+        let is_live = check_playability(self.playability_status)?;
 
         let streaming_data =
             self.streaming_data
@@ -731,49 +660,7 @@ impl MapResponse<VideoPlayer> for response::Player {
 
         let preview_frames = self
             .storyboards
-            .and_then(|sb| {
-                let spec = sb.player_storyboard_spec_renderer.spec;
-                let mut spec_parts = spec.split('|');
-                let url_tmpl = spec_parts.next()?;
-
-                Some(
-                    spec_parts
-                        .enumerate()
-                        .filter_map(|(i, fs_spec)| {
-                            // Example: 160#90#131#5#5#2000#M$M#rs$AOn4CLCV3TJ2Nty5fbw2r-Lqg4VDOZcVvQ
-                            let mut parts = fs_spec.split('#');
-
-                            let frame_width = parts.next()?.parse().ok()?;
-                            let frame_height = parts.next()?.parse().ok()?;
-                            let total_count = parts.next()?.parse().ok()?;
-                            let frames_per_page_x = parts.next()?.parse().ok()?;
-                            let frames_per_page_y = parts.next()?.parse().ok()?;
-                            let duration_per_frame = parts.next()?.parse().ok()?;
-
-                            let n = parts.next()?;
-                            let sigh = parts.next()?;
-
-                            let url = url_tmpl.replace("$L", &i.to_string()).replace("$N", n)
-                                + "&sigh="
-                                + sigh;
-
-                            let sprite_count =
-                                util::div_ceil(total_count, frames_per_page_x * frames_per_page_y);
-
-                            Some(Frameset {
-                                url_template: url,
-                                frame_width,
-                                frame_height,
-                                page_count: sprite_count,
-                                total_count,
-                                duration_per_frame,
-                                frames_per_page_x,
-                                frames_per_page_y,
-                            })
-                        })
-                        .collect(),
-                )
-            })
+            .and_then(|sb| map_storyboards(&sb.player_storyboard_spec_renderer.spec))
             .unwrap_or_default();
 
         let drm = streaming_data
@@ -825,6 +712,124 @@ impl MapResponse<VideoPlayer> for response::Player {
             warnings,
         })
     }
+}
+
+/// Return an error if the video cannot be played, otherwise whether it is live
+fn check_playability(status: PlayabilityStatus) -> Result<bool, ExtractionError> {
+    match status {
+        PlayabilityStatus::Ok { live_streamability } => Ok(live_streamability.is_some()),
+        PlayabilityStatus::Unplayable {
+            reason,
+            error_screen,
+        } => {
+            let mut msg = reason;
+            if let Some(error_screen) = error_screen.player_error_message_renderer {
+                msg.push_str(" - ");
+                msg.push_str(&error_screen.subreason);
+            }
+
+            let reason = if error_screen.player_captcha_view_model.is_some() {
+                UnavailabilityReason::Captcha
+            } else {
+                msg.split_whitespace()
+                    .find_map(|word| match word {
+                        "payment" => Some(UnavailabilityReason::Paid),
+                        "Premium" => Some(UnavailabilityReason::Premium),
+                        "members-only" => Some(UnavailabilityReason::MembersOnly),
+                        "country" => Some(UnavailabilityReason::Geoblocked),
+                        "version" | "websites" => Some(UnavailabilityReason::UnsupportedClient),
+                        "bot" => Some(UnavailabilityReason::IpBan),
+                        "VPN/Proxy" => Some(UnavailabilityReason::VpnBan),
+                        "later." => Some(UnavailabilityReason::TryAgain),
+                        _ => None,
+                    })
+                    .unwrap_or_default()
+            };
+            Err(ExtractionError::Unavailable { reason, msg })
+        }
+        PlayabilityStatus::LoginRequired { reason, messages } => {
+            let mut msg = reason;
+            for m in &messages {
+                if !msg.is_empty() {
+                    msg.push(' ');
+                }
+                msg.push_str(m);
+            }
+
+            // reason (age restriction): "Sign in to confirm your age"
+            // or: "This video may be inappropriate for some users."
+            // reason (private): "This video is private"
+            let reason = msg
+                .split_whitespace()
+                .find_map(|word| match word {
+                    "age" | "inappropriate" => Some(UnavailabilityReason::AgeRestricted),
+                    "private" => Some(UnavailabilityReason::Private),
+                    "bot" => Some(UnavailabilityReason::IpBan),
+                    _ => None,
+                })
+                .unwrap_or_default();
+            Err(ExtractionError::Unavailable { reason, msg })
+        }
+        PlayabilityStatus::LiveStreamOffline { reason } => {
+            Err(ExtractionError::Unavailable {
+                reason: UnavailabilityReason::OfflineLivestream,
+                msg: reason,
+            })
+        }
+        PlayabilityStatus::Error { reason } => {
+            // reason (censored): "This video has been removed for violating YouTube's policy on hate speech. Learn more about combating hate speech in your country."
+            // reason: "This video is unavailable"
+            Err(ExtractionError::Unavailable {
+                reason: UnavailabilityReason::Deleted,
+                msg: reason,
+            })
+        }
+    }
+}
+
+/// Map a storyboard specification: the URL template and the framesets,
+/// separated by `|`
+fn map_storyboards(spec: &str) -> Option<Vec<Frameset>> {
+    let mut spec_parts = spec.split('|');
+    let url_tmpl = spec_parts.next()?;
+
+    Some(
+        spec_parts
+            .enumerate()
+            .filter_map(|(i, frameset_spec)| map_frameset(url_tmpl, i, frameset_spec))
+            .collect(),
+    )
+}
+
+/// Map one frameset, e.g. `160#90#131#5#5#2000#M$M#rs$AOn4CLCV3TJ2Nty5fbw2r-Lqg4VDOZcVvQ`
+fn map_frameset(url_tmpl: &str, i: usize, frameset_spec: &str) -> Option<Frameset> {
+    let mut parts = frameset_spec.split('#');
+
+    let frame_width = parts.next()?.parse().ok()?;
+    let frame_height = parts.next()?.parse().ok()?;
+    let total_count = parts.next()?.parse().ok()?;
+    let frames_per_page_x = parts.next()?.parse().ok()?;
+    let frames_per_page_y = parts.next()?.parse().ok()?;
+    let duration_per_frame = parts.next()?.parse().ok()?;
+
+    let n = parts.next()?;
+    let sigh = parts.next()?;
+
+    let url_template =
+        url_tmpl.replace("$L", &i.to_string()).replace("$N", n) + "&sigh=" + sigh;
+
+    let page_count = util::div_ceil(total_count, frames_per_page_x * frames_per_page_y);
+
+    Some(Frameset {
+        url_template,
+        frame_width,
+        frame_height,
+        page_count,
+        total_count,
+        duration_per_frame,
+        frames_per_page_x,
+        frames_per_page_y,
+    })
 }
 
 /// The page a `get_watch` request states it was clicked on: the home page, which
