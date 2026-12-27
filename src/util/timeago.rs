@@ -273,17 +273,23 @@ pub fn parse_textual_date(
             .map(ParsedDate::Relative)
     } else {
         if nums.len() == 1 && nums[0] < 2000 {
-            if let Some(timeago) = TaTokenParser::new(&entry, by_char, false, &filtered_str).next()
-            {
-                return timeago
-                    .checked_mul(u8::try_from(nums[0]).ok()?)
-                    .map(ParsedDate::Relative);
+            if let Some(timeago) = parse_timeago(lang, textual_date) {
+                return Some(ParsedDate::Relative(timeago));
             }
         }
 
         let mut y: Option<u16> = None;
         let mut m = parse_textual_month(lang, &filtered_str);
         let mut d: Option<u8> = None;
+
+        // A single small number is only a month next to a year, and in languages which have
+        // no names for the months. Otherwise it is a day or an amount, and the word next to it
+        // is unknown.
+        let small_nums = nums.iter().filter(|n| **n <= 31).count();
+        let has_numeric_months = by_char || entry.months.is_empty();
+        if m.is_none() && small_nums == 1 && !(nums.len() == 2 && has_numeric_months) {
+            return None;
+        }
 
         for year_or_num in nums {
             let num = match u8::try_from(year_or_num) {
@@ -912,6 +918,12 @@ mod tests {
     )]
     #[case(Language::En, "300 days ago", None)]
     #[case(Language::En, "Feb 30, 2020", None)]
+    // Unknown words: the number is not the month
+    #[case(Language::En, "5 foos ago", None)]
+    #[case(Language::En, "Foo 5, 2021", None)]
+    #[case(Language::Pl, "5 foo 2021", None)]
+    #[case(Language::Fr, "il y a 2 a", Some(ParsedDate::Relative(TimeAgo { n: 2, unit: TimeUnit::Year })))]
+    #[case(Language::Vi, "tháng 3 năm 2021", Some(ParsedDate::Absolute(date!(2021-03-01))))]
     #[case(Language::Ja, "2023年7月", Some(ParsedDate::Absolute(date!(2023-07-01))))]
     #[case(Language::De, "Juli 2023", Some(ParsedDate::Absolute(date!(2023-07-01))))]
     fn t_parse_date(
