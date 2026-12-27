@@ -8,8 +8,8 @@
 //!   [string resolver](crate::client::RustyPipeQuery::resolve_string) is great for handling
 //!   arbitrary input and returns a [`UrlTarget`](crate::model::UrlTarget) enum that tells you
 //!   whether the given URL points to a video, channel, playlist, etc.
-//! - The validation functions of this module are meant vor validating specific data (video IDs,
-//!   channel IDs, playlist IDs) and return [`true`] if the given input is valid
+//! - The validation functions of this module are meant for validating specific data (video IDs,
+//!   channel IDs, playlist IDs) and return an error if the given input is invalid
 
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -57,8 +57,10 @@ pub fn channel_id<S: AsRef<str>>(channel_id: S) -> Result<(), Error> {
 /// Validate the given playlist ID
 ///
 /// YouTube playlist IDs start with the characters `PL` (user-created playlist),
-/// `RDCLAK` (YouTube Music-curated playlist) or `OLAK` (YouTube Music album),
-/// followed by at least 30 of these characters: `A-Za-z0-9_-`.
+/// `RD` (radio or, with `RDCLAK`, YouTube Music-curated playlist), `OLAK` (YouTube Music album)
+/// or `UU` (uploads of a channel), followed by 5 to 50 of these characters: `A-Za-z0-9_-`.
+///
+/// The playlists of the logged in user (`WL`, `LL`, `LM` and `SE`) are valid, too.
 ///
 /// # Examples
 /// ```
@@ -79,7 +81,7 @@ pub fn playlist_id<S: AsRef<str>>(playlist_id: S) -> Result<(), Error> {
 
 /// Validate the given album ID
 ///
-/// YouTube Music album IDs are exactly 17 characters long, start with the characters `MPREB_`,
+/// YouTube Music album IDs are exactly 17 characters long, start with the characters `MPREb_`,
 /// followed by 11 of these characters: `A-Za-z0-9_-`.
 ///
 /// # Examples
@@ -91,7 +93,7 @@ pub fn playlist_id<S: AsRef<str>>(playlist_id: S) -> Result<(), Error> {
 ///
 /// # Note
 ///
-/// Albums on YouTube Music have an album ID (`MPREB_...`) and a playlist ID
+/// Albums on YouTube Music have an album ID (`MPREb_...`) and a playlist ID
 /// (`OLAK...`). If you open an album on the YouTube Music website, the address bar shows
 /// the playlist ID, not the album ID.
 ///
@@ -108,7 +110,7 @@ pub fn album_id<S: AsRef<str>>(album_id: S) -> Result<(), Error> {
 /// Validate the given radio ID
 ///
 /// YouTube radio IDs start with the characters `RD`,
-/// followed by at least 13 of these characters: `A-Za-z0-9_-`.
+/// followed by 13 to 50 of these characters: `A-Za-z0-9_-`.
 ///
 /// # Radio types
 ///
@@ -163,20 +165,21 @@ pub fn genre_id<S: AsRef<str>>(genre_id: S) -> Result<(), Error> {
 
 /// Validate the given related tracks ID
 ///
-/// YouTube related IDs are exactly 17 characters long, start with the characters `MPTRt_`,
-/// followed by 11 of these characters: `A-Za-z0-9_-`.
+/// YouTube related IDs start with the characters `MPTRt_`, followed by 11 of these characters:
+/// `A-Za-z0-9_-`. Some end in a hyphen and a number.
 ///
 /// # Examples
 ///
 /// ```
 /// # use rustypipe::validate;
 /// assert!(validate::track_related_id("MPTRt_wrKjTn9hmry").is_ok());
+/// assert!(validate::track_related_id("MPTRt_4xbv14CiQJm-1").is_ok());
 /// assert!(validate::track_related_id("Abcd").is_err());
 /// assert!(validate::track_related_id("Abcdt_wrKjTn9hmry").is_err());
 /// ```
 pub fn track_related_id<S: AsRef<str>>(related_id: S) -> Result<(), Error> {
     static RELATED_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^MPTRt_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
+        Lazy::new(|| Regex::new(r"^MPTRt_[A-Za-z0-9_-]{11}(?:-[0-9]+)?$").expect("valid pattern"));
 
     check(
         RELATED_ID_REGEX.is_match(related_id.as_ref()),
@@ -186,20 +189,21 @@ pub fn track_related_id<S: AsRef<str>>(related_id: S) -> Result<(), Error> {
 
 /// Validate the given lyrics ID
 ///
-/// YouTube lyrics IDs are exactly 17 characters long, start with the characters `MPLYt_`,
-/// followed by 11 of these characters: `A-Za-z0-9_-`.
+/// YouTube lyrics IDs start with the characters `MPLYt_`, followed by 11 of these characters:
+/// `A-Za-z0-9_-`. Some end in a hyphen and a number.
 ///
 /// # Examples
 ///
 /// ```
 /// # use rustypipe::validate;
 /// assert!(validate::track_lyrics_id("MPLYt_wrKjTn9hmry").is_ok());
+/// assert!(validate::track_lyrics_id("MPLYt_4xbv14CiQJm-1").is_ok());
 /// assert!(validate::track_lyrics_id("Abcd").is_err());
 /// assert!(validate::track_lyrics_id("Abcdt_wrKjTn9hmry").is_err());
 /// ```
 pub fn track_lyrics_id<S: AsRef<str>>(lyrics_id: S) -> Result<(), Error> {
     static LYRICS_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^MPLYt_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
+        Lazy::new(|| Regex::new(r"^MPLYt_[A-Za-z0-9_-]{11}(?:-[0-9]+)?$").expect("valid pattern"));
 
     check(
         LYRICS_ID_REGEX.is_match(lyrics_id.as_ref()),
@@ -209,7 +213,7 @@ pub fn track_lyrics_id<S: AsRef<str>>(lyrics_id: S) -> Result<(), Error> {
 
 /// Validate the given channel handle
 ///
-/// YouTube channel handles can be up to 30 characters long and start with an `@`.
+/// YouTube channel handles start with an `@`, followed by up to 30 characters.
 /// Allowed characters are letters and numbers (Unicode), underscores (`_`), hyphens (`-`),
 /// full stops (`.`) and middle dots (`· U+00B7`)
 ///
