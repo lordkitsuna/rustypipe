@@ -356,6 +356,28 @@ async fn client_wide_cookie_still_works_without_a_per_call_cookie() {
     assert!(cookies(&req).contains(&GLOBAL_COOKIE));
 }
 
+/// A continuation is asked for with the visitor data of its first page, even if
+/// the query has its own; the context of the body names the same.
+#[tokio::test]
+async fn header_and_body_name_the_same_visitor() {
+    let rp = offline_client().await;
+    let query = rp.query().visitor_data("query");
+    for (ctype, name) in [
+        (ClientType::Desktop, "x-goog-visitor-id"),
+        (ClientType::Mobile, "x-goog-eom-visitor-id"),
+    ] {
+        for (of_request, expected) in [(Some("page"), "page"), (None, "query")] {
+            let request = query
+                .request_builder(ctype, "browse", of_request)
+                .await
+                .unwrap()
+                .build()
+                .unwrap();
+            assert_eq!(header(&request, name), Some(expected), "{ctype:?}");
+        }
+    }
+}
+
 /// If YouTube cannot be asked for its version, the last one it stated is used,
 /// not the much older built-in one.
 #[tokio::test]

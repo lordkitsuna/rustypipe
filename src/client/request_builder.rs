@@ -22,7 +22,7 @@ impl RustyPipeQuery {
     /// # Parameters
     /// - `ctype`: Client type (`Desktop`, `DesktopMusic`, `Android`, ...)
     /// - `endpoint`: YouTube API endpoint (`https://www.youtube.com/youtubei/v1/<XYZ>?key=...`)
-    /// - `visitor_data`: YouTube visitor data ID
+    /// - `visitor_data`: YouTube visitor data ID of the request's context; `None`: that of the query
     pub(super) async fn request_builder(
         &self,
         ctype: ClientType,
@@ -109,7 +109,7 @@ impl RustyPipeQuery {
         r = r
             .header(header::CONTENT_TYPE, "application/json")
             .header(header::USER_AGENT, self.user_agent(ctype).as_ref());
-        if let Some(vdata) = self.opts.visitor_data.as_deref().or(visitor_data) {
+        if let Some(vdata) = visitor_data.or(self.opts.visitor_data.as_deref()) {
             r = r.header("X-Goog-EOM-Visitor-Id", vdata);
         }
 
@@ -209,7 +209,7 @@ impl RustyPipeQuery {
                 r = r.header("X-Goog-PageId", page_id);
             }
         }
-        if let Some(vdata) = self.opts.visitor_data.as_deref().or(visitor_data) {
+        if let Some(vdata) = visitor_data.or(self.opts.visitor_data.as_deref()) {
             r = r.header("X-Goog-Visitor-Id", vdata);
         }
         Ok(r.header("X-Origin", YOUTUBE_HOME_URL)
