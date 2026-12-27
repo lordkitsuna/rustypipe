@@ -633,6 +633,13 @@ fn lockup_overlay_info(overlays: &[ImageViewOverlay]) -> (Option<u32>, bool, boo
     (duration, is_live, is_upcoming)
 }
 
+/// If the text is a time like "4 years ago" and not a number like "1.3M views", whose unit
+/// can also be read as minutes
+fn is_timeago(lang: Language, txt: &str) -> bool {
+    timeago::parse_timeago(lang, txt).is_some()
+        && util::parse_large_numstr::<u64>(txt, lang) == util::parse_numeric::<u64>(txt).ok()
+}
+
 impl<T> YouTubeListMapper<T> {
     pub fn new(lang: Language) -> Self {
         Self {
@@ -806,15 +813,22 @@ impl<T> YouTubeListMapper<T> {
             });
         let video_info2 = video_info.next();
 
+        let is_live = video.thumbnail_overlays.is_live();
+        // Only "Streamed 4 years ago", without a view count
+        let only_date = !is_live
+            && video.upcoming_event_data.is_none()
+            && video_info2.is_none()
+            && video_info1
+                .as_deref()
+                .is_some_and(|txt| is_timeago(self.lang, txt));
+
         // RU: "7 лет назад" " • " "210 млн просмотров" (order flipped)
         let (view_count_txt, publish_date_txt) =
-            if self.lang == Language::Ru && video_info2.is_some() {
+            if only_date || (self.lang == Language::Ru && video_info2.is_some()) {
                 (video_info2, video_info1)
             } else {
                 (video_info1, video_info2)
             };
-
-        let is_live = video.thumbnail_overlays.is_live();
 
         let publish_date = video
             .upcoming_event_data
@@ -1325,6 +1339,42 @@ mod tests {
             link(r#"{"clickTrackingParams": "click", "reelWatchEndpoint": {}}"#),
             None
         );
+    }
+
+    /// A playlist video with the given `videoInfo`
+    fn playlist_video(info: &str) -> VideoItem {
+        let json = format!(
+            r#"{{
+            "videoId": "aaaaaaaaaaa",
+            "thumbnail": {{"thumbnails": []}},
+            "title": {{"simpleText": "A video"}},
+            "shortBylineText": {{"runs": [{{"text": "A channel"}}]}},
+            "videoInfo": {info}
+        }}"#
+        );
+        let video: PlaylistVideoRenderer = serde_json::from_str(&json).unwrap();
+        let mut mapper = YouTubeListMapper::<VideoItem>::new(Language::En);
+        let video = mapper.map_playlist_video(video);
+        assert!(mapper.warnings.is_empty(), "{:?}", mapper.warnings);
+        video
+    }
+
+    /// The date of an ended livestream is not its number of views
+    #[test]
+    fn playlist_video_with_only_a_date_or_views() {
+        let video = playlist_video(r#"{"simpleText": "Streamed 4 years ago"}"#);
+        assert_eq!(video.view_count, None);
+        assert_eq!(
+            video.publish_date_txt.as_deref(),
+            Some("Streamed 4 years ago")
+        );
+        assert!(video.publish_date.is_some());
+
+        for (txt, views) in [("1.3M views", 1_300_000), ("13 views", 13), ("No views", 0)] {
+            let video = playlist_video(&format!(r#"{{"simpleText": "{txt}"}}"#));
+            assert_eq!(video.view_count, Some(views), "{txt}");
+            assert_eq!(video.publish_date_txt, None, "{txt}");
+        }
     }
 
     /// A recommended or found playlist names its channel in the first row
