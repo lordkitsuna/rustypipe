@@ -31,7 +31,6 @@ approved = [
     "rand",
     "regex",
     "reqwest",
-    "ress",
     "rquickjs",
     "rstest",
     "serde",
