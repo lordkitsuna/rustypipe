@@ -41,10 +41,13 @@ const SECRET_HEADERS: [&str; 4] = [
     "x-goog-visitor-id",
 ];
 
-/// The same, and tokens made for them, as fields of the request body
+/// The same, tokens made for them and the DRM session, as fields of the request body
 static SECRET_FIELDS_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r#""(visitorData|poToken|encryptedTokenJarContents)":"(?:[^"\\]|\\.)*""#)
-        .expect("the pattern is constant and valid")
+    Regex::new(concat!(
+        r#""(visitorData|poToken|encryptedTokenJarContents|sessionId|licenseRequest|drmParams)""#,
+        r#":"(?:[^"\\]|\\.)*""#,
+    ))
+    .expect("the pattern is constant and valid")
 });
 
 /// The headers of a request for a report, without secrets
@@ -382,6 +385,16 @@ mod tests {
         assert_eq!(
             redacted_body(body),
             r#"{"visitorData":"[redacted]","a":[{"encryptedTokenJarContents":"[redacted]"}],"b":"c","poToken":"[redacted]"}"#
+        );
+    }
+
+    /// The body of `RustyPipeQuery::drm_license`
+    #[test]
+    fn reports_do_not_hold_the_drm_session() {
+        let body = r#"{"videoId":"id","sessionId":"secret","licenseRequest":"c2VjcmV0","drmParams":"secret"}"#;
+        assert_eq!(
+            redacted_body(body),
+            r#"{"videoId":"id","sessionId":"[redacted]","licenseRequest":"[redacted]","drmParams":"[redacted]"}"#
         );
     }
 }
