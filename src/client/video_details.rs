@@ -469,8 +469,15 @@ impl MapResponse<Paginator<Comment>> for response::VideoComments {
             }
         }
 
+        for comment in &mut comments {
+            comment.replies.authenticated = ctx.authenticated;
+        }
+
         Ok(MapResult {
-            c: Paginator::new(comment_count, comments, ctoken),
+            c: Paginator {
+                authenticated: ctx.authenticated,
+                ..Paginator::new(comment_count, comments, ctoken)
+            },
             warnings,
         })
     }
@@ -847,6 +854,26 @@ mod tests {
             ".items[].publish_date" => "[date]",
         });
     }
+
+    /// The next page of a signed-in answer is fetched with the login, too
+    #[test]
+    fn comments_of_a_login_are_continued_with_it() {
+        let json_path = path!(*TESTFILES / "video_details" / "comments_top.json");
+        let json_file = File::open(json_path).unwrap();
+        let comments: response::VideoComments =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let ctx = MapRespCtx {
+            authenticated: true,
+            ..MapRespCtx::test("")
+        };
+        let map_res = comments.map_response(&ctx).unwrap();
+        assert!(map_res.c.authenticated);
+        assert!(!map_res.c.items.is_empty());
+        for comment in map_res.c.items {
+            assert!(comment.replies.authenticated);
+        }
+    }
+
     #[test]
     fn unknown_comment_endpoint_warns() {
         let comments: response::VideoComments = serde_json::from_str(

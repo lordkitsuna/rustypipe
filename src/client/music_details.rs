@@ -270,7 +270,7 @@ impl MapResponse<Paginator<TrackItem>> for response::MusicDetails {
                 ctoken,
                 None,
                 ContinuationEndpoint::MusicNext,
-                false,
+                ctx.authenticated,
             ),
             warnings,
         })
@@ -428,6 +428,21 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_music_radio_{name}"), map_res.c);
+    }
+
+    /// The next page of a signed-in answer is fetched with the login, too
+    #[test]
+    fn radio_of_a_login_is_continued_with_it() {
+        let json_path = path!(*TESTFILES / "music_details" / "radio_mv.json");
+        let json_file = File::open(json_path).unwrap();
+        let radio: response::MusicDetails =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let ctx = MapRespCtx {
+            authenticated: true,
+            ..MapRespCtx::test("RDAMVMZeerrnuLi5E")
+        };
+        let map_res: MapResult<Paginator<TrackItem>> = radio.map_response(&ctx).unwrap();
+        assert!(map_res.c.authenticated);
     }
 
     #[test]

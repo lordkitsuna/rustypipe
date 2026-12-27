@@ -324,12 +324,18 @@ impl Paginator<Comment> {
     /// Get the next page from the paginator (or `None` if the paginator is exhausted)
     pub async fn next<Q: AsRef<RustyPipeQuery>>(&self, query: Q) -> Result<Option<Self>, Error> {
         Ok(match &self.ctoken {
-            Some(ctoken) => Some(
-                query
-                    .as_ref()
-                    .video_comments(ctoken, self.visitor_data.as_deref())
-                    .await?,
-            ),
+            Some(ctoken) => {
+                let q = if self.authenticated {
+                    &query.as_ref().clone().authenticated()
+                } else {
+                    query.as_ref()
+                };
+
+                Some(
+                    q.video_comments(ctoken, self.visitor_data.as_deref())
+                        .await?,
+                )
+            }
             _ => None,
         })
     }
@@ -705,6 +711,28 @@ mod tests {
 
         assert!(logs_contain("getting continuation()"));
         assert!(!logs_contain("SECRET"));
+    }
+
+    /// Without a login the request is refused before it is sent
+    #[tokio::test]
+    async fn comments_of_a_login_are_not_fetched_without_it() {
+        let proxy = Proxy::all("http://127.0.0.1:1").unwrap();
+        let query = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .n_http_retries(0)
+            .build_with_client(Client::builder().proxy(proxy))
+            .unwrap()
+            .query()
+            .visitor_data("visitor");
+        let comments = Paginator::<Comment> {
+            ctoken: Some("token".to_owned()),
+            authenticated: true,
+            ..Paginator::default()
+        };
+        let err = comments.next(&query).await.unwrap_err();
+        assert!(matches!(err, Error::Auth(_)), "{err}");
     }
 
     #[test]

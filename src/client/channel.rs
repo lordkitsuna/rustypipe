@@ -266,7 +266,10 @@ impl MapResponse<Channel<Paginator<PlaylistItem>>> for response::Channel {
             channel_data.warnings,
         );
         mapper.map_response(content.content);
-        let p = Paginator::new(None, mapper.items, mapper.ctoken);
+        let p = Paginator {
+            authenticated: ctx.authenticated,
+            ..Paginator::new(None, mapper.items, mapper.ctoken)
+        };
 
         Ok(MapResult {
             c: combine_channel_data(channel_data.c, p),
@@ -897,6 +900,24 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_channel_playlists_{name}"), map_res.c);
+    }
+
+    /// The next page of a signed-in answer is fetched with the login, too
+    #[test]
+    fn playlists_of_a_login_are_continued_with_it() {
+        for authenticated in [false, true] {
+            let json_path = path!(*TESTFILES / "channel" / "channel_playlists_base.json");
+            let json_file = File::open(json_path).unwrap();
+            let channel: response::Channel =
+                serde_json::from_reader(BufReader::new(json_file)).unwrap();
+            let ctx = MapRespCtx {
+                authenticated,
+                ..MapRespCtx::test("UC2DjFE7Xf11URZqWBigcVOQ")
+            };
+            let map_res: MapResult<Channel<Paginator<PlaylistItem>>> =
+                channel.map_response(&ctx).unwrap();
+            assert_eq!(map_res.c.content.authenticated, authenticated);
+        }
     }
 
     #[rstest]
