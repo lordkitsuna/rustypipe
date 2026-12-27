@@ -66,7 +66,7 @@ pub fn write_testfile<T: Serialize>(path: &Path, value: &T) -> Result<()> {
 fn redact_ip(text: &str) -> Cow<'_, str> {
     static IP_PARAM: Lazy<Regex> = Lazy::new(|| {
         Regex::new(concat!(
-            r"(?i)((?:[?&/]|\\u0026|%(?:25)*(?:3F|26|2F))ip(?:[=/]|%(?:25)*(?:3D|2F)))",
+            r"(?i)((?:[?&/]|(?:\\|%(?:25)*5C)u0026|%(?:25)*(?:3F|26|2F))ip(?:[=/]|%(?:25)*(?:3D|2F)))",
             r"(?:[0-9a-f.:]|%(?:25)*3A)+",
         ))
         .expect("valid regex literal")
@@ -283,6 +283,10 @@ mod tests {
             (
                 r"a=1\u0026ip=192.0.2.1\u0026b=2",
                 r"a=1\u0026ip=0.0.0.0\u0026b=2",
+            ),
+            (
+                "a%3D1%5Cu0026ip%3D192.0.2.1%5Cu0026id%3Do",
+                "a%3D1%5Cu0026ip%3D0.0.0.0%5Cu0026id%3Do",
             ),
             ("/expire/1/ip/192.0.2.1/id/o", "/expire/1/ip/0.0.0.0/id/o"),
             ("?vip=1&ipbits=0&zip=2", "?vip=1&ipbits=0&zip=2"),
