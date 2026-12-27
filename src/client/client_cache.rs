@@ -169,13 +169,13 @@ impl<T> From<T> for CacheEntry<T> {
 
 /// How long to wait after the deobfuscation data could not be fetched.
 ///
-/// If the client JS cannot be parsed, 24 hours, to avoid a flood of error reports.
+/// If the client JS cannot be parsed, an hour, to avoid a flood of error reports.
 /// A failed request says nothing about the JS and makes no report: waiting as long
-/// would let one lost connection stop playback for a day.
+/// would let one lost connection stop playback for an hour.
 fn deobf_retry_delay(error: &Error) -> time::Duration {
     match error {
         Error::Http(_) | Error::HttpStatus(..) => time::Duration::minutes(1),
-        _ => time::Duration::hours(24),
+        _ => time::Duration::hours(1),
     }
 }
 
@@ -266,7 +266,7 @@ mod tests {
 
     /// Nothing listens on port 1 of this machine, so the requests fail at once
     #[tokio::test]
-    async fn a_lost_connection_does_not_stop_playback_for_a_day() {
+    async fn a_lost_connection_does_not_stop_playback_for_long() {
         let proxy = Proxy::all("http://127.0.0.1:1").unwrap();
         let rp = RustyPipe::builder()
             .no_storage()
@@ -283,8 +283,8 @@ mod tests {
     }
 
     #[test]
-    fn an_unreadable_player_is_not_fetched_again_for_a_day() {
+    fn an_unreadable_player_is_fetched_again_after_an_hour() {
         let error = Error::Extraction(ExtractionError::Deobfuscation("no sts".into()));
-        assert_eq!(deobf_retry_delay(&error), time::Duration::hours(24));
+        assert_eq!(deobf_retry_delay(&error), time::Duration::hours(1));
     }
 }
