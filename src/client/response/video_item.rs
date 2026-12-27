@@ -714,9 +714,12 @@ impl<T> YouTubeListMapper<T> {
                     })
                 }),
             publish_date_txt: video.published_time_text,
-            view_count: video
-                .view_count_text
-                .map(|txt| util::parse_numeric(&txt).unwrap_or_default()),
+            // `No views` has no digits
+            view_count: video.view_count_text.and_then(|txt| {
+                util::parse_numeric(&txt).ok().or_else(|| {
+                    util::parse_large_numstr_or_warn(&txt, self.lang, &mut self.warnings)
+                })
+            }),
             is_live,
             is_short,
             is_upcoming: video.upcoming_event_data.is_some(),
@@ -1339,6 +1342,29 @@ mod tests {
             link(r#"{"clickTrackingParams": "click", "reelWatchEndpoint": {}}"#),
             None
         );
+    }
+
+    /// An unreadable number of views is not zero views
+    #[test]
+    fn video_with_unreadable_views() {
+        for (txt, views, n_warnings) in [
+            ("1,234 views", Some(1234), 0),
+            ("No views", Some(0), 0),
+            ("Something else", None, 1),
+        ] {
+            let json = format!(
+                r#"{{
+                "videoId": "aaaaaaaaaaa",
+                "thumbnail": {{"thumbnails": []}},
+                "title": {{"simpleText": "A video"}},
+                "viewCountText": {{"simpleText": "{txt}"}}
+            }}"#
+            );
+            let video: VideoRenderer = serde_json::from_str(&json).unwrap();
+            let mut mapper = YouTubeListMapper::<VideoItem>::new(Language::En);
+            assert_eq!(mapper.map_video(video).view_count, views, "{txt}");
+            assert_eq!(mapper.warnings.len(), n_warnings, "{txt}");
+        }
     }
 
     /// A playlist video with the given `videoInfo`

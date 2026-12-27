@@ -163,7 +163,10 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                         view_count
                             .as_ref()
                             .and_then(|vc| {
-                                util::parse_numeric(&vc.video_view_count_renderer.view_count).ok()
+                                let txt = &vc.video_view_count_renderer.view_count;
+                                util::parse_numeric(txt).ok().or_else(|| {
+                                    util::parse_large_numstr_or_warn(txt, ctx.lang, &mut warnings)
+                                })
                             })
                             .unwrap_or_default(),
                         // accessibility_data contains no digits if the like count is hidden,
@@ -916,6 +919,30 @@ mod tests {
                 assert_eq!(comment.replies.visitor_data.as_deref(), Some("visitor"));
                 assert_eq!(comment.replies.endpoint, ContinuationEndpoint::Next);
             }
+        }
+    }
+
+    /// `VideoDetails` cannot state that the views are not known, but there is a warning
+    #[test]
+    fn unreadable_view_count_warns() {
+        let json_path = path!(*TESTFILES / "video_details" / "video_details_mv.json");
+        let json = std::fs::read_to_string(json_path).unwrap();
+        for (txt, n_warnings) in [("No views", 0), ("Something else", 1)] {
+            let mut json: serde_json::Value = serde_json::from_str(&json).unwrap();
+            let view_count = json
+                .pointer_mut(
+                    "/contents/twoColumnWatchNextResults/results/results/contents/0\
+                     /videoPrimaryInfoRenderer/viewCount/videoViewCountRenderer/viewCount",
+                )
+                .unwrap();
+            *view_count = serde_json::json!({ "simpleText": txt });
+
+            let details: response::VideoDetails = serde_json::from_value(json).unwrap();
+            let map_res = details
+                .map_response(&MapRespCtx::test("ZeerrnuLi5E"))
+                .unwrap();
+            assert_eq!(map_res.c.view_count, 0);
+            assert_eq!(map_res.warnings.len(), n_warnings, "{txt}");
         }
     }
 
