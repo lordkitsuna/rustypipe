@@ -221,20 +221,39 @@ pub fn parse_video_length(text: &str) -> Option<u32> {
     static VIDEO_LENGTH_REGEX: Lazy<Regex> = Lazy::new(|| {
         Regex::new(r"(?:(\d+)[:.])?(\d{1,2})[:.](\d{2})").expect("valid regex literal")
     });
-    VIDEO_LENGTH_REGEX.captures(text).map(|cap| {
-        let hrs = cap
-            .get(1)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
-        let min = cap
-            .get(2)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
-        let sec = cap
-            .get(3)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
+    let captures = VIDEO_LENGTH_REGEX.captures(text)?;
+    let hours = match captures.get(1) {
+        Some(hours) => hours.as_str().parse::<u32>().ok()?,
+        None => 0,
+    };
+    // At most two digits each
+    let minutes = captures[2].parse::<u32>().ok()?;
+    let seconds = captures[3].parse::<u32>().ok()?;
 
-        hrs * 3600 + min * 60 + sec
-    })
+    hours
+        .checked_mul(3600)?
+        .checked_add(minutes * 60 + seconds)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn video_length() {
+        assert_eq!(parse_video_length("0:49"), Some(49));
+        assert_eq!(parse_video_length("2:02"), Some(122));
+        assert_eq!(parse_video_length("1:48:18"), Some(6498));
+        assert_eq!(parse_video_length("no length"), None);
+    }
+
+    #[test]
+    fn video_length_out_of_range() {
+        // More seconds than a u32 can hold
+        assert_eq!(parse_video_length("4000000000:00:00"), None);
+        // More hours than a u32 can hold
+        assert_eq!(parse_video_length("99999999999:00:01"), None);
+        // Digits that are not ASCII
+        assert_eq!(parse_video_length("१:२३"), None);
+    }
 }

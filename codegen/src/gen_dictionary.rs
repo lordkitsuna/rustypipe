@@ -18,7 +18,12 @@ fn parse_tu(tu: &str) -> Result<(u8, Option<TimeUnit>)> {
     let captures = TU_PATTERN
         .captures(tu)
         .with_context(|| format!("invalid time unit: {tu}"))?;
-    let n = captures[1].parse().unwrap_or(1);
+    let n = match &captures[1] {
+        "" => 1,
+        n => n
+            .parse::<u8>()
+            .with_context(|| format!("invalid quantity in time unit: {tu}"))?,
+    };
     let unit = match &captures[2] {
         "s" => Some(TimeUnit::Second),
         "m" => Some(TimeUnit::Minute),
@@ -175,4 +180,19 @@ pub(crate) fn entry(lang: Language) -> Entry {
     let target_path = path!(*SRC_DIR / "util" / "dictionary.rs");
     fs::write(&target_path, code)
         .with_context(|| format!("could not write {}", target_path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn time_unit() {
+        assert_eq!(parse_tu("D").unwrap(), (1, Some(TimeUnit::Day)));
+        assert_eq!(parse_tu("14D").unwrap(), (14, Some(TimeUnit::Day)));
+        assert_eq!(parse_tu("0Wl").unwrap(), (0, Some(TimeUnit::LastWeek)));
+        assert_eq!(parse_tu("2").unwrap(), (2, None));
+        assert!(parse_tu("2x").is_err(), "unknown unit");
+        assert!(parse_tu("300D").is_err(), "quantity larger than a u8");
+    }
 }
