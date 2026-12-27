@@ -82,7 +82,7 @@ impl MapResponse<MusicCharts> for response::MusicCharts {
             .section_list_renderer
             .contents;
 
-        for section in sections {
+        for section in sections.c {
             let response::music_charts::ItemSection::MusicCarouselShelfRenderer(shelf) = section
             else {
                 continue;
@@ -121,7 +121,8 @@ impl MapResponse<MusicCharts> for response::MusicCharts {
         let mapped_trending = mapper_trending.conv_items::<TrackItem>();
         let mapped_other = mapper_other.group_items();
 
-        let mut warnings = mapped_top.warnings;
+        let mut warnings = sections.warnings;
+        warnings.extend(mapped_top.warnings);
         warnings.extend(mapped_trending.warnings);
         warnings.extend(mapped_other.warnings);
 

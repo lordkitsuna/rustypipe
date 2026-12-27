@@ -46,7 +46,7 @@ impl RustyPipeQuery {
 
 impl<T: FromYtItem> MapResponse<Vec<T>> for response::MusicNew {
     fn map_response(self, ctx: &MapRespCtx<'_>) -> Result<MapResult<Vec<T>>, ExtractionError> {
-        let items = self
+        let mut sections = self
             .contents
             .single_column_browse_results_renderer
             .contents
@@ -56,7 +56,9 @@ impl<T: FromYtItem> MapResponse<Vec<T>> for response::MusicNew {
             .tab_renderer
             .content
             .section_list_renderer
-            .contents
+            .contents;
+        let items = sections
+            .c
             .into_iter()
             .next()
             .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no content")))?
@@ -64,6 +66,7 @@ impl<T: FromYtItem> MapResponse<Vec<T>> for response::MusicNew {
             .items;
 
         let mut mapper = MusicListMapper::new(ctx.lang);
+        mapper.add_warnings(&mut sections.warnings);
         mapper.map_response(items);
 
         Ok(mapper.conv_items())

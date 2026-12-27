@@ -42,6 +42,13 @@ pub(crate) struct SectionList<T> {
     pub section_list_renderer: ContentsRenderer<T>,
 }
 
+/// Like [`SectionList`], with a warning for every section that cannot be read
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SectionListLogged<T> {
+    pub section_list_renderer: ContentsRendererLogged<T>,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TwoColumnBrowseResults<T> {

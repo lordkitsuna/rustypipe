@@ -6,12 +6,12 @@ use crate::serializer::text::Text;
 
 use super::music_item::{ItemSection, SimpleHeader, SingleColumnBrowseResult};
 use super::url_endpoint::BrowseEndpointWrap;
-use super::{ContentsRendererLogged, SectionList, Tab};
+use super::{ContentsRendererLogged, SectionListLogged, Tab};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MusicGenres {
-    pub contents: SingleColumnBrowseResult<Tab<SectionList<Grid>>>,
+    pub contents: SingleColumnBrowseResult<Tab<SectionListLogged<Grid>>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -48,6 +48,6 @@ pub(crate) struct NavigationButtonColor {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MusicGenre {
-    pub contents: SingleColumnBrowseResult<Tab<SectionList<ItemSection>>>,
+    pub contents: SingleColumnBrowseResult<Tab<SectionListLogged<ItemSection>>>,
     pub header: SimpleHeader,
 }

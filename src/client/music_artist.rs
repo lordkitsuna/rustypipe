@@ -183,7 +183,7 @@ fn map_artist_page(
         }
     }
 
-    let sections = contents
+    let mut sections = contents
         .single_column_browse_results_renderer
         .contents
         .into_iter()
@@ -198,12 +198,13 @@ fn map_artist_page(
             name: header.title.clone(),
         },
     );
+    mapper.add_warnings(&mut sections.warnings);
 
     let mut tracks_playlist_id = None;
     let mut videos_playlist_id = None;
     let mut can_fetch_more = false;
 
-    for section in sections {
+    for section in sections.c {
         match section {
             response::music_item::ItemSection::MusicShelfRenderer(shelf) => {
                 if tracks_playlist_id.is_none() {
@@ -356,7 +357,7 @@ impl MapResponse<FirstAlbumPage> for response::MusicArtistAlbums {
             });
         };
 
-        let grids = self
+        let mut grids = self
             .contents
             .single_column_browse_results_renderer
             .contents
@@ -374,7 +375,8 @@ impl MapResponse<FirstAlbumPage> for response::MusicArtistAlbums {
         };
         let mut mapper = MusicListMapper::with_artist(ctx.lang, artist_id.clone());
         let mut ctoken = None;
-        for grid in grids {
+        mapper.add_warnings(&mut grids.warnings);
+        for grid in grids.c {
             mapper.map_response(grid.grid_renderer.items);
             if ctoken.is_none() {
                 ctoken = grid

@@ -70,6 +70,7 @@ pub(crate) use renderer::ContentsRenderer;
 pub(crate) use renderer::ContentsRendererLogged;
 pub(crate) use renderer::Empty;
 pub(crate) use renderer::SectionList;
+pub(crate) use renderer::SectionListLogged;
 pub(crate) use renderer::SimpleHeaderRenderer;
 pub(crate) use renderer::Tab;
 pub(crate) use renderer::TextBox;

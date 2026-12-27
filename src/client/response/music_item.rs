@@ -396,9 +396,20 @@ pub(crate) struct MusicContinuation {
 pub(crate) enum ContinuationContents {
     #[serde(alias = "musicPlaylistShelfContinuation")]
     MusicShelfContinuation(MusicShelf),
-    SectionListContinuation(ContentsRenderer<ItemSection>),
+    SectionListContinuation(SectionListContinuation),
     PlaylistPanelContinuation(PlaylistPanelRenderer),
     GridContinuation(GridRenderer),
+}
+
+/// Later page of a list with sections, e.g. the history
+#[serde_as]
+#[derive(Debug, Deserialize)]
+pub(crate) struct SectionListContinuation {
+    pub contents: MapResult<Vec<ItemSection>>,
+    /// Token for the next page, as in [`MusicContentsRenderer`]
+    #[serde(default)]
+    #[serde_as(as = "VecSkipError<_>")]
+    pub continuations: Vec<MusicContinuationData>,
 }
 
 #[derive(Debug, Deserialize)]

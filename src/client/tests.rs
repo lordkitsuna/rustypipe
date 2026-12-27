@@ -9,13 +9,18 @@ use std::time::Duration;
 
 use reqwest::Request;
 use rstest::rstest;
+use serde::de::DeserializeOwned;
 use time::OffsetDateTime;
 use tracing_test::traced_test;
 
 use crate::cache::CacheStorage;
 use crate::error::{AuthError, Error};
-use crate::model::WatchLink;
+use crate::model::{
+    AlbumItem, Lyrics, MusicArtist, MusicCharts, MusicGenre, MusicGenreItem, MusicItem,
+    MusicRelated, MusicSearchResult, WatchLink,
+};
 use crate::param::Language;
+use crate::util::tests::TESTFILES;
 
 use super::client_cache::{CacheEntry, ClientData};
 use super::login_cookie::AuthCookie;
@@ -23,9 +28,10 @@ use super::oauth::OauthToken;
 use super::playback_report;
 use super::request_body;
 use super::request_context::QBody;
+use super::response;
 use super::{
-    get_watch_request_layout, ClientType, MapRespOptions, OauthDeviceCode, PoToken, QBrowse,
-    RustyPipe, RustyPipeQuery, UserAuthCookie, WebPage, CONSENT_COOKIE,
+    get_watch_request_layout, ClientType, MapRespCtx, MapRespOptions, MapResponse, OauthDeviceCode,
+    PoToken, QBrowse, RustyPipe, RustyPipeQuery, UserAuthCookie, WebPage, CONSENT_COOKIE,
 };
 
 // ── Per-call credentials — offline ──────────────────────
@@ -844,4 +850,96 @@ async fn get_po_token() {
         "valid until {}",
         po_token.valid_until
     )
+}
+
+// ── Answers that can be read only in part — offline ─────
+
+/// Maps a recorded answer with one more section, and returns the warnings
+fn map_with_section<R: MapResponse<T> + DeserializeOwned, T>(
+    file: &str,
+    sections: &str,
+    id: &str,
+    section: serde_json::Value,
+) -> Vec<String> {
+    let json = std::fs::read_to_string(TESTFILES.join(file)).unwrap();
+    let mut answer: serde_json::Value = serde_json::from_str(&json).unwrap();
+    answer
+        .pointer_mut(&format!("{sections}/sectionListRenderer/contents"))
+        .and_then(serde_json::Value::as_array_mut)
+        .expect("the answer has sections")
+        .push(section);
+    let response: R = serde_json::from_value(answer).unwrap();
+    match response.map_response(&MapRespCtx::test(id)) {
+        Ok(map_res) => map_res.warnings,
+        Err(e) => panic!("{file}: {e}"),
+    }
+}
+
+/// A part of a page that is missing because it could not be read must not look like a page
+/// without that part
+#[test]
+fn unreadable_music_sections_leave_a_warning() {
+    const TAB: &str = "/contents/singleColumnBrowseResultsRenderer/tabs/0/tabRenderer/content";
+    const SEARCH: &str = "/contents/tabbedSearchResultsRenderer/tabs/0/tabRenderer/content";
+    const ARTIST: &str = "UClmXPfaYhXOYsNn_QUyheWQ";
+    type Search = MusicSearchResult<MusicItem>;
+
+    let unreadable = || serde_json::json!({"musicCarouselShelfRenderer": {"unreadable": true}});
+    let unknown = || serde_json::json!({"newRenderer": {}});
+    let search_shelf = || serde_json::json!({"musicShelfRenderer": {"unreadable": true}});
+    let no_grid = || serde_json::json!({"gridRenderer": {"unreadable": true}});
+
+    let artist = "music_artist/artist_default.json";
+    let pages = [
+        map_with_section::<response::MusicArtist, MusicArtist>(artist, TAB, ARTIST, unreadable()),
+        map_with_section::<response::MusicCharts, MusicCharts>(
+            "music_charts/charts_US.json",
+            TAB,
+            "",
+            unreadable(),
+        ),
+        map_with_section::<response::MusicGenres, Vec<MusicGenreItem>>(
+            "music_genres/genres.json",
+            TAB,
+            "",
+            no_grid(),
+        ),
+        map_with_section::<response::MusicGenre, MusicGenre>(
+            "music_genres/genre_default.json",
+            TAB,
+            "",
+            unreadable(),
+        ),
+        map_with_section::<response::MusicNew, Vec<AlbumItem>>(
+            "music_new/albums_default.json",
+            TAB,
+            "",
+            no_grid(),
+        ),
+        map_with_section::<response::MusicSearch, Search>(
+            "music_search/main_default.json",
+            SEARCH,
+            "",
+            search_shelf(),
+        ),
+        map_with_section::<response::MusicRelated, MusicRelated>(
+            "music_details/related.json",
+            "/contents",
+            "",
+            unreadable(),
+        ),
+        map_with_section::<response::MusicLyrics, Lyrics>(
+            "music_details/lyrics.json",
+            "/contents",
+            "",
+            serde_json::json!({"musicDescriptionShelfRenderer": {"unreadable": true}}),
+        ),
+    ];
+    for (i, warnings) in pages.iter().enumerate() {
+        assert_eq!(warnings.len(), 1, "page {i}: {warnings:?}");
+    }
+
+    let warnings =
+        map_with_section::<response::MusicArtist, MusicArtist>(artist, TAB, ARTIST, unknown());
+    assert!(warnings.is_empty(), "other kinds are normal: {warnings:?}");
 }

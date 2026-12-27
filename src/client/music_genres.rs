@@ -69,13 +69,13 @@ impl MapResponse<Vec<MusicGenreItem>> for response::MusicGenres {
             .contents;
 
         // Skip over the first section (which contains a personalized genre/mood list)
-        let i_start = content.len().saturating_sub(2);
-        let mut content_iter = content.into_iter();
+        let i_start = content.c.len().saturating_sub(2);
+        let mut content_iter = content.c.into_iter();
         for _ in 0..i_start {
             content_iter.next();
         }
 
-        let mut warnings = Vec::new();
+        let mut warnings = content.warnings;
         let genres = content_iter
             .enumerate()
             .flat_map(|(i, grid)| {
@@ -116,8 +116,9 @@ impl MapResponse<MusicGenre> for response::MusicGenre {
             .section_list_renderer
             .contents;
 
-        let mut warnings = Vec::new();
+        let mut warnings = content.warnings;
         let sections = content
+            .c
             .into_iter()
             .filter_map(|section| {
                 let (name, subgenre_id, items) = match section {

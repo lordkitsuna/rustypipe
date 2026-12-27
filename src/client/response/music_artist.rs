@@ -7,13 +7,13 @@ use super::music_item::{
     Button, Grid, ItemSection, MusicMicroformat, MusicThumbnailRenderer, SimpleHeader,
     SingleColumnBrowseResult,
 };
-use super::{SectionList, Tab};
+use super::{SectionListLogged, Tab};
 
 /// Response model for YouTube Music artists
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MusicArtist {
-    pub contents: Option<SingleColumnBrowseResult<Tab<SectionList<ItemSection>>>>,
+    pub contents: Option<SingleColumnBrowseResult<Tab<SectionListLogged<ItemSection>>>>,
     pub header: Option<Header>,
     #[serde(default)]
     pub microformat: MusicMicroformat,
@@ -81,5 +81,5 @@ pub(crate) struct MusicArtistAlbums {
     #[serde(default)]
     #[serde_as(as = "DefaultOnError")]
     pub header: Option<SimpleHeader>,
-    pub contents: SingleColumnBrowseResult<Tab<SectionList<Grid>>>,
+    pub contents: SingleColumnBrowseResult<Tab<SectionListLogged<Grid>>>,
 }

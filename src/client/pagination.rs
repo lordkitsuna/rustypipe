@@ -169,8 +169,9 @@ impl MapResponse<Paginator<MusicItem>> for response::MusicContinuation {
                 mapper.map_response(shelf.contents);
                 continuations.append(&mut shelf.continuations);
             }
-            Some(response::music_item::ContinuationContents::SectionListContinuation(contents)) => {
-                for c in contents.contents {
+            Some(response::music_item::ContinuationContents::SectionListContinuation(mut list)) => {
+                mapper.add_warnings(&mut list.contents.warnings);
+                for c in list.contents.c {
                     match c {
                         response::music_item::ItemSection::MusicShelfRenderer(mut shelf) => {
                             mapper.map_response(shelf.contents);
@@ -186,6 +187,7 @@ impl MapResponse<Paginator<MusicItem>> for response::MusicContinuation {
                         response::music_item::ItemSection::None => {}
                     }
                 }
+                continuations.append(&mut list.continuations);
             }
             Some(response::music_item::ContinuationContents::PlaylistPanelContinuation(
                 mut panel,
@@ -275,12 +277,14 @@ impl MapResponse<Paginator<HistoryItem<TrackItem>>> for response::MusicContinuat
             Some(response::music_item::ContinuationContents::MusicShelfContinuation(shelf)) => {
                 map_shelf(shelf);
             }
-            Some(response::music_item::ContinuationContents::SectionListContinuation(contents)) => {
-                for c in contents.contents {
+            Some(response::music_item::ContinuationContents::SectionListContinuation(list)) => {
+                for c in list.contents.c {
                     if let response::music_item::ItemSection::MusicShelfRenderer(shelf) = c {
                         map_shelf(shelf);
                     }
                 }
+                continuations.extend(list.continuations);
+                map_res.warnings.extend(list.contents.warnings);
             }
             _ => {}
         }
@@ -704,6 +708,35 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_{name}"), paginator);
+    }
+
+    /// The token of a list with sections is next to them, as on its first page
+    #[test]
+    fn section_list_goes_on() {
+        let page = || -> response::MusicContinuation {
+            serde_json::from_value(serde_json::json!({
+                "continuationContents": {"sectionListContinuation": {
+                    "contents": [
+                        {"musicShelfRenderer": {"contents": []}},
+                        {"musicShelfRenderer": {"unreadable": true}},
+                    ],
+                    "continuations": [{"nextContinuationData": {"continuation": "page 3"}}],
+                }},
+            }))
+            .unwrap()
+        };
+        let items: MapResult<Paginator<MusicItem>> =
+            page().map_response(&MapRespCtx::test("")).unwrap();
+        assert_eq!(items.c.ctoken.as_deref(), Some("page 3"));
+        assert_eq!(items.warnings.len(), 1, "{:?}", items.warnings);
+
+        #[cfg(feature = "userdata")]
+        {
+            let history: MapResult<Paginator<HistoryItem<TrackItem>>> =
+                page().map_response(&MapRespCtx::test("")).unwrap();
+            assert_eq!(history.c.ctoken.as_deref(), Some("page 3"));
+            assert_eq!(history.warnings.len(), 1, "{:?}", history.warnings);
+        }
     }
 
     /// The number of items of the last page does not include other kinds

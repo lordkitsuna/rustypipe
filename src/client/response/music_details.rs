@@ -2,10 +2,11 @@ use serde::Deserialize;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
 use crate::serializer::text::Text;
+use crate::serializer::MapResult;
 
 use super::music_item::{ItemSection, PlaylistPanelRenderer};
 use super::ContentRenderer;
-use super::ContentsRenderer;
+use super::ContentsRendererLogged;
 use super::TextBox;
 
 /// Response model for YouTube Music track details
@@ -112,7 +113,7 @@ pub(crate) struct MusicLyrics {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum ListOrMessage<T> {
-    SectionListRenderer(ContentsRenderer<T>),
+    SectionListRenderer(ContentsRendererLogged<T>),
     MessageRenderer(TextBox),
 }
 
@@ -139,7 +140,7 @@ pub(crate) struct MusicRelated {
 }
 
 impl<T> ListOrMessage<T> {
-    pub fn into_res(self) -> Result<Vec<T>, String> {
+    pub fn into_res(self) -> Result<MapResult<Vec<T>>, String> {
         match self {
             ListOrMessage::SectionListRenderer(c) => Ok(c.contents),
             ListOrMessage::MessageRenderer(msg) => Err(msg.text),

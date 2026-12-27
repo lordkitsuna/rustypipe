@@ -156,7 +156,7 @@ impl<T: FromYtItem> MapResponse<MusicSearchResult<T>> for response::MusicSearch 
         ctx: &MapRespCtx<'_>,
     ) -> Result<MapResult<MusicSearchResult<T>>, ExtractionError> {
         let tabs = self.contents.tabbed_search_results_renderer.contents;
-        let sections = tabs
+        let mut sections = tabs
             .into_iter()
             .next()
             .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no tab")))?
@@ -169,7 +169,8 @@ impl<T: FromYtItem> MapResponse<MusicSearchResult<T>> for response::MusicSearch 
         let mut ctoken = None;
         let mut mapper = MusicListMapper::new(ctx.lang);
 
-        for section in sections {
+        mapper.add_warnings(&mut sections.warnings);
+        for section in sections.c {
             match section {
                 response::music_search::ItemSection::MusicShelfRenderer(shelf) => {
                     mapper.map_response(shelf.contents);

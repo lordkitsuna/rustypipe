@@ -6,7 +6,7 @@ use crate::serializer::text::Text;
 use crate::serializer::MapResult;
 
 use super::music_item::{ListMusicItem, MusicCardShelf, MusicShelf};
-use super::{ContentsRenderer, ContentsRendererLogged, SectionList, Tab};
+use super::{ContentsRenderer, ContentsRendererLogged, SectionListLogged, Tab};
 
 /// Response model for YouTube Music search
 #[derive(Debug, Deserialize)]
@@ -28,7 +28,7 @@ pub(crate) struct MusicSearchSuggestion {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Contents {
-    pub tabbed_search_results_renderer: ContentsRenderer<Tab<SectionList<ItemSection>>>,
+    pub tabbed_search_results_renderer: ContentsRenderer<Tab<SectionListLogged<ItemSection>>>,
 }
 
 #[expect(

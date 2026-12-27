@@ -279,13 +279,15 @@ impl MapResponse<Paginator<TrackItem>> for response::MusicDetails {
 
 impl MapResponse<Lyrics> for response::MusicLyrics {
     fn map_response(self, ctx: &MapRespCtx<'_>) -> Result<MapResult<Lyrics>, ExtractionError> {
-        let lyrics = self
+        let sections = self
             .contents
             .into_res()
             .map_err(|msg| ExtractionError::NotFound {
                 id: ctx.id.to_owned(),
                 msg: msg.into(),
-            })?
+            })?;
+        let lyrics = sections
+            .c
             .into_iter()
             .find_map(|item| item.music_description_shelf_renderer)
             .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no content")))?;
@@ -295,7 +297,7 @@ impl MapResponse<Lyrics> for response::MusicLyrics {
                 body: lyrics.description,
                 footer: lyrics.footer,
             },
-            warnings: Vec::new(),
+            warnings: sections.warnings,
         })
     }
 }
@@ -314,7 +316,7 @@ impl MapResponse<MusicRelated> for response::MusicRelated {
             })?;
 
         // Find artist
-        let artist_id = contents.iter().find_map(|section| match section {
+        let artist_id = contents.c.iter().find_map(|section| match section {
             response::music_item::ItemSection::MusicCarouselShelfRenderer(shelf) => {
                 shelf.header.as_ref().and_then(|h| {
                     h.music_carousel_shelf_basic_header_renderer
@@ -340,7 +342,7 @@ impl MapResponse<MusicRelated> for response::MusicRelated {
             None => MusicListMapper::new(ctx.lang),
         };
 
-        for (i, section) in contents.into_iter().enumerate() {
+        for (i, section) in contents.c.into_iter().enumerate() {
             let items = match section {
                 response::music_item::ItemSection::MusicShelfRenderer(shelf) => shelf.contents,
                 response::music_item::ItemSection::MusicCarouselShelfRenderer(shelf) => {
@@ -365,7 +367,8 @@ impl MapResponse<MusicRelated> for response::MusicRelated {
         let mapped_tracks = mapper_tracks.conv_items();
         let mut mapped = mapper.group_items();
 
-        let mut warnings = mapped_tracks.warnings;
+        let mut warnings = contents.warnings;
+        warnings.extend(mapped_tracks.warnings);
         warnings.append(&mut mapped.warnings);
 
         Ok(MapResult {

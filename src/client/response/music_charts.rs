@@ -5,7 +5,7 @@ use serde_with::{serde_as, VecSkipError};
 use crate::param::Country;
 
 use super::music_item::MusicCarouselShelf;
-use super::{ContentsRenderer, SectionList, Tab};
+use super::{ContentsRenderer, SectionListLogged, Tab};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -17,7 +17,8 @@ pub(crate) struct MusicCharts {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Contents {
-    pub single_column_browse_results_renderer: ContentsRenderer<Tab<SectionList<ItemSection>>>,
+    pub single_column_browse_results_renderer:
+        ContentsRenderer<Tab<SectionListLogged<ItemSection>>>,
 }
 
 #[serde_as]
