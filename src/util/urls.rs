@@ -67,26 +67,22 @@ pub fn sanitize_yt_url(url: &str) -> String {
             }
         }
 
-        // Remove GA tracking params
-        if parsed_url.query().is_some() {
-            let params = parsed_url
-                .query_pairs()
-                .filter_map(|(k, v)| match k.as_ref() {
-                    "utm_source" | "utm_medium" | "utm_campaign" | "utm_content" => None,
-                    _ => Some((k.to_string(), v.to_string())),
+        // Remove GA tracking params. The others keep their exact text: encoding them anew
+        // would turn `?page` into `?page=`, which is another address to some servers.
+        if let Some(query) = parsed_url.query() {
+            let kept = query
+                .split('&')
+                .filter(|param| {
+                    let name = param.split('=').next().unwrap_or_default();
+                    !matches!(
+                        name,
+                        "utm_source" | "utm_medium" | "utm_campaign" | "utm_content"
+                    )
                 })
-                .collect::<Vec<_>>();
-
-            // Set empty query string if there are no parameters to prevent urls from ending with /?
-            if params.is_empty() {
-                parsed_url.set_query(None);
-            } else {
-                parsed_url
-                    .query_pairs_mut()
-                    .clear()
-                    .extend_pairs(params)
-                    .finish();
-            }
+                .collect::<Vec<_>>()
+                .join("&");
+            // No query at all if nothing is left, to prevent urls from ending with /?
+            parsed_url.set_query((!kept.is_empty()).then_some(kept.as_str()));
         }
         Some(parsed_url.to_string())
     }
@@ -108,6 +104,15 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
+
+    #[rstest]
+    #[case("https://example.com/?page", "https://example.com/?page")]
+    #[case("https://example.com/?a=b%20c&d=e:f", "https://example.com/?a=b%20c&d=e:f")]
+    #[case("https://example.com/?page&utm_source=x", "https://example.com/?page")]
+    #[case("https://example.com/?utm_source=x#top", "https://example.com/#top")]
+    fn sanitized_urls_keep_their_parameters(#[case] url: &str, #[case] expected: &str) {
+        assert_eq!(sanitize_yt_url(url), expected);
+    }
 
     #[rstest]
     #[case("90", Some(90))]
