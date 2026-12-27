@@ -8,6 +8,8 @@ use owo_colors::OwoColorize;
 use rustypipe::client::RustyPipe;
 use rustypipe::error::Error;
 
+use crate::output::terminal;
+
 pub async fn login(
     rp: &RustyPipe,
     cookie: bool,
@@ -45,7 +47,7 @@ pub async fn login(
                 } else {
                     rp.user_auth_set_cookie(cookie_raw.trim()).await?;
                 }
-                anstream::println!("{}", "Logged in.".green());
+                terminal::paintln!("{}", "Logged in.".green());
             }
             Err(e) => return Err(e.into()),
         }
@@ -56,13 +58,13 @@ pub async fn login(
             }
             Err(Error::Auth(_)) => {
                 let device_code = rp.user_auth_get_code().await?;
-                println!(
+                terminal::paintln!(
                     "Open {} and enter the following code:",
                     device_code.verification_url
                 );
-                anstream::println!("{}", device_code.user_code.blue());
+                terminal::paintln!("{}", device_code.user_code.blue());
                 rp.user_auth_wait_for_login(&device_code).await?;
-                anstream::println!("{}", "Logged in.".green());
+                terminal::paintln!("{}", "Logged in.".green());
             }
             Err(e) => return Err(e.into()),
         }
@@ -76,6 +78,6 @@ pub async fn logout(rp: &RustyPipe, cookie: bool) -> anyhow::Result<()> {
     } else {
         rp.user_auth_logout().await?;
     }
-    anstream::println!("{}", "Logged out.".red());
+    terminal::paintln!("{}", "Logged out.".red());
     Ok(())
 }

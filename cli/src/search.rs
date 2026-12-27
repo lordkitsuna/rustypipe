@@ -7,6 +7,7 @@ use rustypipe::param::search_filter::{self, SearchFilter};
 use rustypipe::validate;
 
 use crate::args::{MusicSearchCategory, SearchArgs};
+use crate::output::terminal;
 use crate::output::{
     print_data, print_description, print_entities, print_h1, print_music_search, print_verification,
 };
@@ -34,7 +35,7 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
                 match format {
                     Some(format) => print_data(&channel, format, pretty)?,
                     None => {
-                        anstream::print!(
+                        terminal::paint!(
                             "{}\n{} [{}]",
                             "[Channel search]".on_green().black(),
                             channel.name.green().bold(),
@@ -43,7 +44,7 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
                         print_verification(channel.verification);
                         println!();
                         if let Some(subs) = channel.subscriber_count {
-                            anstream::println!("{} {}", "Subscribers:".blue(), subs);
+                            terminal::paintln!("{} {}", "Subscribers:".blue(), subs);
                         }
                         print_description(Some(channel.description));
                         println!();
@@ -68,7 +69,7 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
                     None => {
                         print_h1("Search");
                         if let Some(corr) = res.corrected_query {
-                            anstream::println!("Did you mean `{}`?", corr.magenta());
+                            terminal::paintln!("Did you mean `{}`?", corr.magenta());
                         }
                         print_entities(&res.items.items, false);
                     }

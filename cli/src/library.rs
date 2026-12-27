@@ -4,6 +4,7 @@ use owo_colors::OwoColorize;
 use rustypipe::client::RustyPipe;
 
 use crate::args::{Format, HistoryArgs, SubscriptionFormat, SubscriptionsArgs};
+use crate::output::terminal;
 use crate::output::{
     fmt_print_entities, fmt_print_subscriptions, fmt_print_tracks, print_artists, print_data,
     print_duration, print_entity,
@@ -24,20 +25,20 @@ pub async fn history(rp: &RustyPipe, args: HistoryArgs) -> anyhow::Result<()> {
         match format {
             Some(format) => print_data(&history, format, pretty)?,
             None => {
-                anstream::println!("{}", "[Music history]".on_green().black());
+                terminal::paintln!("{}", "[Music history]".on_green().black());
 
                 let mut last_date = None;
                 for item in history.items {
                     if last_date != item.playback_date {
                         println!();
                         if let Some(dt) = item.playback_date {
-                            anstream::println!("{}", dt.green().underline());
+                            terminal::paintln!("{}", dt.green().underline());
                         }
                         last_date = item.playback_date;
                     }
 
                     let t = item.item;
-                    anstream::print!("[{}] {} - ", t.id, t.name.bold());
+                    terminal::paint!("[{}] {} - ", t.id, t.name.bold());
                     print_artists(&t.artists);
                     print_duration(t.duration);
                     println!();
@@ -54,14 +55,14 @@ pub async fn history(rp: &RustyPipe, args: HistoryArgs) -> anyhow::Result<()> {
         match format {
             Some(format) => print_data(&history, format, pretty)?,
             None => {
-                anstream::println!("{}", "[History]".on_green().black());
+                terminal::paintln!("{}", "[History]".on_green().black());
 
                 let mut last_date = None;
                 for item in history.items {
                     if last_date != item.playback_date {
                         println!();
                         if let Some(dt) = item.playback_date {
-                            anstream::println!("{}", dt.green().underline());
+                            terminal::paintln!("{}", dt.green().underline());
                         }
                         last_date = item.playback_date;
                     }

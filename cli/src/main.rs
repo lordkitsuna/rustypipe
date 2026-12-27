@@ -29,6 +29,7 @@ use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::EnvFilter;
 
 use crate::args::{Cli, Commands};
+use crate::output::terminal;
 
 /// Stderr writer that suspends the progress bars before printing logs
 #[derive(Clone)]
@@ -55,7 +56,8 @@ impl Write for ProgWriter {
 #[tokio::main]
 async fn main() {
     if let Err(e) = Box::pin(run()).await {
-        anstream::eprintln!("{} {e:#}", "Error:".red().bold());
+        let message = format!("{} {e:#}", "Error:".red().bold());
+        anstream::eprintln!("{}", terminal::clean(&message));
         process::exit(1);
     }
 }
@@ -175,7 +177,7 @@ async fn run() -> anyhow::Result<()> {
         } => music::charts(&rp, country, format, pretty).await,
         Commands::Vdata => {
             let vd = rp.query().get_visitor_data(true).await?;
-            println!("{vd}");
+            terminal::paintln!("{vd}");
             Ok(())
         }
         Commands::Login {

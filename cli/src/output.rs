@@ -1,6 +1,6 @@
 //! Printing of the results
 
-use std::io;
+use std::io::{self, Write};
 
 use owo_colors::{OwoColorize, Style};
 use quick_xml::Writer;
@@ -10,6 +10,53 @@ use rustypipe::model::{ArtistId, Comment, MusicSearchResult, TrackItem, UrlTarge
 use serde::Serialize;
 
 use crate::args::{Format, SubscriptionFormat};
+
+/// Text on the terminal, which takes control characters in titles and comments as commands
+pub(crate) mod terminal {
+    /// Print a text without control characters
+    macro_rules! paint {
+        ($($arg:tt)*) => {
+            anstream::print!("{}", $crate::output::terminal::clean(&format!($($arg)*)))
+        };
+    }
+
+    /// Print a line without control characters
+    macro_rules! paintln {
+        ($($arg:tt)*) => {
+            anstream::println!("{}", $crate::output::terminal::clean(&format!($($arg)*)))
+        };
+    }
+
+    pub(crate) use {paint, paintln};
+
+    /// Remove control characters, except line breaks, tabs and the codes for colors and
+    /// text styles
+    pub(crate) fn clean(text: &str) -> String {
+        let mut cleaned = String::with_capacity(text.len());
+        for (i, part) in text.split('\u{1b}').enumerate() {
+            if i > 0 && starts_with_style(part) {
+                cleaned.push('\u{1b}');
+            }
+            cleaned.extend(
+                part.chars()
+                    .filter(|c| matches!(c, '\n' | '\t') || !c.is_control()),
+            );
+        }
+        cleaned
+    }
+
+    /// Whether the text after an escape character is a style code, e.g. `[1;32m`
+    fn starts_with_style(text: &str) -> bool {
+        text.strip_prefix('[')
+            .and_then(|text| text.split_once('m'))
+            .is_some_and(|(code, _)| code.bytes().all(|b| b.is_ascii_digit() || b == b';'))
+    }
+
+    /// Remove all control characters
+    pub(crate) fn single_line(text: &str) -> String {
+        text.chars().filter(|c| !c.is_control()).collect()
+    }
+}
 
 #[derive(Serialize)]
 struct NewpipeSubscriptions {
@@ -27,13 +74,32 @@ struct NewpipeSubscription {
 
 /// Print the data in a machine-readable format, an error if the output cannot be written
 pub fn print_data<T: Serialize>(data: &T, format: Format, pretty: bool) -> anyhow::Result<()> {
-    let stdout = io::stdout().lock();
+    let mut stdout = io::stdout().lock();
     match format {
-        Format::Json if pretty => serde_json::to_writer_pretty(stdout, data)?,
-        Format::Json => serde_json::to_writer(stdout, data)?,
+        Format::Json => stdout.write_all(to_json(data, pretty)?.as_bytes())?,
         Format::Yaml => serde_yaml::to_writer(stdout, data)?,
     }
     Ok(())
+}
+
+/// JSON with all control characters escaped. `serde_json` leaves out U+007F to U+009F, some of
+/// which start terminal commands.
+fn to_json<T: Serialize>(data: &T, pretty: bool) -> anyhow::Result<String> {
+    let json = if pretty {
+        serde_json::to_string_pretty(data)?
+    } else {
+        serde_json::to_string(data)?
+    };
+    // They can only be inside of strings
+    let mut escaped = String::with_capacity(json.len());
+    for c in json.chars() {
+        if matches!(c, '\u{7f}'..='\u{9f}') {
+            escaped.push_str(&format!("\\u{:04x}", u32::from(c)));
+        } else {
+            escaped.push(c);
+        }
+    }
+    Ok(escaped)
 }
 
 pub fn print_entities(items: &[impl YtEntity], with_type: bool) {
@@ -45,12 +111,12 @@ pub fn print_entities(items: &[impl YtEntity], with_type: bool) {
 pub fn print_entity(e: &impl YtEntity, with_type: bool) {
     if with_type {
         if let Some(t) = e.music_item_type() {
-            anstream::print!("{: >8} ", format!("{t:?}").dimmed());
+            terminal::paint!("{: >8} ", format!("{t:?}").dimmed());
         }
     }
-    anstream::print!("[{}] {}", e.id(), e.name().bold());
+    terminal::paint!("[{}] {}", e.id(), e.name().bold());
     if let Some(n) = e.channel_name() {
-        anstream::print!(" - {}", n.cyan());
+        terminal::paint!(" - {}", n.cyan());
     }
     println!();
 }
@@ -131,13 +197,15 @@ pub fn fmt_print_subscriptions<T: YtEntity + Serialize>(
                                 ])
                                 .write_inner_content(|writer| {
                                     for itm in items {
+                                        let name = terminal::single_line(itm.name());
+                                        let id = terminal::single_line(itm.id());
                                         writer
                                             .create_element("outline")
                                             .with_attributes([
-                                                ("text", itm.name()),
-                                                ("title", itm.name()),
+                                                ("text", name.as_str()),
+                                                ("title", name.as_str()),
                                                 ("type", "rss"),
-                                                ("xmlUrl", &format!("https://www.youtube.com/feeds/videos.xml?channel_id={}", itm.id())),
+                                                ("xmlUrl", &format!("https://www.youtube.com/feeds/videos.xml?channel_id={id}")),
                                             ])
                                             .write_empty()?;
                                     }
@@ -161,9 +229,9 @@ pub fn fmt_print_subscriptions<T: YtEntity + Serialize>(
 pub fn print_tracks(tracks: &[TrackItem]) {
     for t in tracks {
         if let Some(n) = t.track_nr {
-            anstream::print!("{} ", format!("{n:02}").yellow().bold());
+            terminal::paint!("{} ", format!("{n:02}").yellow().bold());
         }
-        anstream::print!("[{}] {} - ", t.id, t.name.bold());
+        terminal::paint!("[{}] {} - ", t.id, t.name.bold());
         print_artists(&t.artists);
         print_duration(t.duration);
         println!();
@@ -175,9 +243,9 @@ pub fn print_artists(artists: &[ArtistId]) {
         if i > 0 {
             print!(", ");
         }
-        anstream::print!("{}", a.name.cyan());
+        terminal::paint!("{}", a.name.cyan());
         if let Some(id) = &a.id {
-            print!(" [{id}]");
+            terminal::paint!(" [{id}]");
         }
     }
 }
@@ -189,9 +257,9 @@ pub fn print_duration(duration: Option<u32>) {
         let minutes = (d / 60) % 60;
         let seconds = d % 60;
         if hours > 0 {
-            anstream::print!("{}", format!("{hours:02}:").yellow());
+            terminal::paint!("{}", format!("{hours:02}:").yellow());
         }
-        anstream::print!("{}", format!("{minutes:02}:{seconds:02}").yellow());
+        terminal::paint!("{}", format!("{minutes:02}:{seconds:02}").yellow());
     }
 }
 
@@ -206,7 +274,7 @@ pub fn print_music_search<T: Serialize + YtEntity>(
         None => {
             print_h1("Music search");
             if let Some(corr) = &data.corrected_query {
-                anstream::println!("Did you mean `{}`?", corr.magenta());
+                terminal::paintln!("Did you mean `{}`?", corr.magenta());
             }
             print_entities(&data.items.items, with_type);
         }
@@ -218,17 +286,17 @@ pub fn print_description(desc: Option<String>) {
     if let Some(desc) = desc {
         if !desc.is_empty() {
             print_h2("Description");
-            println!("{}", desc.trim());
+            terminal::paintln!("{}", desc.trim());
         }
     }
 }
 
 pub fn print_h1(title: &str) {
-    anstream::println!("{}", format!("{title}:").on_green().black());
+    terminal::paintln!("{}", format!("{title}:").on_green().black());
 }
 
 pub fn print_h2(title: &str) {
-    anstream::println!("\n{}", format!("{title}:").green().underline());
+    terminal::paintln!("\n{}", format!("{title}:").green().underline());
 }
 
 pub fn print_verification(verification: Verification) {
@@ -243,23 +311,23 @@ pub fn print_comments(comments: &[Comment]) {
     print_h2("Comments");
     for c in comments {
         if let Some(author) = &c.author {
-            anstream::print!("{} [{}]", author.name.cyan(), author.id);
+            terminal::paint!("{} [{}]", author.name.cyan(), author.id);
             print_verification(author.verification);
         } else {
-            anstream::print!("{}", "Unknown author".magenta());
+            terminal::paint!("{}", "Unknown author".magenta());
         }
         if c.by_owner {
             print!(" (Owner)");
         }
         println!();
         print_richtext(&c.text);
-        anstream::print!("{} {}", "Likes:".blue(), c.like_count.unwrap_or_default());
+        terminal::paint!("{} {}", "Likes:".blue(), c.like_count.unwrap_or_default());
         if c.hearted {
-            anstream::print!(" {}", "♥".red());
+            terminal::paint!(" {}", "♥".red());
         }
         println!();
         if let Some(ctoken) = &c.replies.ctoken {
-            println!("replies:{ctoken}");
+            terminal::paintln!("replies:{ctoken}");
         }
         println!();
     }
@@ -281,21 +349,52 @@ pub fn print_richtext(text: &RichText) {
                     if style.strikethrough {
                         text_style = text_style.strikethrough();
                     }
-                    anstream::print!("{}", text.style(text_style));
+                    terminal::paint!("{}", text.style(text_style));
                 }
             }
             TextComponent::Web { url, .. } => {
-                anstream::print!("{}", url.underline());
+                terminal::paint!("{}", url.underline());
             }
             TextComponent::YouTube { text, target } => {
                 if matches!(target, UrlTarget::Channel { .. }) {
-                    anstream::print!("{}", text.cyan());
+                    terminal::paint!("{}", text.cyan());
                 } else {
-                    anstream::print!("{}", target.to_url().underline());
+                    terminal::paint!("{}", target.to_url().underline());
                 }
             }
             _ => {}
         }
     }
     println!();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn terminal_commands_are_removed() {
+        // Window title, clear screen (also as one character), carriage return
+        assert_eq!(
+            terminal::clean("a\u{1b}]0;x\u{7}b\u{1b}[2Jc\u{9b}2Jd\re"),
+            "a]0;xb[2Jc2Jde"
+        );
+        let styled = format!("{}\n\té猫", "a".green().bold());
+        assert_eq!(terminal::clean(&styled), styled);
+        assert_eq!(terminal::single_line("a\u{1b}[1m\nb"), "a[1mb");
+    }
+
+    #[test]
+    fn json_escapes_all_controls() {
+        let title = "\u{1b}[2J\u{9b}2J\u{7f}é";
+        for pretty in [false, true] {
+            let json = to_json(&[title], pretty).unwrap();
+            assert!(
+                !json.chars().any(|c| c.is_control() && c != '\n'),
+                "got {json:?}"
+            );
+            let parsed = serde_json::from_str::<Vec<String>>(&json).unwrap();
+            assert_eq!(parsed, [title]);
+        }
+    }
 }

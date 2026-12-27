@@ -8,6 +8,7 @@ use rustypipe::model::{TrackType, UrlTarget};
 use rustypipe::param::ChannelVideoTab;
 
 use crate::args::{ChannelTab, CommentsOrder, GetArgs};
+use crate::output::terminal;
 use crate::output::{
     print_artists, print_comments, print_data, print_description, print_duration, print_entities,
     print_h2, print_richtext, print_tracks, print_verification,
@@ -88,7 +89,7 @@ async fn get_lyrics(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<
             let lyrics = rp.query().music_lyrics(lyrics_id).await?;
             match format {
                 Some(format) => print_data(&lyrics, format, pretty)?,
-                None => anstream::println!("{}\n\n{}", lyrics.body, lyrics.footer.blue()),
+                None => terminal::paintln!("{}\n\n{}", lyrics.body, lyrics.footer.blue()),
             }
         }
         None => eprintln!("no lyrics found"),
@@ -107,8 +108,8 @@ async fn get_music_details(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::
                 TrackType::Video => "[MV]",
                 TrackType::Episode => "[Episode]",
             };
-            anstream::println!("{}", typ_str.on_green().black());
-            anstream::print!(
+            terminal::paintln!("{}", typ_str.on_green().black());
+            terminal::paint!(
                 "{} [{}]",
                 details.track.name.green().bold(),
                 details.track.id
@@ -118,7 +119,7 @@ async fn get_music_details(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::
             print_artists(&details.track.artists);
             println!();
             if details.track.track_type.is_track() {
-                anstream::println!(
+                terminal::paintln!(
                     "{} {}",
                     "Album:".blue(),
                     details
@@ -130,7 +131,7 @@ async fn get_music_details(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::
                 )
             }
             if let Some(view_count) = details.track.view_count {
-                anstream::println!("{} {}", "Views:".blue(), view_count);
+                terminal::paintln!("{} {}", "Views:".blue(), view_count);
             }
         }
     }
@@ -179,36 +180,36 @@ async fn get_video_details(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::
     match format {
         Some(format) => print_data(&details, format, pretty)?,
         None => {
-            anstream::println!(
+            terminal::paintln!(
                 "{}\n{} [{}]",
                 "[Video]".on_green().black(),
                 details.name.green().bold(),
                 details.id
             );
-            anstream::println!(
+            terminal::paintln!(
                 "{} {} [{}]",
                 "Channel:".blue(),
                 details.channel.name,
                 details.channel.id
             );
             if let Some(subs) = details.channel.subscriber_count {
-                anstream::println!("{} {}", "Subscribers:".blue(), subs);
+                terminal::paintln!("{} {}", "Subscribers:".blue(), subs);
             }
             if let Some(date) = details.publish_date {
-                anstream::println!("{} {}", "Date:".blue(), date);
+                terminal::paintln!("{} {}", "Date:".blue(), date);
             }
-            anstream::println!("{} {}", "Views:".blue(), details.view_count);
+            terminal::paintln!("{} {}", "Views:".blue(), details.view_count);
             if let Some(likes) = details.like_count {
-                anstream::println!("{} {}", "Likes:".blue(), likes);
+                terminal::paintln!("{} {}", "Likes:".blue(), likes);
             }
             if let Some(comments) = details.top_comments.count {
-                anstream::println!("{} {}", "Comments:".blue(), comments);
+                terminal::paintln!("{} {}", "Comments:".blue(), comments);
             }
             if details.is_ccommons {
-                anstream::println!("{}", "Creative Commons".green());
+                terminal::paintln!("{}", "Creative Commons".green());
             }
             if details.is_live {
-                anstream::println!("{}", "Livestream".red());
+                terminal::paintln!("{}", "Livestream".red());
             }
             print_richtext(&details.description);
             if !details.recommended.is_empty() {
@@ -233,32 +234,32 @@ async fn get_artist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<
     match format {
         Some(format) => print_data(&artist, format, pretty)?,
         None => {
-            anstream::println!(
+            terminal::paintln!(
                 "{}\n{} [{}]",
                 "[Artist]".on_green().black(),
                 artist.name.green().bold(),
                 artist.id
             );
             if let Some(subs) = artist.subscriber_count {
-                anstream::println!("{} {}", "Subscribers:".blue(), subs);
+                terminal::paintln!("{} {}", "Subscribers:".blue(), subs);
             }
             if let Some(url) = artist.wikipedia_url {
-                anstream::println!("{} {}", "Wikipedia:".blue(), url);
+                terminal::paintln!("{} {}", "Wikipedia:".blue(), url);
             }
             if let Some(id) = artist.tracks_playlist_id {
-                anstream::println!("{} {}", "All tracks:".blue(), id);
+                terminal::paintln!("{} {}", "All tracks:".blue(), id);
             }
             if let Some(id) = artist.videos_playlist_id {
-                anstream::println!("{} {}", "All videos:".blue(), id);
+                terminal::paintln!("{} {}", "All videos:".blue(), id);
             }
             if let Some(id) = artist.radio_id {
-                anstream::println!("{} {}", "Radio:".blue(), id);
+                terminal::paintln!("{} {}", "Radio:".blue(), id);
             }
             print_description(artist.description);
             if !artist.albums.is_empty() {
                 print_h2("Albums");
                 for b in artist.albums {
-                    anstream::print!("[{}] {} ({:?}", b.id, b.name.bold(), b.album_type);
+                    terminal::paint!("[{}] {} ({:?}", b.id, b.name.bold(), b.album_type);
                     if let Some(y) = b.year {
                         print!(", {y}");
                     }
@@ -285,7 +286,7 @@ async fn get_channel_rss(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Re
     match format {
         Some(format) => print_data(&rss, format, pretty)?,
         None => {
-            anstream::println!(
+            terminal::paintln!(
                 "{}\n{} [{}]\n{} {}",
                 "[Channel RSS]".on_green().black(),
                 rss.name.green().bold(),
@@ -294,7 +295,7 @@ async fn get_channel_rss(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Re
                 rss.create_date,
             );
             if let Some(v) = rss.videos.first() {
-                anstream::println!("{} {} [{}]", "Latest video:".blue(), v.publish_date, v.id);
+                terminal::paintln!("{} {} [{}]", "Latest video:".blue(), v.publish_date, v.id);
             }
             println!();
             print_entities(&rss.videos, false);
@@ -323,7 +324,7 @@ async fn get_channel_videos(
     match format {
         Some(format) => print_data(&channel, format, pretty)?,
         None => {
-            anstream::print!(
+            terminal::paint!(
                 "{}\n{} {} [{}]",
                 format!("[Channel {tab:?}]").on_green().black(),
                 channel.name.green().bold(),
@@ -333,10 +334,10 @@ async fn get_channel_videos(
             print_verification(channel.verification);
             println!();
             if let Some(subs) = channel.subscriber_count {
-                anstream::println!("{} {}", "Subscribers:".blue(), subs);
+                terminal::paintln!("{} {}", "Subscribers:".blue(), subs);
             }
             if let Some(vids) = channel.video_count {
-                anstream::println!("{} {}", "Videos:".blue(), vids);
+                terminal::paintln!("{} {}", "Videos:".blue(), vids);
             }
             print_description(Some(channel.description));
             println!();
@@ -358,7 +359,7 @@ async fn get_channel_playlists(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyh
     match format {
         Some(format) => print_data(&channel, format, pretty)?,
         None => {
-            anstream::println!(
+            terminal::paintln!(
                 "{}\n{} {} [{}]",
                 format!("[Channel {tab:?}]").on_green().black(),
                 channel.name.green().bold(),
@@ -367,10 +368,10 @@ async fn get_channel_playlists(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyh
             );
             print_description(Some(channel.description));
             if let Some(subs) = channel.subscriber_count {
-                anstream::println!("{} {}", "Subscribers:".blue(), subs);
+                terminal::paintln!("{} {}", "Subscribers:".blue(), subs);
             }
             if let Some(vids) = channel.video_count {
-                anstream::println!("{} {}", "Videos:".blue(), vids);
+                terminal::paintln!("{} {}", "Videos:".blue(), vids);
             }
             println!();
             print_entities(&channel.content.items, false);
@@ -386,7 +387,7 @@ async fn get_channel_info(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::R
     match format {
         Some(format) => print_data(&info, format, pretty)?,
         None => {
-            anstream::println!(
+            terminal::paintln!(
                 "{}\n{} {}",
                 "[Channel info]".on_green().black(),
                 "ID:".blue(),
@@ -394,24 +395,24 @@ async fn get_channel_info(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::R
             );
             print_description(Some(info.description));
             if let Some(subs) = info.subscriber_count {
-                anstream::println!("{} {}", "Subscribers:".blue(), subs);
+                terminal::paintln!("{} {}", "Subscribers:".blue(), subs);
             }
             if let Some(vids) = info.video_count {
-                anstream::println!("{} {}", "Videos:".blue(), vids);
+                terminal::paintln!("{} {}", "Videos:".blue(), vids);
             }
             if let Some(views) = info.view_count {
-                anstream::println!("{} {}", "Views:".blue(), views);
+                terminal::paintln!("{} {}", "Views:".blue(), views);
             }
             if let Some(created) = info.create_date {
-                anstream::println!("{} {}", "Created on:".blue(), created);
+                terminal::paintln!("{} {}", "Created on:".blue(), created);
             }
             if let Some(country) = info.country {
-                anstream::println!("{} {}", "Country:".blue(), country);
+                terminal::paintln!("{} {}", "Country:".blue(), country);
             }
             if !info.links.is_empty() {
                 print_h2("Links");
                 for (name, url) in &info.links {
-                    anstream::println!("{} {}", name.blue(), url);
+                    terminal::paintln!("{} {}", name.blue(), url);
                 }
             }
         }
@@ -431,7 +432,7 @@ async fn get_music_playlist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow:
     match format {
         Some(format) => print_data(&playlist, format, pretty)?,
         None => {
-            anstream::println!(
+            terminal::paintln!(
                 "{}\n{} [{}]\n{} {}",
                 "[MusicPlaylist]".on_green().black(),
                 playlist.name.green().bold(),
@@ -440,9 +441,9 @@ async fn get_music_playlist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow:
                 playlist.track_count.unwrap_or_default(),
             );
             if let Some(n) = playlist.channel_name() {
-                anstream::print!("{} {}", "Author:".blue(), n.bold());
+                terminal::paint!("{} {}", "Author:".blue(), n.bold());
                 if let Some(id) = playlist.channel_id() {
-                    print!(" [{id}]");
+                    terminal::paint!(" [{id}]");
                 }
                 println!();
             }
@@ -466,7 +467,7 @@ async fn get_playlist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Resul
     match format {
         Some(format) => print_data(&playlist, format, pretty)?,
         None => {
-            anstream::println!(
+            terminal::paintln!(
                 "{}\n{} [{}]\n{} {}",
                 "[Playlist]".on_green().black(),
                 playlist.name.green().bold(),
@@ -475,14 +476,14 @@ async fn get_playlist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Resul
                 playlist.video_count,
             );
             if let Some(n) = playlist.channel_name() {
-                anstream::print!("{} {}", "Author:".blue(), n.bold());
+                terminal::paint!("{} {}", "Author:".blue(), n.bold());
                 if let Some(id) = playlist.channel_id() {
-                    print!(" [{id}]");
+                    terminal::paint!(" [{id}]");
                 }
                 println!();
             }
             if let Some(last_update) = playlist.last_update {
-                anstream::println!("{} {}", "Last update:".blue(), last_update);
+                terminal::paintln!("{} {}", "Last update:".blue(), last_update);
             }
             print_description(playlist.description.map(|d| d.to_plaintext()));
             println!();
@@ -498,7 +499,7 @@ async fn get_album(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<(
     match format {
         Some(format) => print_data(&album, format, pretty)?,
         None => {
-            anstream::print!(
+            terminal::paint!(
                 "{}\n{} [{}] ({:?}",
                 "[Album]".on_green().black(),
                 album.name.green().bold(),
@@ -510,9 +511,9 @@ async fn get_album(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<(
             }
             println!(")");
             if let Some(n) = album.channel_name() {
-                anstream::print!("{} {}", "Artist:".blue(), n);
+                terminal::paint!("{} {}", "Artist:".blue(), n);
                 if let Some(id) = album.channel_id() {
-                    print!(" [{id}]");
+                    terminal::paint!(" [{id}]");
                 }
             }
             print_description(album.description.map(|d| d.to_plaintext()));
