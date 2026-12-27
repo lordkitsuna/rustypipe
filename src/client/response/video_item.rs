@@ -820,17 +820,31 @@ impl<T> YouTubeListMapper<T> {
                     .iter()
                     .flat_map(|row| row.badges.iter())
                     .any(|badge| badge.badge_view_model.badge_style == "BADGE_MEMBERS_ONLY");
-                let mut mdr = md
-                    .metadata
-                    .content_metadata_view_model
-                    .metadata_rows
-                    .into_iter();
-                let channel = mdr
-                    .next()
-                    .and_then(|r| r.metadata_parts.into_iter().next())
-                    .and_then(|p| ChannelTag::try_from(p.into_text_component()).ok());
-                let (view_count, publish_date_txt) = mdr
-                    .next()
+                let mut rows = md.metadata.content_metadata_view_model.metadata_rows;
+                // rustpiped patch 17: on a channel's own Videos tab the
+                // lockup has only the "views · date" row (the channel is
+                // implicit), which used to be read as the channel row and
+                // left views and date empty. A single row whose first part
+                // is a count is that row; the page's channel fills in.
+                let stats_only = rows.len() == 1
+                    && rows[0].metadata_parts.first().is_some_and(|p| {
+                        util::parse_large_numstr::<u64>(p.as_str(), self.lang).is_some()
+                    });
+                let (channel_row, stats_row) = if stats_only {
+                    (None, rows.pop())
+                } else {
+                    let mut mdr = rows.into_iter();
+                    (mdr.next(), mdr.next())
+                };
+                let channel = match channel_row {
+                    Some(row) => row
+                        .metadata_parts
+                        .into_iter()
+                        .next()
+                        .and_then(|p| ChannelTag::try_from(p.into_text_component()).ok()),
+                    None => self.channel.clone(),
+                };
+                let (view_count, publish_date_txt) = stats_row
                     .map(|metadata_row| {
                         let mut parts = metadata_row.metadata_parts.into_iter();
                         let p1 = parts.next();
