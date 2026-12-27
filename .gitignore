@@ -6,6 +6,8 @@
 rustypipe_reports
 rustypipe_cache*.json
 bg_snapshot.bin
+cookies*.txt
+__pycache__/
 
 # Working notes of agent sessions
 /.agent-tmp/
