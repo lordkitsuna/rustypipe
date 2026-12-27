@@ -1,6 +1,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::{self, Debug};
+use std::future::Future;
 use std::sync::Arc;
 
 use once_cell::sync::Lazy;
@@ -26,6 +27,52 @@ use super::{
     ClientType, MapRespCtx, MapRespOptions, MapResponse, MapResult, PoToken, RustyPipeQuery,
     WebPage,
 };
+
+/// Get the player from the first of `clients` that has one.
+///
+/// Requests are signed in if `auth` is true. If it is not set, they are once YouTube
+/// asks for a login; clients that were already asked are then asked again.
+async fn first_player<T, F: Future<Output = Result<T, Error>>>(
+    clients: &[ClientType],
+    auth: Option<bool>,
+    has_login: impl Fn(ClientType) -> bool,
+    fetch: impl Fn(ClientType, bool) -> F,
+) -> Result<T, Error> {
+    let mut signed_in = auth == Some(true);
+    let mut tried = HashSet::new();
+    let mut last_e = None;
+
+    while let Some(client) = clients
+        .iter()
+        .copied()
+        .find(|c| !tried.contains(&(*c, signed_in)) && (!signed_in || has_login(*c)))
+    {
+        tried.insert((client, signed_in));
+        match fetch(client, signed_in).await {
+            Err(Error::Extraction(e)) => {
+                if e.use_login() && auth.is_none() && !signed_in {
+                    if !clients.iter().any(|c| has_login(*c)) {
+                        return Err(Error::Extraction(e));
+                    }
+                    signed_in = true;
+                } else if !e.switch_client() {
+                    return Err(Error::Extraction(e));
+                }
+                tracing::warn!("error fetching player with {client:?} client: {e}");
+                last_e = Some(Error::Extraction(e));
+            }
+            res => return res,
+        }
+    }
+    // The clients were not asked: none of them has a login, or there are none
+    Err(last_e.unwrap_or_else(|| {
+        if clients.is_empty() {
+            Error::Other("no clients".into())
+        } else {
+            Error::Auth(AuthError::NoLogin)
+        }
+    }))
+}
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -238,43 +285,20 @@ impl RustyPipeQuery {
         clients: &[ClientType],
     ) -> Result<VideoPlayer, Error> {
         let video_id = video_id.as_ref();
-        let mut last_e = None;
-        let mut query = Cow::Borrowed(self);
-        let mut clients_iter = clients.iter().peekable();
-        let mut failed_clients = HashSet::new();
-
-        while let Some(client) = clients_iter.next() {
-            if query.opts.auth == Some(true) && !self.auth_enabled(*client) {
-                // If no client has auth enabled, return NoLogin error instead of "no clients"
-                if last_e.is_none() {
-                    last_e = Some(Error::Auth(AuthError::NoLogin));
-                }
-                continue;
-            }
-            if failed_clients.contains(client) {
-                continue;
-            }
-
-            let res = query.player_from_client(video_id, *client).await;
-            match res {
-                Ok(res) => return Ok(res),
-                Err(Error::Extraction(e)) => {
-                    if e.use_login() && query.opts.auth.is_none() {
-                        clients_iter = clients.iter().peekable();
-                        query = Cow::Owned(self.clone().authenticated());
-                    } else if !e.switch_client() {
-                        return Err(Error::Extraction(e));
-                    }
-                    if let Some(next_client) = clients_iter.peek() {
-                        tracing::warn!("error fetching player with {client:?} client: {e}; retrying with {next_client:?} client");
-                    }
-                    last_e = Some(Error::Extraction(e));
-                    failed_clients.insert(*client);
-                }
-                Err(e) => return Err(e),
-            }
-        }
-        Err(last_e.unwrap_or(Error::Other("no clients".into())))
+        first_player(
+            clients,
+            self.opts.auth,
+            |client| self.auth_enabled(client),
+            |client, signed_in| {
+                let query = if signed_in {
+                    self.clone().authenticated()
+                } else {
+                    self.clone()
+                };
+                async move { query.player_from_client(video_id, client).await }
+            },
+        )
+        .await
     }
 
     async fn get_player_po_token(&self, video_id: &str) -> Result<PlayerPoToken, Error> {
@@ -1595,6 +1619,7 @@ mod sabr_tests {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::RefCell;
     use std::fs::File;
     use std::io::BufReader;
 
@@ -1606,6 +1631,66 @@ mod tests {
     use crate::deobfuscate::DeobfData;
     use crate::param::Language;
     use crate::util::tests::TESTFILES;
+
+    /// The requests `first_player` makes for clients that answer with `answer`
+    fn asked_clients(
+        auth: Option<bool>,
+        logins: &[ClientType],
+        answer: impl Fn(ClientType, bool) -> Option<UnavailabilityReason>,
+    ) -> (Vec<(ClientType, bool)>, bool) {
+        let asked = RefCell::new(Vec::new());
+        let res = tokio_test::block_on(first_player(
+            &[ClientType::Desktop, ClientType::Tv, ClientType::Ios],
+            auth,
+            |client| logins.contains(&client),
+            |client, signed_in| {
+                asked.borrow_mut().push((client, signed_in));
+                let res = match answer(client, signed_in) {
+                    None => Ok(()),
+                    Some(reason) => Err(Error::Extraction(ExtractionError::Unavailable {
+                        reason,
+                        msg: String::new(),
+                    })),
+                };
+                async move { res }
+            },
+        ));
+        (asked.into_inner(), res.is_ok())
+    }
+
+    #[test]
+    fn the_client_that_asked_for_a_login_is_asked_again_with_it() {
+        let age_restricted =
+            |_, signed_in: bool| (!signed_in).then_some(UnavailabilityReason::AgeRestricted);
+        assert_eq!(
+            asked_clients(None, &[ClientType::Desktop], age_restricted),
+            (
+                vec![(ClientType::Desktop, false), (ClientType::Desktop, true)],
+                true
+            )
+        );
+        // Without a login, or without permission to use it, that is the answer
+        for (auth, logins) in [(None, &[][..]), (Some(false), &[ClientType::Desktop][..])] {
+            assert_eq!(
+                asked_clients(auth, logins, age_restricted),
+                (vec![(ClientType::Desktop, false)], false)
+            );
+        }
+    }
+
+    #[test]
+    fn clients_are_asked_once_in_their_order() {
+        let unsupported = |_, _| Some(UnavailabilityReason::UnsupportedClient);
+        let all = [ClientType::Desktop, ClientType::Tv, ClientType::Ios];
+        assert_eq!(
+            asked_clients(None, &[], unsupported),
+            (all.map(|client| (client, false)).to_vec(), false)
+        );
+        assert_eq!(
+            asked_clients(Some(true), &[ClientType::Tv], unsupported),
+            (vec![(ClientType::Tv, true)], false)
+        );
+    }
 
     static DEOBF_DATA: Lazy<DeobfData> = Lazy::new(|| {
         DeobfData {
