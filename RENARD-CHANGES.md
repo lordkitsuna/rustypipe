@@ -171,6 +171,74 @@ Programs and tools:
 - **Commit hooks, `Justfile` and the approvals check** hardened;
   dependency upgrades are not merged without a person.
 
+### The correctness audit of 2026-12-27
+
+Whether the code is used, does what it says, and says so when it leaves data out.
+
+Player:
+
+- **Audio tracks**: language and type are read also without stream URLs (SABR). Before, a
+  dub could be taken for the original.
+- **`StreamFilter`**: the limits for bitrate, framerate and resolution hold for surround
+  sound, 60 fps videos and streams with picture and sound. The default track and unchanged
+  volume are preferred.
+- **`player_from_clients`** asks the next client if the player code cannot be used, and such
+  answers are reported.
+- **Streams**: unknown quality names no longer hide a stream; an answer whose streams cannot
+  be read is an error; SABR URLs of livestreams are transformed and checked, too.
+- **Subtitles**: automatic ones are recognised in every language. **DRM**: a refused license
+  names its status.
+
+Pages:
+
+- **YouTube Music**: subscribers of artists in charts and the library, channels of podcasts
+  and of artists' playlists, the year of saved albums, unavailable tracks in the middle of an
+  album, related items without related tracks, the history from its third page on. Sections
+  that cannot be read leave a warning.
+- **Channels and playlists**: the number of videos in older headers, the channel of playlists
+  in lists, the date of ended livestreams that was taken for a number of views.
+- **Subscription feed**: includes the Shorts of its shelf, which have no channel or date.
+- **Comments, a channel's playlists and radios** are continued with the visitor data of their
+  page.
+- **Unreadable view counts and continuations** give a warning instead of 0 views or the end of
+  the list. The `count` of a last page has only the items of the wanted kind.
+
+Requests:
+
+- **`get_watch`** reads its English answer as English, whatever language is set. Dates of
+  desktop answers use the timezone that was sent, that of the `BrowserProfile`; `timezone()`
+  has no effect on desktop requests.
+- **Repeats and errors**: an answer that arrives only in part is fetched again. A redirect of
+  an API request or a playback report is an error, as is a refused visitor data request
+  (`HttpStatus`, so a 429 can be recognised).
+- **Links**: Shorts, live streams and embeds keep their ID and start time; handles with a dot
+  are not taken for URLs; parameters of other links stay as written. Lyrics and related IDs
+  that end in a number are valid.
+
+Logins and cache:
+
+- A logout or login is stored even if the caller stops waiting. Checking a cookie completes a
+  login from the cache of rustypipe 0.9 to 0.11.0. A login keeps its visitor ID if no new one
+  can be fetched. A cache file that cannot be read is logged.
+
+Texts and numbers:
+
+- **Dates** with an unknown word are not read, instead of getting a made-up month.
+- **Assamese**: billions were read as hundred thousands.
+- **Texts**: no added spaces after links; italic text and plain strings of the older format;
+  Markdown escapes `&` and keeps spaces outside of its style marks.
+
+Programs and tools:
+
+- **Downloader**: partial files are kept apart by video and stream size, so two videos with
+  the same file name are not mixed; those of older versions are not resumed. A missing
+  picture, sound, tag or cover gives a warning. `path_precheck` knows Dolby files.
+- **Command line**: `--limit` works for channel playlists and channel search; incomplete lists
+  and skipped videos are named; options that would have no effect are refused; `--audio` takes
+  AAC or Opus; output that cannot be written is an error.
+- **Code generator**: collected numbers reach the dictionary, words from other sources stay.
+- **Live tests** that could not fail now can. The examples in `README.md` compile.
+
 ## Patches 1 to 23
 
 1. `RustyPipeQuery::playlist` maps playlist videos from the first browse
