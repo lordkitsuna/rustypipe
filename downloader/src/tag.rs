@@ -22,6 +22,7 @@ use tokio::task;
 
 use crate::error::{DownloadError, Result};
 use crate::query::DownloadQuery;
+use crate::util;
 
 /// Largest accepted cover image in bytes
 const COVER_SIZE_LIMIT: usize = 20 * 1024 * 1024;
@@ -109,7 +110,7 @@ impl DownloadQuery {
             .dl
             .i
             .http
-            .get(url)
+            .get(util::parse_public_url(url)?)
             .timeout(COVER_TIMEOUT)
             .send()
             .await?;

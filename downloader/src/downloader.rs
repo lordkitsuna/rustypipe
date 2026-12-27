@@ -5,7 +5,8 @@ use std::time::Duration;
 
 #[cfg(feature = "indicatif")]
 use indicatif::{MultiProgress, ProgressStyle};
-use reqwest::Client;
+use reqwest::redirect::Policy;
+use reqwest::{Client, ClientBuilder};
 use rustypipe::client::{ClientType, RustyPipe};
 use rustypipe::model::traits::YtEntity;
 use rustypipe::model::TrackItem;
@@ -14,10 +15,13 @@ use rustypipe::param::StreamFilter;
 use crate::dest::DownloadDest;
 use crate::query::DownloadQuery;
 use crate::reservation::ActivePaths;
+use crate::util;
 use crate::video::{DownloadVideo, DownloadVideoFormat};
 
 /// Longest time without any data from the server
 const NETWORK_TIMEOUT: Duration = Duration::from_secs(20);
+/// Most redirects followed for one request
+const REDIRECT_LIMIT: usize = 10;
 
 /// RustyPipe audio/video downloader
 ///
@@ -224,14 +228,8 @@ impl DownloaderBuilder {
     /// [`DownloaderBuilder::build_with_client`] to handle that error.
     #[must_use]
     pub fn build(self) -> Downloader {
-        self.build_with_client(
-            Client::builder()
-                .connect_timeout(NETWORK_TIMEOUT)
-                // Not a limit for the whole request: a chunk takes longer on slow connections
-                .read_timeout(NETWORK_TIMEOUT)
-                .build()
-                .expect("the TLS backend is available"),
-        )
+        let client = http_client().build();
+        self.build_with_client(client.expect("the TLS backend is available"))
     }
 
     /// Create a new, configured [`Downloader`] instance using a custom Reqwest [`Client`]
@@ -259,6 +257,25 @@ impl DownloaderBuilder {
             }),
         }
     }
+}
+
+/// Settings of the HTTP client for streams and cover images
+fn http_client() -> ClientBuilder {
+    Client::builder()
+        .connect_timeout(NETWORK_TIMEOUT)
+        // Not a limit for the whole request: a chunk takes longer on slow connections
+        .read_timeout(NETWORK_TIMEOUT)
+        // Would send the signed stream URL to the host of a redirect
+        .referer(false)
+        .redirect(Policy::custom(|attempt| {
+            if attempt.previous().len() > REDIRECT_LIMIT {
+                attempt.error("too many redirects")
+            } else if util::is_public_url(attempt.url()) {
+                attempt.follow()
+            } else {
+                attempt.error("redirect to an address that is not public")
+            }
+        }))
 }
 
 #[cfg(feature = "indicatif")]
@@ -333,5 +350,67 @@ impl Downloader {
     #[must_use]
     pub fn track(&self, track: &TrackItem) -> DownloadQuery {
         self.query(DownloadVideo::from_track(track))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+    use std::sync::mpsc::{self, Receiver};
+    use std::thread;
+
+    use super::*;
+
+    /// Serve a redirect to `/target` on a local port. Returns the URL and the heads of the
+    /// requests.
+    fn serve_redirect() -> (String, Receiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let url = format!("http://{address}/stream?sig=secret");
+        let (sender, requests) = mpsc::channel();
+        thread::spawn(move || {
+            for connection in listener.incoming() {
+                let mut connection = connection.unwrap();
+                let head = BufReader::new(&connection)
+                    .lines()
+                    .map(|line| line.unwrap().to_ascii_lowercase())
+                    .take_while(|line| !line.is_empty())
+                    .collect::<Vec<_>>()
+                    .join("\n");
+                let answer = if head.starts_with("get /target ") {
+                    "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 0\r\n\r\n"
+                } else {
+                    "HTTP/1.1 302 Found\r\nConnection: close\r\nLocation: /target\r\n\
+                     Content-Length: 0\r\n\r\n"
+                };
+                connection.write_all(answer.as_bytes()).unwrap();
+                sender.send(head).unwrap();
+            }
+        });
+        (url, requests)
+    }
+
+    #[tokio::test]
+    async fn no_redirect_to_local_address() {
+        let (url, _requests) = serve_redirect();
+        let client = http_client().build().unwrap();
+        let error = client.get(url).send().await.unwrap_err();
+        assert!(error.is_redirect(), "got {error:?}");
+    }
+
+    #[tokio::test]
+    async fn redirect_does_not_name_signed_url() {
+        let (url, requests) = serve_redirect();
+        // The usual policy would not follow to the local test server
+        let client = http_client().redirect(Policy::limited(3)).build().unwrap();
+        client.get(url).send().await.unwrap();
+
+        assert!(
+            requests.recv().unwrap().contains("sig=secret"),
+            "the first request has the signature"
+        );
+        let redirected = requests.recv().unwrap();
+        assert!(!redirected.contains("secret"), "got {redirected}");
     }
 }

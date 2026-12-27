@@ -18,6 +18,7 @@ use crate::dest::DownloadDest;
 use crate::downloader::Downloader;
 use crate::error::{DownloadError, Result};
 use crate::transfer::{StreamDownload, Transfer};
+use crate::util;
 use crate::video::{DownloadVideo, DownloadVideoFormat};
 
 /// Download query
@@ -314,6 +315,10 @@ impl DownloadQuery {
                 )),
                 url: a.url.clone(),
             });
+        }
+
+        for d in &downloads {
+            util::parse_public_url(&d.url)?;
         }
 
         #[cfg(feature = "indicatif")]
