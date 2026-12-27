@@ -248,6 +248,14 @@ pub fn print_tracks(tracks: &[TrackItem]) {
     }
 }
 
+/// A number for the text output. An unknown one is not shown as zero.
+pub fn number_or_unknown(number: Option<impl ToString>) -> String {
+    match number {
+        Some(number) => number.to_string(),
+        None => "unknown".to_owned(),
+    }
+}
+
 pub fn print_artists(artists: &[ArtistId]) {
     for (i, a) in artists.iter().enumerate() {
         if i > 0 {
@@ -331,7 +339,7 @@ pub fn print_comments(comments: &[Comment]) {
         }
         println!();
         print_richtext(&c.text);
-        terminal::paint!("{} {}", "Likes:".blue(), c.like_count.unwrap_or_default());
+        terminal::paint!("{} {}", "Likes:".blue(), number_or_unknown(c.like_count));
         if c.hearted {
             terminal::paint!(" {}", "♥".red());
         }
@@ -413,6 +421,12 @@ mod tests {
             // Buffered like the standard output
             write_data(io::BufWriter::new(Full), &["a"], format, false).unwrap_err();
         }
+    }
+
+    #[test]
+    fn unknown_number_is_not_zero() {
+        assert_eq!(number_or_unknown(Some(0)), "0");
+        assert_eq!(number_or_unknown(None::<u64>), "unknown");
     }
 
     #[test]

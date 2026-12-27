@@ -10,8 +10,8 @@ use rustypipe::param::ChannelVideoTab;
 use crate::args::{ChannelTab, CommentsOrder, GetArgs};
 use crate::output::terminal;
 use crate::output::{
-    print_artists, print_comments, print_data, print_description, print_duration, print_entities,
-    print_h2, print_richtext, print_tracks, print_verification,
+    number_or_unknown, print_artists, print_comments, print_data, print_description,
+    print_duration, print_entities, print_h2, print_richtext, print_tracks, print_verification,
 };
 
 pub async fn run(rp: &RustyPipe, args: &GetArgs) -> anyhow::Result<()> {
@@ -256,6 +256,10 @@ async fn get_artist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<
                 terminal::paintln!("{} {}", "Radio:".blue(), id);
             }
             print_description(artist.description);
+            if !artist.tracks.is_empty() {
+                print_h2("Tracks");
+                print_tracks(&artist.tracks);
+            }
             if !artist.albums.is_empty() {
                 print_h2("Albums");
                 for b in artist.albums {
@@ -440,7 +444,7 @@ async fn get_music_playlist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow:
                 playlist.name.green().bold(),
                 playlist.id,
                 "Tracks:".blue(),
-                playlist.track_count.unwrap_or_default(),
+                number_or_unknown(playlist.track_count),
             );
             if let Some(n) = playlist.channel_name() {
                 terminal::paint!("{} {}", "Author:".blue(), n.bold());
@@ -512,15 +516,23 @@ async fn get_album(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<(
                 print!(", {year}");
             }
             println!(")");
-            if let Some(n) = album.channel_name() {
-                terminal::paint!("{} {}", "Artist:".blue(), n);
-                if let Some(id) = album.channel_id() {
-                    terminal::paint!(" [{id}]");
+            if album.artists.is_empty() {
+                // "Various Artists"
+                if let Some(n) = album.channel_name() {
+                    terminal::paintln!("{} {}", "Artist:".blue(), n);
                 }
+            } else {
+                terminal::paint!("{} ", "Artist:".blue());
+                print_artists(&album.artists);
+                println!();
             }
             print_description(album.description.map(|d| d.to_plaintext()));
             println!();
             print_tracks(&album.tracks);
+            if !album.variants.is_empty() {
+                print_h2("Variants");
+                print_entities(&album.variants, false);
+            }
         }
     }
     Ok(())
