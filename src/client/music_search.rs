@@ -228,7 +228,9 @@ impl MapResponse<MusicSearchSuggestion> for response::MusicSearchSuggestion {
         let mut terms = Vec::new();
 
         for section in self.contents {
-            for item in section.search_suggestions_section_renderer.contents {
+            let mut contents = section.search_suggestions_section_renderer.contents;
+            mapper.add_warnings(&mut contents.warnings);
+            for item in contents.c {
                 match item {
                     response::music_search::SearchSuggestionItem::SearchSuggestionRenderer {
                         suggestion,
@@ -411,6 +413,23 @@ mod tests {
         );
 
         insta::assert_ron_snapshot!(format!("map_music_search_playlists_{name}"), map_res.c);
+    }
+
+    #[test]
+    fn search_suggestion_keeps_warnings() {
+        let suggestion: response::MusicSearchSuggestion =
+            serde_json::from_value(serde_json::json!({"contents": [
+                {"searchSuggestionsSectionRenderer": {"contents": [
+                    {"searchSuggestionRenderer": {"unknown": "text"}},
+                    {"searchSuggestionRenderer": {"suggestion": {"runs": [{"text": "term"}]}}}
+                ]}}
+            ]}))
+            .unwrap();
+        let map_res: MapResult<MusicSearchSuggestion> =
+            suggestion.map_response(&MapRespCtx::test("")).unwrap();
+
+        assert_eq!(map_res.c.terms, ["term"]);
+        assert_eq!(map_res.warnings.len(), 1, "got {:?}", map_res.warnings);
     }
 
     #[rstest]
