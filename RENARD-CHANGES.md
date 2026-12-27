@@ -143,7 +143,7 @@ Limits:
 - **Player script**: given up after 240 s if its time limit cannot stop it; limits on the
   size of its results and on its time for one answer (10 s).
 - **Player code that could not be fetched** is requested again after a minute, not after
-  24 hours. Code that cannot be read still waits 24 hours.
+  24 hours; code that cannot be read, after an hour.
 - **Storyboards**: specifications over 8 KiB, framesets of more than 2000 pages and more
   than 10 framesets are left out.
 - **Texts** with very many style or link runs are read in one pass and reserve no memory
@@ -164,7 +164,11 @@ Programs and tools:
 - **Code generator**: the test file downloader removes the caller's IP address and reads
   the account only with `--user-data`; the locale generator refuses names that would
   become code.
-- **Release workflows, commit hooks, `Justfile` and the approvals check** hardened;
+- **Recorded answers** in `testfiles/`, `notes/` and the snapshots hold no IP address of
+  the person who recorded them.
+- **`Cargo.lock`** is tracked, and upstream's workflows for Forgejo are gone: GitHub does
+  not run them.
+- **Commit hooks, `Justfile` and the approvals check** hardened;
   dependency upgrades are not merged without a person.
 
 ## Patches 1 to 23
