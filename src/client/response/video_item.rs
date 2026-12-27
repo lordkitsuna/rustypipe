@@ -982,99 +982,69 @@ impl<T> YouTubeListMapper<T> {
     }
 }
 
-impl YouTubeListMapper<YouTubeItem> {
-    fn map_item(&mut self, item: YouTubeListItem) {
+/// An entity that a [`YouTubeListMapper`] can collect
+pub(crate) trait ListEntity: Sized {
+    /// Map a list item, or return `None` if it is another kind of entity
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self>;
+}
+
+impl ListEntity for YouTubeItem {
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self> {
         match item {
-            YouTubeListItem::VideoRenderer(video) => {
-                let mapped = YouTubeItem::Video(self.map_video(video));
-                self.items.push(mapped);
+            YouTubeListItem::VideoRenderer(video) => Some(Self::Video(mapper.map_video(video))),
+            YouTubeListItem::ReelItemRenderer(video) => {
+                Some(Self::Video(mapper.map_short_video(video)))
             }
             YouTubeListItem::ShortsLockupViewModel(video) => {
-                if let Some(mapped) = self.map_short_video2(video) {
-                    self.items.push(YouTubeItem::Video(mapped));
-                }
-            }
-            YouTubeListItem::ReelItemRenderer(video) => {
-                let mapped = self.map_short_video(video);
-                self.items.push(YouTubeItem::Video(mapped));
+                mapper.map_short_video2(video).map(Self::Video)
             }
             YouTubeListItem::PlaylistVideoRenderer(video) => {
-                let mapped = self.map_playlist_video(video);
-                self.items.push(YouTubeItem::Video(mapped));
+                Some(Self::Video(mapper.map_playlist_video(video)))
             }
             YouTubeListItem::PlaylistRenderer(playlist) => {
-                let mapped = YouTubeItem::Playlist(self.map_playlist(playlist));
-                self.items.push(mapped);
+                Some(Self::Playlist(mapper.map_playlist(playlist)))
             }
             YouTubeListItem::ChannelRenderer(channel) => {
-                let mapped = YouTubeItem::Channel(self.map_channel(channel));
-                self.items.push(mapped);
+                Some(Self::Channel(mapper.map_channel(channel)))
             }
-            YouTubeListItem::LockupViewModel(lockup) => {
-                if let Some(mapped) = self.map_lockup(lockup) {
-                    self.items.push(mapped);
-                }
-            }
-            YouTubeListItem::ContinuationItemRenderer(r) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = r.continuation_endpoint.into_token();
-                }
-            }
-            YouTubeListItem::ContinuationItemViewModel(v) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = Some(
-                        v.continuation_command
-                            .innertube_command
-                            .continuation_command
-                            .token,
-                    );
-                }
-            }
-            YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
-                self.corrected_query = Some(corrected_query);
-            }
-            YouTubeListItem::RichItemRenderer { content } => {
-                self.map_item(*content);
-            }
-            YouTubeListItem::ItemSectionRenderer { mut contents, .. } => {
-                self.warnings.append(&mut contents.warnings);
-                contents.c.into_iter().for_each(|it| self.map_item(it));
-            }
-            YouTubeListItem::None | YouTubeListItem::ChannelAgeGateRenderer { .. } => {}
+            YouTubeListItem::LockupViewModel(lockup) => mapper.map_lockup(lockup),
+            _ => None,
         }
-    }
-
-    pub(crate) fn map_response(&mut self, mut res: MapResult<Vec<YouTubeListItem>>) {
-        self.warnings.append(&mut res.warnings);
-        res.c.into_iter().for_each(|item| self.map_item(item));
     }
 }
 
-impl YouTubeListMapper<VideoItem> {
+impl ListEntity for VideoItem {
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self> {
+        match item {
+            YouTubeListItem::VideoRenderer(video) => Some(mapper.map_video(video)),
+            YouTubeListItem::ReelItemRenderer(video) => Some(mapper.map_short_video(video)),
+            YouTubeListItem::ShortsLockupViewModel(video) => mapper.map_short_video2(video),
+            YouTubeListItem::PlaylistVideoRenderer(video) => Some(mapper.map_playlist_video(video)),
+            YouTubeListItem::LockupViewModel(lockup) => match mapper.map_lockup(lockup) {
+                Some(YouTubeItem::Video(video)) => Some(video),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+}
+
+impl ListEntity for PlaylistItem {
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self> {
+        match item {
+            YouTubeListItem::PlaylistRenderer(playlist) => Some(mapper.map_playlist(playlist)),
+            YouTubeListItem::LockupViewModel(lockup) => match mapper.map_lockup(lockup) {
+                Some(YouTubeItem::Playlist(playlist)) => Some(playlist),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+}
+
+impl<T: ListEntity> YouTubeListMapper<T> {
     fn map_item(&mut self, item: YouTubeListItem) {
         match item {
-            YouTubeListItem::VideoRenderer(video) => {
-                let mapped = self.map_video(video);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::ReelItemRenderer(video) => {
-                let mapped = self.map_short_video(video);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::ShortsLockupViewModel(video) => {
-                if let Some(mapped) = self.map_short_video2(video) {
-                    self.items.push(mapped);
-                }
-            }
-            YouTubeListItem::PlaylistVideoRenderer(video) => {
-                let mapped = self.map_playlist_video(video);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::LockupViewModel(lockup) => {
-                if let Some(YouTubeItem::Video(mapped)) = self.map_lockup(lockup) {
-                    self.items.push(mapped);
-                }
-            }
             YouTubeListItem::ContinuationItemRenderer(r) => {
                 if self.ctoken.is_none() {
                     self.ctoken = r.continuation_endpoint.into_token();
@@ -1082,34 +1052,32 @@ impl YouTubeListMapper<VideoItem> {
             }
             YouTubeListItem::ContinuationItemViewModel(v) => {
                 if self.ctoken.is_none() {
-                    self.ctoken = Some(
-                        v.continuation_command
-                            .innertube_command
-                            .continuation_command
-                            .token,
-                    );
+                    self.ctoken = Some(v.into_token());
                 }
             }
             YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
                 self.corrected_query = Some(corrected_query);
             }
-            YouTubeListItem::RichItemRenderer { content } => {
-                self.map_item(*content);
+            YouTubeListItem::RichItemRenderer { content } => self.map_item(*content),
+            YouTubeListItem::ItemSectionRenderer { contents, .. } => self.map_response(contents),
+            item => {
+                if let Some(entity) = T::from_list_item(self, item) {
+                    self.items.push(entity);
+                }
             }
-            YouTubeListItem::ItemSectionRenderer { mut contents, .. } => {
-                self.warnings.append(&mut contents.warnings);
-                contents.c.into_iter().for_each(|it| self.map_item(it));
-            }
-            _ => {}
         }
     }
 
     pub(crate) fn map_response(&mut self, mut res: MapResult<Vec<YouTubeListItem>>) {
         self.warnings.append(&mut res.warnings);
-        res.c.into_iter().for_each(|item| self.map_item(item));
+        for item in res.c {
+            self.map_item(item);
+        }
     }
+}
 
-    #[cfg(feature = "userdata")]
+#[cfg(feature = "userdata")]
+impl YouTubeListMapper<VideoItem> {
     pub(crate) fn conv_history_items(
         self,
         date_txt: Option<String>,
@@ -1124,53 +1092,6 @@ impl YouTubeListMapper<VideoItem> {
             }),
             playback_date_txt: date_txt.clone(),
         }));
-    }
-}
-
-impl YouTubeListMapper<PlaylistItem> {
-    fn map_item(&mut self, item: YouTubeListItem) {
-        match item {
-            YouTubeListItem::PlaylistRenderer(playlist) => {
-                let mapped = self.map_playlist(playlist);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::LockupViewModel(lockup) => {
-                if let Some(YouTubeItem::Playlist(mapped)) = self.map_lockup(lockup) {
-                    self.items.push(mapped);
-                }
-            }
-            YouTubeListItem::ContinuationItemRenderer(r) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = r.continuation_endpoint.into_token();
-                }
-            }
-            YouTubeListItem::ContinuationItemViewModel(v) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = Some(
-                        v.continuation_command
-                            .innertube_command
-                            .continuation_command
-                            .token,
-                    );
-                }
-            }
-            YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
-                self.corrected_query = Some(corrected_query);
-            }
-            YouTubeListItem::RichItemRenderer { content } => {
-                self.map_item(*content);
-            }
-            YouTubeListItem::ItemSectionRenderer { mut contents, .. } => {
-                self.warnings.append(&mut contents.warnings);
-                contents.c.into_iter().for_each(|it| self.map_item(it));
-            }
-            _ => {}
-        }
-    }
-
-    pub(crate) fn map_response(&mut self, mut res: MapResult<Vec<YouTubeListItem>>) {
-        self.warnings.append(&mut res.warnings);
-        res.c.into_iter().for_each(|item| self.map_item(item));
     }
 }
 

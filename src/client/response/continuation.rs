@@ -65,6 +65,15 @@ pub(crate) struct CommandExecutorCommand {
     commands: Vec<ContinuationCommandWrap>,
 }
 
+impl ContinuationItemViewModel {
+    pub fn into_token(self) -> String {
+        self.continuation_command
+            .innertube_command
+            .continuation_command
+            .token
+    }
+}
+
 impl ContinuationEndpoint {
     pub fn into_token(self) -> Option<String> {
         match self {
