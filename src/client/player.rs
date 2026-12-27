@@ -836,6 +836,11 @@ fn check_playability(status: PlayabilityStatus) -> Result<bool, ExtractionError>
 /// frameset gets a copy of the URL template, so the result grows with the square
 /// of the length.
 const MAX_STORYBOARD_SPEC_BYTES: usize = 8 * 1024;
+/// Most framesets of a video that are mapped (normally up to 5)
+const MAX_FRAMESETS: usize = 10;
+/// Most pages of a frameset that is mapped (normally up to a few hundred). Callers
+/// make a list of all page URLs, and the answer can state any number.
+const MAX_FRAMESET_PAGES: u32 = 2000;
 
 /// Map a storyboard specification: the URL template and the framesets,
 /// separated by `|`
@@ -848,6 +853,7 @@ fn map_storyboards(spec: &str) -> Option<Vec<Frameset>> {
 
     Some(
         spec_parts
+            .take(MAX_FRAMESETS)
             .enumerate()
             .filter_map(|(i, frameset_spec)| map_frameset(url_tmpl, i, frameset_spec))
             .collect(),
@@ -874,6 +880,9 @@ fn map_frameset(url_tmpl: &str, i: usize, frameset_spec: &str) -> Option<Framese
     let url_template = url_tmpl.replace("$L", &i.to_string()).replace("$N", n) + "&sigh=" + sigh;
 
     let page_count = util::div_ceil(total_count, frames_per_page);
+    if page_count > MAX_FRAMESET_PAGES {
+        return None;
+    }
 
     Some(Frameset {
         url_template,
@@ -1432,6 +1441,20 @@ mod tests {
             "|1#1#1#1#1#1#a#a".repeat(1000)
         );
         assert_eq!(map_storyboards(&spec), None);
+    }
+
+    /// Callers make a list of all page URLs
+    #[test]
+    fn framesets_with_too_many_pages_are_left_out() {
+        let framesets = map_storyboards(
+            "https://i.ytimg.com/$L/$N.jpg|160#90#4294967295#1#1#1#M$M#a|160#90#131#5#5#2000#M$M#a",
+        )
+        .unwrap();
+        assert_eq!(framesets.len(), 1);
+        assert_eq!(framesets[0].page_count, 6);
+
+        let many = format!("https://i.ytimg.com/{}", "|1#1#1#1#1#1#a#a".repeat(100));
+        assert_eq!(map_storyboards(&many).unwrap().len(), MAX_FRAMESETS);
     }
 
     #[rstest]
