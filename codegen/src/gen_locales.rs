@@ -3,7 +3,7 @@ use std::fmt::Write;
 use std::fs;
 use std::time::Duration;
 
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use path_macro::path;
 use reqwest::header;
 use reqwest::Client;
@@ -152,6 +152,21 @@ fn enum_name(code: &str) -> String {
         }
     }
     name
+}
+
+/// Check that a downloaded code and name can be written into Rust source as they are.
+/// Anything else could end the string or comment around it and add code of its own.
+fn check_locale(code: &str, name: &str) -> Result<()> {
+    ensure!(
+        code.starts_with(|c: char| c.is_ascii_alphabetic())
+            && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'),
+        "invalid language or country code {code:?}"
+    );
+    ensure!(
+        !name.contains(|c: char| matches!(c, '"' | '\\') || c.is_control()),
+        "{code}: invalid name {name:?}"
+    );
+    Ok(())
 }
 
 /// Generate `src/param/locale.rs` from YouTube's language and country menus
@@ -406,10 +421,37 @@ fn map_language_section(section: &CompactLinkRendererWrap) -> Result<BTreeMap<St
                 .actions
                 .first()
                 .with_context(|| format!("no action for `{}`", link.title.text))?;
-            anyhow::Ok((
-                action.select_language_command.hl.clone(),
-                link.title.text.clone(),
-            ))
+            let code = &action.select_language_command.hl;
+            check_locale(code, &link.title.text)?;
+            anyhow::Ok((code.clone(), link.title.text.clone()))
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locale_cannot_add_code() {
+        for (code, name) in [
+            ("sr-Latn", "Srpski"),
+            ("es-419", "Español (Latinoamérica)"),
+            ("CI", "Côte d’Ivoire"),
+        ] {
+            assert!(check_locale(code, name).is_ok(), "{code}: {name}");
+        }
+
+        for (code, name) in [
+            ("de", "Deutsch\nconst EVIL: u8 = 0;"),
+            ("de", "Deutsch\", _ => evil(), //"),
+            ("de", "Deutsch\\"),
+            ("de\")] Evil, #[serde(rename = \"x", "Deutsch"),
+            ("de, Evil", "Deutsch"),
+            ("419", "Deutsch"),
+            ("", "Deutsch"),
+        ] {
+            assert!(check_locale(code, name).is_err(), "{code}: {name}");
+        }
+    }
 }
