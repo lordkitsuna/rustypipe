@@ -280,7 +280,10 @@ mod tests {
                 "s=x&url=https%3A%2F%2Fa.test%2F%3Fa%3D1%26ip%3D2001%253Adb8%253A%253A1%26id%3Do",
                 "s=x&url=https%3A%2F%2Fa.test%2F%3Fa%3D1%26ip%3D0.0.0.0%26id%3Do",
             ),
-            (r"a=1\u0026ip=192.0.2.1\u0026b=2", r"a=1\u0026ip=0.0.0.0\u0026b=2"),
+            (
+                r"a=1\u0026ip=192.0.2.1\u0026b=2",
+                r"a=1\u0026ip=0.0.0.0\u0026b=2",
+            ),
             ("/expire/1/ip/192.0.2.1/id/o", "/expire/1/ip/0.0.0.0/id/o"),
             ("?vip=1&ipbits=0&zip=2", "?vip=1&ipbits=0&zip=2"),
         ] {
