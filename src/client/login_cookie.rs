@@ -63,6 +63,19 @@ impl AuthCookie {
     }
 }
 
+/// The channel ID (of a secondary channel only) and the user ID in a datasync ID.
+///
+/// The page states `channel||user` for a secondary channel and `user||` for a
+/// primary one. An empty ID is refused: visitor data, PO tokens and consistency
+/// tokens are kept per ID, so two logins without one would share them.
+fn split_datasync_id(datasync_id: &str) -> Option<(Option<String>, String)> {
+    match datasync_id.split_once("||")? {
+        ("", _) => None,
+        (user, "") => Some((None, user.to_owned())),
+        (channel, user) => Some((Some(channel.to_owned()), user.to_owned())),
+    }
+}
+
 /// A YouTube login cookie owned by the caller and attached to individual
 /// queries with
 /// [`RustyPipeQuery::user_auth_cookie`](super::RustyPipeQuery::user_auth_cookie).
@@ -235,19 +248,10 @@ impl RustyPipe {
                 ExtractionError::InvalidData("could not find datasyncId on html page".into()),
             ))?;
 
-        // datasyncid is of the form "channel_syncid||user_syncid" for secondary channel
-        // and just "user_syncid||" for primary channel.
-        let (p1, p2) =
-            datasync_id
-                .split_once("||")
-                .ok_or(Error::Extraction(ExtractionError::InvalidData(
-                    "datasyncId does not contain || seperator".into(),
-                )))?;
-        (auth_cookie.channel_syncid, auth_cookie.user_syncid) = if p2.is_empty() {
-            (None, Some(p1.to_owned()))
-        } else {
-            (Some(p1.to_owned()), Some(p2.to_owned()))
-        };
+        let no_user = ExtractionError::InvalidData("datasyncId does not name a user".into());
+        let (channel_syncid, user_syncid) = split_datasync_id(&datasync_id).ok_or(no_user)?;
+        auth_cookie.channel_syncid = channel_syncid;
+        auth_cookie.user_syncid = Some(user_syncid);
 
         auth_cookie.session_index = Some(
             util::get_cg_from_regex(&SESSION_INDEX_REGEX, &html, 1).ok_or(Error::Extraction(
@@ -255,5 +259,22 @@ impl RustyPipe {
             ))?,
         );
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_datasync_id_names_a_user() {
+        assert_eq!(split_datasync_id("user||"), Some((None, "user".to_owned())));
+        assert_eq!(
+            split_datasync_id("channel||user"),
+            Some((Some("channel".to_owned()), "user".to_owned()))
+        );
+        for id in ["||", "||user", "user", ""] {
+            assert_eq!(split_datasync_id(id), None, "`{id}`");
+        }
     }
 }
