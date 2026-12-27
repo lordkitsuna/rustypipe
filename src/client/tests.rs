@@ -356,6 +356,23 @@ async fn client_wide_cookie_still_works_without_a_per_call_cookie() {
     assert!(cookies(&req).contains(&GLOBAL_COOKIE));
 }
 
+/// If YouTube cannot be asked for its version, the last one it stated is used,
+/// not the much older built-in one.
+#[tokio::test]
+async fn an_expired_client_version_is_better_than_the_built_in_one() {
+    let rp = offline_client().await;
+    let expired = serde_json::json!({
+        "last_update": "2000-01-01T00:00:00Z",
+        "retry_at": "9999-01-01T00:00:00Z",
+        "failed_version": crate::VERSION,
+        "data": { "version": "2.20990101.00.00" },
+    });
+    *rp.inner.cache.clients[&ClientType::Desktop].write().await =
+        serde_json::from_value(expired).unwrap();
+    let version = rp.get_client_version(ClientType::Desktop).await;
+    assert_eq!(version, "2.20990101.00.00");
+}
+
 /// A storage that notices when two writes overlap
 #[derive(Default)]
 struct SlowStorage {

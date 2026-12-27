@@ -99,7 +99,7 @@ impl RustyPipe {
         match client.get() {
             Some(cdata) => cdata.version.clone().into(),
             None => {
-                if client.should_retry() {
+                let expired = if client.should_retry() {
                     tracing::debug!("getting {client_type:?} client version");
                     match self.extract_client_version(client_type).await {
                         Ok(version) => {
@@ -112,15 +112,22 @@ impl RustyPipe {
                         }
                         Err(e) => {
                             client.retry_later(1);
+                            let expired = client.get_expired().cloned();
                             drop(client);
                             self.store_cache().await;
                             tracing::warn!(
-                                "{e}, falling back to hardcoded {client_type:?} client version"
+                                "{e}, falling back to an older {client_type:?} client version"
                             );
+                            expired
                         }
                     }
                 } else {
-                    tracing::warn!("falling back to hardcoded {client_type:?} client version")
+                    tracing::warn!("falling back to an older {client_type:?} client version");
+                    client.get_expired().cloned()
+                };
+                // Yesterday's version is closer to YouTube's than the built-in one
+                if let Some(cdata) = expired {
+                    return cdata.version.into();
                 }
 
                 match client_type {

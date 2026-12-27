@@ -122,7 +122,7 @@ impl<T> CacheEntry<T> {
     }
 
     /// Get the content of the cache, even if it is expired
-    fn get_expired(&self) -> Option<&T> {
+    pub(super) fn get_expired(&self) -> Option<&T> {
         self.data.as_ref()
     }
 
