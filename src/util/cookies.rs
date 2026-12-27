@@ -29,11 +29,12 @@ fn parse_netscape_cookie_line<'a>(
     line_n: usize,
     filter_domain: &str,
 ) -> Result<Option<(&'a str, &'a str)>, Error> {
-    let mut line = line.trim();
+    // Keep the tabs: the last field (the value) may be empty
+    let mut line = line.trim_matches([' ', '\r']);
 
     if let Some(s) = line.strip_prefix("#HttpOnly_") {
         line = s;
-    } else if line.is_empty() || line.starts_with('#') {
+    } else if line.trim().is_empty() || line.starts_with('#') {
         return Ok(None);
     }
 
