@@ -349,10 +349,10 @@ impl RustyPipeQuery {
                             autonav_state: "STATE_NONE",
                             html5_preference: "HTML5_PREF_WANTS",
                         }),
-                        signature_timestamp: deobf
-                            .sts
-                            .parse()
-                            .map_or(SignatureTimestamp::Text(&deobf.sts), SignatureTimestamp::Number),
+                        signature_timestamp: deobf.sts.parse().map_or(
+                            SignatureTimestamp::Text(&deobf.sts),
+                            SignatureTimestamp::Number,
+                        ),
                         autoplay: Some(QAutoplayState {
                             autoplay: true,
                             autonav: true,
@@ -1348,8 +1348,7 @@ mod sabr_tests {
     /// visitor data are replaced by fixed placeholders, so the fixture
     /// carries no usable credential; `audioTrack` and `xtags` are added
     /// because the captured video is single-audio.
-    const SABR_FIXTURE: &str =
-        include_str!("../../testfiles/player/sabr_fields_redacted.json");
+    const SABR_FIXTURE: &str = include_str!("../../testfiles/player/sabr_fields_redacted.json");
 
     /// The video format (itag 401) and the audio format (itag 140) of
     /// [`SABR_FIXTURE`], in that order.

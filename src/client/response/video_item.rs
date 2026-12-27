@@ -539,8 +539,7 @@ fn lockup_overlay_info(overlays: &[ImageViewOverlay]) -> (Option<u32>, bool, boo
             if !is_live && (style.contains("LIVE") || matches!(text, "LIVE" | "LIVE NOW")) {
                 is_live = true;
             }
-            if !is_upcoming
-                && (style.contains("UPCOMING") || text.eq_ignore_ascii_case("upcoming"))
+            if !is_upcoming && (style.contains("UPCOMING") || text.eq_ignore_ascii_case("upcoming"))
             {
                 is_upcoming = true;
             }
@@ -829,14 +828,11 @@ impl<T> YouTubeListMapper<T> {
                     name: md.title,
                     thumbnail: tn.image.into(),
                     channel: self.channel.clone(),
-                    video_count: tn
-                        .overlays
-                        .iter()
-                        .find_map(|ol| {
-                            overlay_badges(ol).find_map(|badge| {
-                                util::parse_numeric(&badge.thumbnail_badge_view_model.text).ok()
-                            })
-                        }),
+                    video_count: tn.overlays.iter().find_map(|ol| {
+                        overlay_badges(ol).find_map(|badge| {
+                            util::parse_numeric(&badge.thumbnail_badge_view_model.text).ok()
+                        })
+                    }),
                 }))
             }
             LockupContentType::LockupContentTypeVideo => {
@@ -1135,9 +1131,8 @@ mod tests {
             thumbnail_overlay_badge_view_model: old.map(|b| ThumbnailOverlayBadgeViewModel {
                 thumbnail_badges: b,
             }),
-            thumbnail_bottom_overlay_view_model: bottom.map(|b| ThumbnailBottomOverlayViewModel {
-                badges: b,
-            }),
+            thumbnail_bottom_overlay_view_model: bottom
+                .map(|b| ThumbnailBottomOverlayViewModel { badges: b }),
         }
     }
 
@@ -1145,7 +1140,10 @@ mod tests {
     fn lockup_overlay_info_reads_length_from_new_badge_shape() {
         let overlays = vec![overlay(
             None,
-            Some(vec![badge("12:34", Some("THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"))]),
+            Some(vec![badge(
+                "12:34",
+                Some("THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"),
+            )]),
         )];
         assert_eq!(lockup_overlay_info(&overlays), (Some(754), false, false));
     }
@@ -1169,7 +1167,10 @@ mod tests {
     fn lockup_overlay_info_detects_live_by_style() {
         let overlays = vec![overlay(
             None,
-            Some(vec![badge("LIVE", Some("THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"))]),
+            Some(vec![badge(
+                "LIVE",
+                Some("THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE"),
+            )]),
         )];
         assert_eq!(lockup_overlay_info(&overlays), (None, true, false));
     }
@@ -1193,7 +1194,10 @@ mod tests {
     fn lockup_overlay_info_detects_upcoming() {
         let overlays = vec![overlay(
             None,
-            Some(vec![badge("Upcoming", Some("THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"))]),
+            Some(vec![badge(
+                "Upcoming",
+                Some("THUMBNAIL_OVERLAY_BADGE_STYLE_DEFAULT"),
+            )]),
         )];
         assert_eq!(lockup_overlay_info(&overlays), (None, false, true));
     }
@@ -1223,7 +1227,10 @@ mod tests {
         // The overlay without `thumbnailBadges` is skipped, the other one is read
         assert_eq!(image.overlays.len(), 1);
         let (_, is_live, is_upcoming) = lockup_overlay_info(&image.overlays);
-        assert_eq!(lockup_overlay_info(&image.overlays), (Some(185), false, false));
+        assert_eq!(
+            lockup_overlay_info(&image.overlays),
+            (Some(185), false, false)
+        );
         assert!(!is_live && !is_upcoming);
     }
 

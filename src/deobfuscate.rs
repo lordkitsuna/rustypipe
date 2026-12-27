@@ -179,7 +179,6 @@ impl Deobfuscator {
 const DEOBF_SIG_FUNC_NAME: &str = "deobf_sig";
 const DEOBF_NSIG_FUNC_NAME: &str = "deobf_nsig";
 
-
 /// yt-dlp-ejs solver bundles (vendor/yt-dlp-ejs, see its README).
 const EJS_LIB: &str = include_str!("../vendor/yt-dlp-ejs/lib.min.js");
 const EJS_CORE: &str = include_str!("../vendor/yt-dlp-ejs/core.min.js");
@@ -334,7 +333,9 @@ mod tests {
     fn t_deobfuscator_runs_wrapped_code() {
         let data = DeobfData {
             js_url: String::new(),
-            sig_fn: ejs_wrapper("_result.sig=(a)=>a.split('').reverse().join('');_result.n=(a)=>'x'+a.slice(1);"),
+            sig_fn: ejs_wrapper(
+                "_result.sig=(a)=>a.split('').reverse().join('');_result.n=(a)=>'x'+a.slice(1);",
+            ),
             nsig_fn: String::new(),
             sts: String::new(),
         };
@@ -361,18 +362,27 @@ mod tests {
         };
         let a = Deobfuscator::shared(&first).unwrap();
         let b = Deobfuscator::shared(&first).unwrap();
-        assert!(std::sync::Arc::ptr_eq(&a, &b), "the same player reuses one solver");
+        assert!(
+            std::sync::Arc::ptr_eq(&a, &b),
+            "the same player reuses one solver"
+        );
         let second = DeobfData {
             js_url: "https://www.youtube.com/s/player/bbbb/base.js".to_owned(),
             sig_fn: ejs_wrapper("_result.sig=(a)=>a+'2';_result.n=(a)=>'2'+a;"),
             ..first.clone()
         };
         let c = Deobfuscator::shared(&second).unwrap();
-        assert!(!std::sync::Arc::ptr_eq(&a, &c), "a new player gets a new solver");
+        assert!(
+            !std::sync::Arc::ptr_eq(&a, &c),
+            "a new player gets a new solver"
+        );
         assert_eq!(c.deobfuscate_sig("x").unwrap(), "x2");
         let used_elsewhere = std::thread::spawn(move || a.deobfuscate_sig("x").unwrap())
             .join()
             .unwrap();
-        assert_eq!(used_elsewhere, "x1", "an older solver keeps working on another thread");
+        assert_eq!(
+            used_elsewhere, "x1",
+            "an older solver keeps working on another thread"
+        );
     }
 }

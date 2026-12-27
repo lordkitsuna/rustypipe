@@ -2194,7 +2194,8 @@ impl RustyPipeQuery {
                     time_zone,
                     utc_offset_minutes,
                     ..Default::default()
-                }.into(),
+                }
+                .into(),
                 request: Some(RequestYT::default()),
                 user: User::default(),
                 third_party: None,
@@ -2211,7 +2212,8 @@ impl RustyPipeQuery {
                     time_zone,
                     utc_offset_minutes,
                     ..Default::default()
-                }.into(),
+                }
+                .into(),
                 request: Some(RequestYT::default()),
                 user: User::default(),
                 third_party: None,
@@ -2229,7 +2231,8 @@ impl RustyPipeQuery {
                     time_zone,
                     utc_offset_minutes,
                     ..Default::default()
-                }.into(),
+                }
+                .into(),
                 request: Some(RequestYT::default()),
                 user: User::default(),
                 third_party: Some(ThirdParty {
@@ -2250,7 +2253,8 @@ impl RustyPipeQuery {
                     time_zone,
                     utc_offset_minutes,
                     ..Default::default()
-                }.into(),
+                }
+                .into(),
                 request: None,
                 user: User::default(),
                 third_party: None,
@@ -2269,7 +2273,8 @@ impl RustyPipeQuery {
                     time_zone,
                     utc_offset_minutes,
                     ..Default::default()
-                }.into(),
+                }
+                .into(),
                 request: None,
                 user: User::default(),
                 third_party: None,
@@ -2288,7 +2293,8 @@ impl RustyPipeQuery {
                     time_zone,
                     utc_offset_minutes,
                     ..Default::default()
-                }.into(),
+                }
+                .into(),
                 request: None,
                 user: User::default(),
                 third_party: None,
@@ -2311,7 +2317,9 @@ impl RustyPipeQuery {
         visitor_data: Option<&str>,
     ) -> Result<RequestBuilder, Error> {
         let mut r = match ctype {
-            ClientType::Desktop => return self.desktop_request_builder(endpoint, visitor_data).await,
+            ClientType::Desktop => {
+                return self.desktop_request_builder(endpoint, visitor_data).await
+            }
             ClientType::DesktopMusic => self
                 .client
                 .inner
@@ -2447,7 +2455,10 @@ impl RustyPipeQuery {
             .header(header::ACCEPT, "*/*")
             .header(header::ACCEPT_LANGUAGE, profile.accept_language.as_str());
         if let Some(auth) = &auth {
-            let user_id = auth.channel_syncid.as_deref().or(auth.user_syncid.as_deref());
+            let user_id = auth
+                .channel_syncid
+                .as_deref()
+                .or(auth.user_syncid.as_deref());
             let now = OffsetDateTime::now_utc().unix_timestamp();
             if let Some(value) = browser::authorization(&auth.cookie, user_id, now) {
                 r = r.header(header::AUTHORIZATION, value);
@@ -2457,7 +2468,8 @@ impl RustyPipeQuery {
             .header(header::CONTENT_TYPE, "application/json")
             .header(
                 header::COOKIE,
-                auth.as_ref().map_or(CONSENT_COOKIE, |auth| auth.cookie.as_str()),
+                auth.as_ref()
+                    .map_or(CONSENT_COOKIE, |auth| auth.cookie.as_str()),
             )
             .header("device-memory", profile.device_memory_gb.to_string())
             .header(header::ORIGIN, YOUTUBE_HOME_URL)
@@ -2546,7 +2558,10 @@ impl RustyPipeQuery {
             ("hl", language.replace('-', "_")),
             ("cr", region),
         ];
-        let present: Vec<String> = parsed.query_pairs().map(|(name, _)| name.into_owned()).collect();
+        let present: Vec<String> = parsed
+            .query_pairs()
+            .map(|(name, _)| name.into_owned())
+            .collect();
         {
             let mut query = parsed.query_pairs_mut();
             for (name, value) in &identity {
@@ -2568,7 +2583,8 @@ impl RustyPipeQuery {
             .header(header::ACCEPT_LANGUAGE, profile.accept_language.as_str())
             .header(
                 header::COOKIE,
-                auth.as_ref().map_or(CONSENT_COOKIE, |auth| auth.cookie.as_str()),
+                auth.as_ref()
+                    .map_or(CONSENT_COOKIE, |auth| auth.cookie.as_str()),
             )
             .header(header::ORIGIN, YOUTUBE_HOME_URL)
             .header("priority", "u=1, i")
@@ -2602,7 +2618,9 @@ impl RustyPipeQuery {
         match self.client.http_request_estatus(&request).await {
             Ok(_) => Ok(()),
             Err(Error::HttpStatus(code, _)) => Err(Error::HttpStatus(code, Cow::default())),
-            Err(Error::Http(_)) => Err(Error::Http(Cow::Borrowed("playback report request failed"))),
+            Err(Error::Http(_)) => {
+                Err(Error::Http(Cow::Borrowed("playback report request failed")))
+            }
             Err(other) => Err(other),
         }
     }
@@ -3315,7 +3333,10 @@ mod tests {
             .unwrap();
         assert_eq!(cookies(&req), vec![CONSENT_COOKIE]);
         assert!(header(&req, "authorization").is_none());
-        assert!(!query.clone().unauthenticated().auth_enabled(ClientType::Desktop));
+        assert!(!query
+            .clone()
+            .unauthenticated()
+            .auth_enabled(ClientType::Desktop));
     }
 
     #[tokio::test]
@@ -3345,7 +3366,10 @@ mod tests {
     fn user_auth_cookie_debug_and_validation() {
         let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
         let debug = format!("{cookie:?}");
-        assert!(!debug.contains("sapisid") && !debug.contains("SID="), "{debug}");
+        assert!(
+            !debug.contains("sapisid") && !debug.contains("SID="),
+            "{debug}"
+        );
         assert!(!cookie.has_session_headers());
         assert!(UserAuthCookie::new("  ").is_err());
         let txt = ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tx\n";

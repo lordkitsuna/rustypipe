@@ -721,7 +721,9 @@ fn collab_owner(
 /// stack (the uploader's), for the channel thumbnail.
 fn collab_avatar(avatar_stack: Option<&serde_json::Value>) -> response::Thumbnails {
     let thumbnails = avatar_stack
-        .and_then(|stack| stack.pointer("/avatarStackViewModel/avatars/0/avatarViewModel/image/sources"))
+        .and_then(|stack| {
+            stack.pointer("/avatarStackViewModel/avatars/0/avatarViewModel/image/sources")
+        })
         .and_then(serde_json::Value::as_array)
         .map(|sources| {
             sources
@@ -729,8 +731,16 @@ fn collab_avatar(avatar_stack: Option<&serde_json::Value>) -> response::Thumbnai
                 .filter_map(|source| {
                     Some(response::Thumbnail {
                         url: source.get("url")?.as_str()?.to_owned(),
-                        width: source.get("width").and_then(serde_json::Value::as_u64).and_then(|w| u32::try_from(w).ok()).unwrap_or(0),
-                        height: source.get("height").and_then(serde_json::Value::as_u64).and_then(|h| u32::try_from(h).ok()).unwrap_or(0),
+                        width: source
+                            .get("width")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|w| u32::try_from(w).ok())
+                            .unwrap_or(0),
+                        height: source
+                            .get("height")
+                            .and_then(serde_json::Value::as_u64)
+                            .and_then(|h| u32::try_from(h).ok())
+                            .unwrap_or(0),
                     })
                 })
                 .collect()
