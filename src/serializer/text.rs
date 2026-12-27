@@ -255,22 +255,72 @@ impl From<CommandRun> for AttributedTextRun {
 }
 
 impl StyleRun {
-    fn into_attributed_text_run(self) -> Option<AttributedTextRun> {
-        let style = Style {
+    fn style(&self) -> Style {
+        Style {
             bold: matches!(self.weight_label, WeightLabel::FontWeightMedium),
             italic: self.italic,
             strikethrough: matches!(self.strikethrough, Strikethrough::LineStyleSingle),
-        };
-        if style.is_styled() {
-            Some(AttributedTextRun {
-                start_index: self.start_index,
-                length: self.length,
-                content: AttributedTextRunContent::Style(style),
-            })
-        } else {
-            None
         }
     }
+
+    fn covers(&self, index: usize) -> bool {
+        (self.start_index..self.start_index.saturating_add(self.length)).contains(&index)
+    }
+}
+
+/// Join links and styles, which may overlap, to a list of runs that do not, in the order
+/// of the text. Links stay whole and have no style.
+fn join_runs(links: Vec<CommandRun>, styles: Vec<StyleRun>) -> Vec<AttributedTextRun> {
+    let mut links = links
+        .into_iter()
+        .map(AttributedTextRun::from)
+        .collect::<Vec<_>>();
+    links.sort_by_key(|link| link.start_index);
+
+    // The style can only change at these places
+    let mut bounds = styles
+        .iter()
+        .filter(|run| run.style().is_styled())
+        .flat_map(|run| [run.start_index, run.start_index.saturating_add(run.length)])
+        .collect::<Vec<_>>();
+    if bounds.is_empty() {
+        return links;
+    }
+    for link in &links {
+        bounds.extend([
+            link.start_index,
+            link.start_index.saturating_add(link.length),
+        ]);
+    }
+    bounds.sort_unstable();
+    bounds.dedup();
+
+    let mut runs: Vec<AttributedTextRun> = Vec::new();
+    for (start, end) in bounds.iter().copied().zip(bounds.iter().copied().skip(1)) {
+        let is_link = links.iter().any(|link| {
+            (link.start_index..link.start_index.saturating_add(link.length)).contains(&start)
+        });
+        if is_link {
+            continue;
+        }
+        let mut style = Style::default();
+        for run in styles.iter().filter(|run| run.covers(start)) {
+            let other = run.style();
+            style.bold |= other.bold;
+            style.italic |= other.italic;
+            style.strikethrough |= other.strikethrough;
+        }
+        if style.is_styled() {
+            runs.push(AttributedTextRun {
+                start_index: start,
+                length: end - start,
+                content: AttributedTextRunContent::Style(style),
+            });
+        }
+    }
+    runs.extend(links);
+    runs.sort_by_key(|run| run.start_index);
+    runs
 }
 
 /// Map a single component of a rich text
@@ -451,18 +501,7 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
             buf
         };
 
-        let mut runs = text
-            .command_runs
-            .into_iter()
-            .map(AttributedTextRun::from)
-            .collect::<Vec<_>>();
-        runs.extend(
-            text.style_runs
-                .into_iter()
-                .filter_map(StyleRun::into_attributed_text_run),
-        );
-        runs.sort_by_key(|run| run.start_index);
-
+        let runs = join_runs(text.command_runs, text.style_runs);
         let verification = text
             .attachment_runs
             .into_iter()
@@ -472,8 +511,17 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
         let mut components: Vec<TextComponent> = Vec::with_capacity(runs.len() + 1);
 
         for run in runs {
-            let txt_before = process_txt_before(&components, take_chars(run.start_index).into());
+            let txt_before = take_chars(run.start_index);
             let txt_run = take_chars(run.start_index.saturating_add(run.length));
+            // A link is trimmed below, styled text keeps its own space
+            let has_space = txt_before.is_empty()
+                && matches!(run.content, AttributedTextRunContent::Style(_))
+                && txt_run.starts_with(char::is_whitespace);
+            let txt_before = if has_space {
+                txt_before
+            } else {
+                process_txt_before(&components, txt_before.into())
+            };
 
             if !txt_before.is_empty() {
                 components.push(TextComponent::new(txt_before));
@@ -1140,6 +1188,46 @@ mod tests {
 
         let res = serde_json::from_str::<SAttributed>(test_json).unwrap();
         assert_eq!(res.ln.to_string(), "Hello World");
+    }
+
+    /// A link in bold text, and italic text within bold text
+    #[test]
+    fn t_attributed_overlapping_runs() {
+        let test_json = r#"{
+            "ln": {
+                "content": "bold link both plain",
+                "commandRuns": [{
+                    "startIndex": 5,
+                    "length": 4,
+                    "onTap": { "innertubeCommand": { "urlEndpoint": { "url": "https://example.com/" } } }
+                }],
+                "styleRuns": [
+                    { "startIndex": 0, "length": 14, "weightLabel": "FONT_WEIGHT_MEDIUM" },
+                    { "startIndex": 10, "length": 4, "italic": true }
+                ]
+            }
+        }"#;
+        let res = serde_json::from_str::<SAttributed>(test_json).unwrap();
+        let parts = res
+            .ln
+            .0
+            .iter()
+            .map(|c| match c {
+                TextComponent::Text { text, style } => (text.as_str(), style.bold, style.italic),
+                _ => (c.as_str(), false, false),
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            parts,
+            [
+                ("bold ", true, false),
+                ("link", false, false),
+                (" ", true, false),
+                ("both", true, true),
+                (" plain", false, false),
+            ]
+        );
+        assert!(matches!(&res.ln.0[1], TextComponent::Web { .. }));
     }
 
     #[test]
