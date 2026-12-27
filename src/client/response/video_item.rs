@@ -279,6 +279,8 @@ pub(crate) struct LockupViewModelMetadata {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LockupViewModelMetadataInner {
+    /// Empty for private and deleted videos in a playlist
+    #[serde(default)]
     #[serde_as(as = "AttributedText")]
     pub title: String,
     pub metadata: PhMetadataView,
@@ -886,6 +888,10 @@ impl<T> YouTubeListMapper<T> {
 
     fn map_lockup(&mut self, lockup: LockupViewModel) -> Option<YouTubeItem> {
         let md = lockup.metadata.lockup_metadata_view_model;
+        if md.title.is_empty() {
+            tracing::debug!("skipped untitled item {}", lockup.content_id);
+            return None;
+        }
         let tn = lockup.content_image.into_image();
         match lockup.content_type {
             LockupContentType::LockupContentTypePlaylist => {
@@ -1361,5 +1367,25 @@ mod tests {
         )
         .unwrap();
         assert!(!live.is_members_only());
+    }
+
+    /// Playlists contain private and deleted videos without title and channel
+    #[test]
+    fn private_playlist_videos_are_skipped_without_a_warning() {
+        let items: MapResult<Vec<YouTubeListItem>> = serde_json::from_str(
+            r#"[{"lockupViewModel": {
+                "contentId": "7WV3VbT_-5s",
+                "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+                "contentImage": {"thumbnailViewModel": {"image": {"sources": []}, "overlays": []}},
+                "metadata": {"lockupMetadataViewModel": {"metadata": {"contentMetadataViewModel": {
+                    "metadataRows": [{"metadataParts": [{"text": {"content": "No views"}}]}]
+                }}}}
+            }}]"#,
+        )
+        .unwrap();
+        let mut mapper = YouTubeListMapper::<VideoItem>::new(Language::En);
+        mapper.map_response(items);
+        assert!(mapper.items.is_empty(), "got {:?}", mapper.items);
+        assert!(mapper.warnings.is_empty(), "got {:?}", mapper.warnings);
     }
 }
