@@ -587,7 +587,7 @@ fn fmt_print_subscriptions<T: YtEntity + Serialize>(
         }
         Some(SubscriptionFormat::Opml) => {
             let mut writer = if pretty {
-                quick_xml::Writer::new_with_indent(std::io::stdout(), b' ', 2)
+                quick_xml::Writer::new_with_indent(std::io::stdout(), ' ', 2)
             } else {
                 quick_xml::Writer::new(std::io::stdout())
             };
