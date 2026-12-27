@@ -97,8 +97,10 @@ impl RustyPipeQuery {
             } else {
                 self.opts.lang
             },
-            utc_offset: UtcOffset::from_whole_seconds(i32::from(self.opts.utc_offset_minutes) * 60)
-                .map_err(|_| Error::Other("utc_offset overflow".into()))?,
+            utc_offset: UtcOffset::from_whole_seconds(
+                i32::from(self.utc_offset_minutes(ctype)) * 60,
+            )
+            .map_err(|_| Error::Other("utc_offset overflow".into()))?,
             deobf: options.deobf,
             visitor_data: Some(visitor_data),
             client_type: ctype,

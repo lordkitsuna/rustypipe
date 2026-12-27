@@ -161,6 +161,9 @@ impl RustyPipeQuery {
 
     /// Set the timezone and its associated UTC offset in minutes used
     /// when accessing the YouTube API.
+    ///
+    /// The Desktop client does not use it: it states the timezone of its
+    /// [`BrowserProfile`](crate::client::BrowserProfile).
     #[must_use]
     pub fn timezone<S: Into<String>>(mut self, timezone: S, utc_offset_minutes: i16) -> Self {
         self.opts.timezone = Some(timezone.into());
@@ -169,6 +172,8 @@ impl RustyPipeQuery {
     }
 
     /// Access the YouTube API using the local system timezone
+    ///
+    /// Not used by the Desktop client, see [`RustyPipeQuery::timezone`].
     #[must_use]
     pub fn timezone_local(self) -> Self {
         let (timezone, utc_offset_minutes) = local_tz_offset();
@@ -292,6 +297,15 @@ impl RustyPipeQuery {
     pub fn visitor_data_opt<S: Into<String>>(mut self, visitor_data: Option<S>) -> Self {
         self.opts.visitor_data = visitor_data.map(S::into);
         self
+    }
+
+    /// The UTC offset that a request with the given client states
+    pub(super) fn utc_offset_minutes(&self, ctype: ClientType) -> i16 {
+        if ctype == ClientType::Desktop {
+            browser_profile().utc_offset_minutes
+        } else {
+            self.opts.utc_offset_minutes
+        }
     }
 
     /// Get the user agent for the given client type

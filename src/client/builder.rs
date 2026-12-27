@@ -326,6 +326,9 @@ impl RustyPipeBuilder {
     /// Set the timezone and its associated UTC offset in minutes used
     /// when accessing the YouTube API.
     ///
+    /// The Desktop client does not use it: it states the timezone of its
+    /// [`BrowserProfile`](crate::client::BrowserProfile).
+    ///
     /// **Default value**: `0` (UTC)
     ///
     /// **Info**: you can set this option for individual queries, too
@@ -340,6 +343,8 @@ impl RustyPipeBuilder {
     ///
     /// If the local timezone could not be determined, an error is logged and RustyPipe falls
     /// back to UTC.
+    ///
+    /// Not used by the Desktop client, see [`RustyPipeBuilder::timezone`].
     #[must_use]
     pub fn timezone_local(self) -> Self {
         let (timezone, utc_offset_minutes) = local_tz_offset();

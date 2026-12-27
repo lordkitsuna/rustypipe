@@ -241,6 +241,35 @@ async fn answers_are_read_in_the_language_of_the_request() {
     }
 }
 
+/// Dates such as "Today" are read in the timezone the request stated
+#[tokio::test]
+async fn answers_are_read_in_the_timezone_of_the_request() {
+    let rp = offline_client().await;
+    let query = rp.query().timezone("Europe/Berlin", 60);
+    for ctype in [
+        ClientType::Desktop,
+        ClientType::DesktopMusic,
+        ClientType::Mobile,
+        ClientType::Tv,
+        ClientType::Android,
+        ClientType::Ios,
+        ClientType::VisionOs,
+    ] {
+        let context = query
+            .get_context(ctype, true, "visitor", WebPage::default())
+            .await;
+        let context = serde_json::to_value(&context).unwrap();
+        let read = query
+            .map_context(ctype, "", &MapRespOptions::default(), "visitor")
+            .unwrap();
+        assert_eq!(
+            context["client"]["utcOffsetMinutes"],
+            read.utc_offset.whole_minutes(),
+            "{ctype:?}"
+        );
+    }
+}
+
 /// `context.request` of a desktop query, as JSON text
 async fn request_context(query: &RustyPipeQuery) -> String {
     let context = query
