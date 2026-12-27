@@ -386,6 +386,7 @@ impl MapResponse<FirstAlbumPage> for response::MusicArtistAlbums {
             }
         }
 
+        let ctoken = ctoken.or_else(|| mapper.ctoken.take());
         let mapped = mapper.group_items();
 
         Ok(MapResult {
@@ -517,6 +518,27 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(map_res.c);
+    }
+
+    /// The token may also be the last item of the list, as in playlists
+    #[test]
+    fn album_page_reads_a_token_among_the_items() {
+        let resp: response::MusicArtistAlbums = serde_json::from_value(serde_json::json!({
+            "header": {"musicHeaderRenderer": {"title": {"simpleText": "Artist"}}},
+            "contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {
+                "content": {"sectionListRenderer": {"contents": [{"gridRenderer": {"items": [
+                    {"continuationItemRenderer": {"continuationEndpoint": {
+                        "continuationCommand": {"token": "next page"}
+                    }}}
+                ]}}]}}
+            }}]}}
+        }))
+        .unwrap();
+        let map_res: MapResult<FirstAlbumPage> = resp
+            .map_response(&MapRespCtx::test("UClmXPfaYhXOYsNn_QUyheWQ"))
+            .unwrap();
+
+        assert_eq!(map_res.c.ctoken.as_deref(), Some("next page"));
     }
 
     #[test]
