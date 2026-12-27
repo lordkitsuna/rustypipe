@@ -74,11 +74,21 @@ struct NewpipeSubscription {
 
 /// Print the data in a machine-readable format, an error if the output cannot be written
 pub fn print_data<T: Serialize>(data: &T, format: Format, pretty: bool) -> anyhow::Result<()> {
-    let mut stdout = io::stdout().lock();
+    write_data(io::stdout().lock(), data, format, pretty)
+}
+
+fn write_data<T: Serialize>(
+    mut output: impl Write,
+    data: &T,
+    format: Format,
+    pretty: bool,
+) -> anyhow::Result<()> {
     match format {
-        Format::Json => stdout.write_all(to_json(data, pretty)?.as_bytes())?,
-        Format::Yaml => serde_yaml::to_writer(stdout, data)?,
+        Format::Json => output.write_all(to_json(data, pretty)?.as_bytes())?,
+        Format::Yaml => serde_yaml::to_writer(&mut output, data)?,
     }
+    // The standard output keeps an unfinished line and ignores errors when the program ends
+    output.flush()?;
     Ok(())
 }
 
@@ -382,6 +392,27 @@ mod tests {
         let styled = format!("{}\n\té猫", "a".green().bold());
         assert_eq!(terminal::clean(&styled), styled);
         assert_eq!(terminal::single_line("a\u{1b}[1m\nb"), "a[1mb");
+    }
+
+    #[test]
+    fn unwritten_output_is_an_error() {
+        /// A full disk
+        struct Full;
+
+        impl Write for Full {
+            fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+                Err(io::Error::other("no space left"))
+            }
+
+            fn flush(&mut self) -> io::Result<()> {
+                Ok(())
+            }
+        }
+
+        for format in [Format::Json, Format::Yaml] {
+            // Buffered like the standard output
+            write_data(io::BufWriter::new(Full), &["a"], format, false).unwrap_err();
+        }
     }
 
     #[test]
