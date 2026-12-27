@@ -184,6 +184,12 @@ fn parse_language(#[case] s: &str, #[case] expect: Option<Language>) {
     assert_eq!(res, expect);
 }
 
+#[test]
+fn parse_language_error() {
+    let err = Language::from_str("xy-ZZ").unwrap_err();
+    assert_eq!(err.to_string(), "error: could not parse language `xy-ZZ`");
+}
+
 #[rstest]
 #[case("United States", Some(Country::Us))]
 #[case("Zimbabwe", Some(Country::Zw))]
