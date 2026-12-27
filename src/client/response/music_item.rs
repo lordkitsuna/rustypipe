@@ -1,3 +1,5 @@
+use std::mem;
+
 use serde::Deserialize;
 use serde_with::rust::deserialize_ignore_any;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
@@ -549,45 +551,26 @@ impl MusicListMapper {
 
     pub fn new_search_suggest(lang: Language) -> Self {
         Self {
-            lang,
-            artists: None,
-            album: None,
-            album_type: AlbumType::Single,
-            artist_page: false,
             search_suggestion: true,
-            items: Vec::new(),
-            warnings: Vec::new(),
-            ctoken: None,
+            ..Self::new(lang)
         }
     }
 
     /// Create a new MusicListMapper for an artist page
     pub fn with_artist(lang: Language, artist: ArtistId) -> Self {
         Self {
-            lang,
             artists: Some((vec![artist], false)),
-            album: None,
-            album_type: AlbumType::Single,
             artist_page: true,
-            search_suggestion: false,
-            items: Vec::new(),
-            warnings: Vec::new(),
-            ctoken: None,
+            ..Self::new(lang)
         }
     }
 
     /// Create a new MusicListMapper for an album page
     pub fn with_album(lang: Language, artists: Vec<ArtistId>, by_va: bool, album: AlbumId) -> Self {
         Self {
-            lang,
             artists: Some((artists, by_va)),
             album: Some(album),
-            album_type: AlbumType::Single,
-            artist_page: false,
-            search_suggestion: false,
-            items: Vec::new(),
-            warnings: Vec::new(),
-            ctoken: None,
+            ..Self::new(lang)
         }
     }
 
@@ -626,12 +609,9 @@ impl MusicListMapper {
     }
 
     /// Map a ListMusicItem (album/playlist item, search result)
-    fn map_list_item(&mut self, item: ListMusicItem) -> Result<Option<MusicItemType>, String> {
-        let mut columns = item.flex_columns.into_iter();
+    fn map_list_item(&mut self, mut item: ListMusicItem) -> Result<Option<MusicItemType>, String> {
+        let mut columns = mem::take(&mut item.flex_columns).into_iter();
         let c1 = columns.next();
-        let c2 = columns.next();
-        let c3 = columns.next();
-        let c4 = columns.next();
 
         let title = c1.as_ref().map(|col| col.renderer.text.to_string());
 
@@ -644,6 +624,7 @@ impl MusicListMapper {
 
         let music_page = item
             .navigation_endpoint
+            .take()
             .and_then(NavigationEndpoint::music_page)
             .or_else(|| {
                 c1.and_then(|c1| {
@@ -656,7 +637,7 @@ impl MusicListMapper {
                 })
             })
             .or_else(|| {
-                item.playlist_item_data.map(|d| MusicPage {
+                item.playlist_item_data.take().map(|d| MusicPage {
                     id: d.video_id,
                     typ: MusicPageType::Track {
                         vtype: MusicVideoType::from_is_video(
@@ -680,317 +661,11 @@ impl MusicListMapper {
             });
 
         match music_page.map(|mp| (mp.typ, mp.id)) {
-            // Track
             Some((MusicPageType::Track { vtype }, id)) => {
-                let title = title.ok_or_else(|| format!("track {id}: could not get title"))?;
-
-                #[derive(Default)]
-                struct Parsed {
-                    artists: Option<TextComponents>,
-                    album: Option<TextComponents>,
-                    duration: Option<TextComponents>,
-                    view_count: Option<TextComponents>,
-                }
-
-                // Dont map music livestreams
-                if item
-                    .badges
-                    .iter()
-                    .any(|b| matches!(b, TrackBadge::LiveBadgeRenderer {}))
-                {
-                    return Ok(None);
-                }
-
-                let p = match item.flex_column_display_style {
-                    // Search result
-                    FlexColumnDisplayStyle::TwoLines => {
-                        // Is this a related track (from the "similar titles" tab in the player)?
-                        if vtype != MusicVideoType::Video && item.item_height == ItemHeight::Compact
-                        {
-                            Parsed {
-                                artists: c2.map(TextComponents::from),
-                                album: c3.map(TextComponents::from),
-                                ..Default::default()
-                            }
-                        } else {
-                            let mut subtitle_parts = c2
-                                .ok_or_else(|| format!("track {id}: could not get subtitle"))?
-                                .renderer
-                                .text
-                                .split(util::DOT_SEPARATOR)
-                                .into_iter();
-
-                            // Is this a related video?
-                            if item.item_height == ItemHeight::Compact {
-                                Parsed {
-                                    artists: subtitle_parts.next(),
-                                    view_count: subtitle_parts.next(),
-                                    ..Default::default()
-                                }
-                            }
-                            // Is this an item from search suggestion?
-                            else if self.search_suggestion {
-                                // Skip first part (track type)
-                                subtitle_parts.next();
-                                Parsed {
-                                    artists: subtitle_parts.next(),
-                                    album: c3.map(TextComponents::from),
-                                    view_count: subtitle_parts.next(),
-                                    ..Default::default()
-                                }
-                            }
-                            // Is it a podcast episode?
-                            else if vtype == MusicVideoType::Episode {
-                                Parsed {
-                                    artists: subtitle_parts.next_back(),
-                                    ..Default::default()
-                                }
-                            } else {
-                                // Skip first part (track type)
-                                if subtitle_parts.len() > 3
-                                    || (vtype == MusicVideoType::Video && subtitle_parts.len() == 2)
-                                {
-                                    subtitle_parts.next();
-                                }
-
-                                match vtype {
-                                    MusicVideoType::Video => Parsed {
-                                        artists: subtitle_parts.next(),
-                                        view_count: subtitle_parts.next(),
-                                        duration: subtitle_parts.next(),
-                                        ..Default::default()
-                                    },
-                                    _ => Parsed {
-                                        artists: subtitle_parts.next(),
-                                        album: subtitle_parts.next(),
-                                        duration: subtitle_parts.next(),
-                                        view_count: c3.map(TextComponents::from),
-                                    },
-                                }
-                            }
-                        }
-                    }
-                    // Playlist item
-                    FlexColumnDisplayStyle::Default => {
-                        let artists = c2.map(TextComponents::from);
-                        let duration = item
-                            .fixed_columns
-                            .into_iter()
-                            .next()
-                            .map(TextComponents::from);
-                        if self.album.is_some() {
-                            Parsed {
-                                artists,
-                                view_count: c3.map(TextComponents::from),
-                                duration,
-                                ..Default::default()
-                            }
-                        } else if self.artist_page && c4.is_some() {
-                            Parsed {
-                                artists,
-                                view_count: c3.map(TextComponents::from),
-                                album: c4.map(TextComponents::from),
-                                duration,
-                            }
-                        } else {
-                            Parsed {
-                                artists,
-                                album: c3.map(TextComponents::from),
-                                duration,
-                                ..Default::default()
-                            }
-                        }
-                    }
-                };
-
-                let duration = p
-                    .duration
-                    .and_then(|p| util::parse_video_length(p.first_str()));
-                let album = p
-                    .album
-                    .and_then(|p| p.0.into_iter().find_map(|c| AlbumId::try_from(c).ok()))
-                    .or_else(|| self.album.clone());
-                let view_count = p.view_count.and_then(|p| {
-                    util::parse_large_numstr_or_warn(p.first_str(), self.lang, &mut self.warnings)
-                });
-                let (mut artists, by_va) = map_artists(p.artists);
-
-                // Extract artist id from dropdown menu
-                let artist_id = map_artist_id_fallback(item.menu, artists.first());
-
-                // Fall back to the artist given when constructing the mapper.
-                // This is used for extracting artist pages.
-                // On some albums, the artist name of the tracks is not given but different
-                // from the album artist. In this case dont copy the album artist.
-                if let Some((fb_artists, _)) = &self.artists {
-                    if artists.is_empty()
-                        && (self.artist_page
-                            || artist_id.is_none()
-                            || fb_artists.iter().any(|fb_id| {
-                                fb_id
-                                    .id
-                                    .as_deref()
-                                    .map(|aid| artist_id.as_deref() == Some(aid))
-                                    .unwrap_or_default()
-                            }))
-                    {
-                        artists.clone_from(fb_artists);
-                    }
-                }
-
-                let track_nr = item.index.and_then(|txt| util::parse_numeric(&txt).ok());
-
-                self.items.push(MusicItem::Track(TrackItem {
-                    id,
-                    name: title,
-                    duration,
-                    cover: item.thumbnail.into(),
-                    artists,
-                    artist_id,
-                    album,
-                    view_count,
-                    track_type: vtype.into(),
-                    track_nr,
-                    by_va,
-                    unavailable: item.music_item_renderer_display_policy == DisplayPolicy::GreyOut,
-                }));
-                Ok(Some(MusicItemType::Track))
+                self.map_list_track(item, title, columns, id, vtype)
             }
             // Artist / Album / Playlist
-            Some((page_type, id)) => {
-                // Ignore "Shuffle all" button and builtin "Liked music" and "Saved episodes" playlists
-                if page_type == MusicPageType::None
-                    || (page_type == (MusicPageType::Playlist { is_podcast: false })
-                        && matches!(id.as_str(), "MLCT" | "LM" | "SE"))
-                {
-                    return Ok(None);
-                }
-
-                let mut subtitle_parts = c2
-                    .ok_or_else(|| format!("{id}: could not get subtitle"))?
-                    .renderer
-                    .text
-                    .split(util::DOT_SEPARATOR)
-                    .into_iter();
-
-                let title = title.ok_or_else(|| format!("track {id}: could not get title"))?;
-
-                let subtitle_p1 = subtitle_parts.next();
-                let subtitle_p2 = subtitle_parts.next();
-                let subtitle_p3 = subtitle_parts.next();
-
-                match page_type {
-                    MusicPageType::Artist => {
-                        let subscriber_count = subtitle_p2.and_then(|p| {
-                            util::parse_large_numstr_or_warn(
-                                p.first_str(),
-                                self.lang,
-                                &mut self.warnings,
-                            )
-                        });
-
-                        self.items.push(MusicItem::Artist(ArtistItem {
-                            id,
-                            name: title,
-                            avatar: item.thumbnail.into(),
-                            subscriber_count,
-                        }));
-                        Ok(Some(MusicItemType::Artist))
-                    }
-                    MusicPageType::Album => {
-                        let album_type = subtitle_p1
-                            .map(|st| map_album_type(st.first_str(), self.lang))
-                            .unwrap_or_default();
-
-                        let (mut artists, by_va) = map_artists(subtitle_p2);
-                        let artist_id = map_artist_id_fallback(item.menu, artists.first());
-
-                        // Album artist links may be invisible on the search page, so
-                        // fall back to menu data
-                        if let Some(a1) = artists.first_mut() {
-                            if a1.id.is_none() {
-                                a1.id.clone_from(&artist_id);
-                            }
-                        }
-
-                        let year =
-                            subtitle_p3.and_then(|st| util::parse_numeric(st.first_str()).ok());
-
-                        // The album's playlist ID (OLAK5uy_...) is needed to open
-                        // the album as a playlist (Piped/LibreTube use it)
-                        let playlist_id = item.overlay.map(|o| {
-                            o.music_item_thumbnail_overlay_renderer
-                                .content
-                                .music_play_button_renderer
-                                .play_navigation_endpoint
-                                .watch_playlist_endpoint
-                                .playlist_id
-                        });
-
-                        self.items.push(MusicItem::Album(AlbumItem {
-                            id,
-                            name: title,
-                            cover: item.thumbnail.into(),
-                            artists,
-                            artist_id,
-                            album_type,
-                            year,
-                            by_va,
-                            playlist_id,
-                        }));
-                        Ok(Some(MusicItemType::Album))
-                    }
-                    MusicPageType::Playlist { is_podcast } => {
-                        // Part 1 may be the "Playlist" label
-                        let (channel_p, tcount_p) = match subtitle_p3 {
-                            Some(_) => (subtitle_p2, subtitle_p3),
-                            None => (subtitle_p1, subtitle_p2),
-                        };
-
-                        let from_ytm = channel_p
-                            .as_ref()
-                            .and_then(|p| p.0.first())
-                            .map(util::is_ytm)
-                            .unwrap_or_default();
-                        let channel = channel_p.and_then(|p| {
-                            p.0.into_iter().find_map(|c| ChannelId::try_from(c).ok())
-                        });
-                        let track_count = tcount_p
-                            .filter(|_| from_ytm)
-                            .and_then(|p| util::parse_numeric(p.first_str()).ok());
-
-                        self.items.push(MusicItem::Playlist(MusicPlaylistItem {
-                            id,
-                            name: title,
-                            thumbnail: item.thumbnail.into(),
-                            channel,
-                            track_count,
-                            from_ytm,
-                            is_podcast,
-                        }));
-                        Ok(Some(MusicItemType::Playlist))
-                    }
-                    MusicPageType::User => {
-                        // Part 1 may be the "Profile" label
-                        let handle = map_channel_handle(subtitle_p2.as_ref())
-                            .or_else(|| map_channel_handle(subtitle_p1.as_ref()));
-
-                        self.items.push(MusicItem::User(UserItem {
-                            id,
-                            name: title,
-                            handle,
-                            avatar: item.thumbnail.into(),
-                        }));
-                        Ok(Some(MusicItemType::User))
-                    }
-                    MusicPageType::None => {
-                        // There may be broken YT channels from the artist search. They can be skipped.
-                        Ok(None)
-                    }
-                    // Tracks were already handled above
-                    MusicPageType::Track { .. } => unreachable!(),
-                }
-            }
+            Some((page_type, id)) => self.map_list_page(item, title, columns, id, page_type),
             None => {
                 if item.music_item_renderer_display_policy == DisplayPolicy::GreyOut {
                     Ok(None)
@@ -998,6 +673,335 @@ impl MusicListMapper {
                     Err("could not determine item type".to_owned())
                 }
             }
+        }
+    }
+
+    /// Map a track from a list
+    ///
+    /// `columns` are the item's flex columns after the title.
+    fn map_list_track(
+        &mut self,
+        item: ListMusicItem,
+        title: Option<String>,
+        mut columns: impl Iterator<Item = MusicColumn>,
+        id: String,
+        vtype: MusicVideoType,
+    ) -> Result<Option<MusicItemType>, String> {
+        let c2 = columns.next();
+        let c3 = columns.next();
+        let c4 = columns.next();
+
+        let title = title.ok_or_else(|| format!("track {id}: could not get title"))?;
+
+        #[derive(Default)]
+        struct Parsed {
+            artists: Option<TextComponents>,
+            album: Option<TextComponents>,
+            duration: Option<TextComponents>,
+            view_count: Option<TextComponents>,
+        }
+
+        // Dont map music livestreams
+        if item
+            .badges
+            .iter()
+            .any(|b| matches!(b, TrackBadge::LiveBadgeRenderer {}))
+        {
+            return Ok(None);
+        }
+
+        let p = match item.flex_column_display_style {
+            // Search result
+            FlexColumnDisplayStyle::TwoLines => {
+                // Is this a related track (from the "similar titles" tab in the player)?
+                if vtype != MusicVideoType::Video && item.item_height == ItemHeight::Compact {
+                    Parsed {
+                        artists: c2.map(TextComponents::from),
+                        album: c3.map(TextComponents::from),
+                        ..Default::default()
+                    }
+                } else {
+                    let mut subtitle_parts = c2
+                        .ok_or_else(|| format!("track {id}: could not get subtitle"))?
+                        .renderer
+                        .text
+                        .split(util::DOT_SEPARATOR)
+                        .into_iter();
+
+                    // Is this a related video?
+                    if item.item_height == ItemHeight::Compact {
+                        Parsed {
+                            artists: subtitle_parts.next(),
+                            view_count: subtitle_parts.next(),
+                            ..Default::default()
+                        }
+                    }
+                    // Is this an item from search suggestion?
+                    else if self.search_suggestion {
+                        // Skip first part (track type)
+                        subtitle_parts.next();
+                        Parsed {
+                            artists: subtitle_parts.next(),
+                            album: c3.map(TextComponents::from),
+                            view_count: subtitle_parts.next(),
+                            ..Default::default()
+                        }
+                    }
+                    // Is it a podcast episode?
+                    else if vtype == MusicVideoType::Episode {
+                        Parsed {
+                            artists: subtitle_parts.next_back(),
+                            ..Default::default()
+                        }
+                    } else {
+                        // Skip first part (track type)
+                        if subtitle_parts.len() > 3
+                            || (vtype == MusicVideoType::Video && subtitle_parts.len() == 2)
+                        {
+                            subtitle_parts.next();
+                        }
+
+                        match vtype {
+                            MusicVideoType::Video => Parsed {
+                                artists: subtitle_parts.next(),
+                                view_count: subtitle_parts.next(),
+                                duration: subtitle_parts.next(),
+                                ..Default::default()
+                            },
+                            _ => Parsed {
+                                artists: subtitle_parts.next(),
+                                album: subtitle_parts.next(),
+                                duration: subtitle_parts.next(),
+                                view_count: c3.map(TextComponents::from),
+                            },
+                        }
+                    }
+                }
+            }
+            // Playlist item
+            FlexColumnDisplayStyle::Default => {
+                let artists = c2.map(TextComponents::from);
+                let duration = item
+                    .fixed_columns
+                    .into_iter()
+                    .next()
+                    .map(TextComponents::from);
+                if self.album.is_some() {
+                    Parsed {
+                        artists,
+                        view_count: c3.map(TextComponents::from),
+                        duration,
+                        ..Default::default()
+                    }
+                } else if self.artist_page && c4.is_some() {
+                    Parsed {
+                        artists,
+                        view_count: c3.map(TextComponents::from),
+                        album: c4.map(TextComponents::from),
+                        duration,
+                    }
+                } else {
+                    Parsed {
+                        artists,
+                        album: c3.map(TextComponents::from),
+                        duration,
+                        ..Default::default()
+                    }
+                }
+            }
+        };
+
+        let duration = p
+            .duration
+            .and_then(|p| util::parse_video_length(p.first_str()));
+        let album = p
+            .album
+            .and_then(|p| p.0.into_iter().find_map(|c| AlbumId::try_from(c).ok()))
+            .or_else(|| self.album.clone());
+        let view_count = p.view_count.and_then(|p| {
+            util::parse_large_numstr_or_warn(p.first_str(), self.lang, &mut self.warnings)
+        });
+        let (mut artists, by_va) = map_artists(p.artists);
+
+        // Extract artist id from dropdown menu
+        let artist_id = map_artist_id_fallback(item.menu, artists.first());
+
+        // Fall back to the artist given when constructing the mapper.
+        // This is used for extracting artist pages.
+        // On some albums, the artist name of the tracks is not given but different
+        // from the album artist. In this case dont copy the album artist.
+        if let Some((fb_artists, _)) = &self.artists {
+            if artists.is_empty()
+                && (self.artist_page
+                    || artist_id.is_none()
+                    || fb_artists.iter().any(|fb_id| {
+                        fb_id
+                            .id
+                            .as_deref()
+                            .map(|aid| artist_id.as_deref() == Some(aid))
+                            .unwrap_or_default()
+                    }))
+            {
+                artists.clone_from(fb_artists);
+            }
+        }
+
+        let track_nr = item.index.and_then(|txt| util::parse_numeric(&txt).ok());
+
+        self.items.push(MusicItem::Track(TrackItem {
+            id,
+            name: title,
+            duration,
+            cover: item.thumbnail.into(),
+            artists,
+            artist_id,
+            album,
+            view_count,
+            track_type: vtype.into(),
+            track_nr,
+            by_va,
+            unavailable: item.music_item_renderer_display_policy == DisplayPolicy::GreyOut,
+        }));
+        Ok(Some(MusicItemType::Track))
+    }
+
+    /// Map a list item that links to a page (artist, album, playlist or user)
+    ///
+    /// `columns` are the item's flex columns after the title.
+    fn map_list_page(
+        &mut self,
+        item: ListMusicItem,
+        title: Option<String>,
+        mut columns: impl Iterator<Item = MusicColumn>,
+        id: String,
+        page_type: MusicPageType,
+    ) -> Result<Option<MusicItemType>, String> {
+        // Ignore "Shuffle all" button and builtin "Liked music" and "Saved episodes" playlists
+        if page_type == MusicPageType::None
+            || (page_type == (MusicPageType::Playlist { is_podcast: false })
+                && matches!(id.as_str(), "MLCT" | "LM" | "SE"))
+        {
+            return Ok(None);
+        }
+
+        let mut subtitle_parts = columns
+            .next()
+            .ok_or_else(|| format!("{id}: could not get subtitle"))?
+            .renderer
+            .text
+            .split(util::DOT_SEPARATOR)
+            .into_iter();
+
+        let title = title.ok_or_else(|| format!("track {id}: could not get title"))?;
+
+        let subtitle_p1 = subtitle_parts.next();
+        let subtitle_p2 = subtitle_parts.next();
+        let subtitle_p3 = subtitle_parts.next();
+
+        match page_type {
+            MusicPageType::Artist => {
+                let subscriber_count = subtitle_p2.and_then(|p| {
+                    util::parse_large_numstr_or_warn(p.first_str(), self.lang, &mut self.warnings)
+                });
+
+                self.items.push(MusicItem::Artist(ArtistItem {
+                    id,
+                    name: title,
+                    avatar: item.thumbnail.into(),
+                    subscriber_count,
+                }));
+                Ok(Some(MusicItemType::Artist))
+            }
+            MusicPageType::Album => {
+                let album_type = subtitle_p1
+                    .map(|st| map_album_type(st.first_str(), self.lang))
+                    .unwrap_or_default();
+
+                let (mut artists, by_va) = map_artists(subtitle_p2);
+                let artist_id = map_artist_id_fallback(item.menu, artists.first());
+
+                // Album artist links may be invisible on the search page, so
+                // fall back to menu data
+                if let Some(a1) = artists.first_mut() {
+                    if a1.id.is_none() {
+                        a1.id.clone_from(&artist_id);
+                    }
+                }
+
+                let year = subtitle_p3.and_then(|st| util::parse_numeric(st.first_str()).ok());
+
+                // The album's playlist ID (OLAK5uy_...) is needed to open
+                // the album as a playlist (Piped/LibreTube use it)
+                let playlist_id = item.overlay.map(|o| {
+                    o.music_item_thumbnail_overlay_renderer
+                        .content
+                        .music_play_button_renderer
+                        .play_navigation_endpoint
+                        .watch_playlist_endpoint
+                        .playlist_id
+                });
+
+                self.items.push(MusicItem::Album(AlbumItem {
+                    id,
+                    name: title,
+                    cover: item.thumbnail.into(),
+                    artists,
+                    artist_id,
+                    album_type,
+                    year,
+                    by_va,
+                    playlist_id,
+                }));
+                Ok(Some(MusicItemType::Album))
+            }
+            MusicPageType::Playlist { is_podcast } => {
+                // Part 1 may be the "Playlist" label
+                let (channel_p, tcount_p) = match subtitle_p3 {
+                    Some(_) => (subtitle_p2, subtitle_p3),
+                    None => (subtitle_p1, subtitle_p2),
+                };
+
+                let from_ytm = channel_p
+                    .as_ref()
+                    .and_then(|p| p.0.first())
+                    .map(util::is_ytm)
+                    .unwrap_or_default();
+                let channel = channel_p
+                    .and_then(|p| p.0.into_iter().find_map(|c| ChannelId::try_from(c).ok()));
+                let track_count = tcount_p
+                    .filter(|_| from_ytm)
+                    .and_then(|p| util::parse_numeric(p.first_str()).ok());
+
+                self.items.push(MusicItem::Playlist(MusicPlaylistItem {
+                    id,
+                    name: title,
+                    thumbnail: item.thumbnail.into(),
+                    channel,
+                    track_count,
+                    from_ytm,
+                    is_podcast,
+                }));
+                Ok(Some(MusicItemType::Playlist))
+            }
+            MusicPageType::User => {
+                // Part 1 may be the "Profile" label
+                let handle = map_channel_handle(subtitle_p2.as_ref())
+                    .or_else(|| map_channel_handle(subtitle_p1.as_ref()));
+
+                self.items.push(MusicItem::User(UserItem {
+                    id,
+                    name: title,
+                    handle,
+                    avatar: item.thumbnail.into(),
+                }));
+                Ok(Some(MusicItemType::User))
+            }
+            MusicPageType::None => {
+                // There may be broken YT channels from the artist search. They can be skipped.
+                Ok(None)
+            }
+            // Tracks are handled by `map_list_track`
+            MusicPageType::Track { .. } => unreachable!(),
         }
     }
 
