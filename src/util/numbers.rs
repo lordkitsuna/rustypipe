@@ -1,6 +1,5 @@
 //! Parser for textual numbers and durations
 
-use std::ops::Mul;
 use std::str::FromStr;
 
 use once_cell::sync::Lazy;
@@ -23,34 +22,6 @@ where
         }
     }
     buf.parse()
-}
-
-/// Parse a string after removing all non-numeric characters.
-///
-/// If the string contains multiple numbers, it returns the product of them.
-pub fn parse_numeric_prod<F>(string: &str) -> Option<F>
-where
-    F: FromStr + Copy + Mul<Output = F>,
-{
-    let mut n = None;
-    let mut buf = String::new();
-
-    for c in string.chars() {
-        if c.is_ascii_digit() {
-            buf.push(c);
-        } else if !buf.is_empty() {
-            if let Ok(x) = buf.parse::<F>() {
-                n = n.map(|n| n * x).or(Some(x));
-            }
-            buf.clear();
-        }
-    }
-    if !buf.is_empty() {
-        if let Ok(x) = buf.parse::<F>() {
-            n = n.map(|n| n * x).or(Some(x));
-        }
-    }
-    n
 }
 
 /// Parse all numbers occurring in a string and return them as a vec
@@ -83,24 +54,19 @@ where
 /// Parse textual video length (e.g. `0:49`, `2:02` or `1:48:18`)
 /// and return the duration in seconds.
 pub fn parse_video_length(text: &str) -> Option<u32> {
-    static VIDEO_LENGTH_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"(?:(\d+)[:.])?(\d{1,2})[:.](\d{2})").unwrap());
-    VIDEO_LENGTH_REGEX.captures(text).map(|cap| {
-        let hrs = cap
-            .get(1)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
-        let min = cap
-            .get(2)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
-        let sec = cap
-            .get(3)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
+    static VIDEO_LENGTH_REGEX: Lazy<Regex> = Lazy::new(|| {
+        Regex::new(r"(?:([0-9]+)[:.])?([0-9]{1,2})[:.]([0-9]{2})").expect("valid pattern")
+    });
 
-        hrs * 3600 + min * 60 + sec
-    })
+    let cap = VIDEO_LENGTH_REGEX.captures(text)?;
+    let hours = match cap.get(1) {
+        Some(hours) => hours.as_str().parse::<u32>().ok()?,
+        None => 0,
+    };
+    let minutes = cap.get(2)?.as_str().parse::<u32>().ok()?;
+    let seconds = cap.get(3)?.as_str().parse::<u32>().ok()?;
+
+    hours.checked_mul(3600)?.checked_add(minutes * 60 + seconds)
 }
 
 pub fn parse_numeric_or_warn<F>(string: &str, warnings: &mut Vec<String>) -> Option<F>
@@ -114,14 +80,12 @@ where
     res.ok()
 }
 
+/// Divide and round up. Returns zero if the divisor is zero.
 pub fn div_ceil(a: u32, b: u32) -> u32 {
-    let d = a / b;
-    let r = a % b;
-
-    if r > 0 && b > 0 {
-        d + 1
+    if b == 0 {
+        0
     } else {
-        d
+        a.div_ceil(b)
     }
 }
 

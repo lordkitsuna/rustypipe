@@ -10,8 +10,6 @@
 //! This module can parse these dates using an embedded dictionary which
 //! contains date/time unit tokens for all supported languages.
 
-use std::ops::Mul;
-
 use serde::{Deserialize, Serialize};
 use time::{Date, Duration, Month, OffsetDateTime, UtcOffset};
 
@@ -91,6 +89,14 @@ impl TaToken {
 }
 
 impl TimeAgo {
+    /// Multiply the number of time units; [`None`] if the result does not fit
+    fn checked_mul(self, factor: u8) -> Option<Self> {
+        Some(TimeAgo {
+            n: self.n.checked_mul(factor)?,
+            unit: self.unit,
+        })
+    }
+
     fn secs(self) -> u32 {
         u32::from(self.n) * self.unit.secs()
     }
@@ -112,17 +118,6 @@ impl TimeAgo {
                 .unwrap(),
             ),
             _ => ts - Duration::from(self),
-        }
-    }
-}
-
-impl Mul<u8> for TimeAgo {
-    type Output = Self;
-
-    fn mul(self, rhs: u8) -> Self::Output {
-        TimeAgo {
-            n: self.n * rhs,
-            unit: self.unit,
         }
     }
 }
@@ -218,7 +213,11 @@ pub fn parse_timeago(lang: Language, textual_date: &str) -> Option<TimeAgo> {
     let entry = dictionary::entry(lang);
     let filtered_str = filter_datestr(textual_date);
 
-    let qu: u8 = util::parse_numeric_prod(textual_date).unwrap_or(1);
+    // Multiple numbers are multiplied; 1 if there is none
+    let qu = util::parse_numeric_vec::<u32>(textual_date)
+        .into_iter()
+        .try_fold(1, u32::checked_mul)?;
+    let qu = u8::try_from(qu).ok()?;
 
     // French uses 'a' as a short form of years.
     // Since 'a' is also a word in French, it cannot be parsed as a token.
@@ -234,8 +233,8 @@ pub fn parse_timeago(lang: Language, textual_date: &str) -> Option<TimeAgo> {
     }
 
     TaTokenParser::new(&entry, util::lang_by_char(lang), false, &filtered_str)
-        .next()
-        .map(|ta| ta * qu)
+        .next()?
+        .checked_mul(qu)
 }
 
 /// Parse a TimeAgo string (e.g. "29 minutes ago") into a Chrono DateTime object.
@@ -283,22 +282,27 @@ pub fn parse_textual_date(
         if nums.len() == 1 && nums[0] < 2000 {
             if let Some(timeago) = TaTokenParser::new(&entry, by_char, false, &filtered_str).next()
             {
-                return Some(ParsedDate::Relative(timeago * nums[0] as u8));
+                return timeago
+                    .checked_mul(u8::try_from(nums[0]).ok()?)
+                    .map(ParsedDate::Relative);
             }
         }
 
         let mut y: Option<u16> = None;
-        let mut m = parse_textual_month(lang, &filtered_str).map(u16::from);
-        let mut d: Option<u16> = None;
+        let mut m = parse_textual_month(lang, &filtered_str);
+        let mut d: Option<u8> = None;
 
-        for num in nums {
-            if num > 31 {
-                if y.is_none() {
-                    y = Some(num);
-                } else {
-                    return None;
+        for year_or_num in nums {
+            let num = match u8::try_from(year_or_num) {
+                Ok(num) if num <= 31 => num,
+                _ if y.is_none() => {
+                    y = Some(year_or_num);
+                    continue;
                 }
-            } else if m.is_none() && (entry.month_before_day || d.is_some()) {
+                _ => return None,
+            };
+
+            if m.is_none() && (entry.month_before_day || d.is_some()) {
                 m = Some(num);
             } else if d.is_none() {
                 d = Some(num);
@@ -312,7 +316,7 @@ pub fn parse_textual_date(
         }
 
         match (y, m, d) {
-            (y, Some(m), d) => Month::try_from(m as u8)
+            (y, Some(m), d) => Month::try_from(m)
                 .ok()
                 .and_then(|m| {
                     Date::from_calendar_date(
@@ -320,7 +324,7 @@ pub fn parse_textual_date(
                             OffsetDateTime::now_utc().to_offset(utc_offset).year()
                         }),
                         m,
-                        d.unwrap_or(1) as u8,
+                        d.unwrap_or(1),
                     )
                     .ok()
                 })
@@ -376,7 +380,7 @@ pub fn parse_video_duration(lang: Language, video_duration: &str) -> Option<u32>
     let by_char = util::lang_by_char(lang);
 
     let parts = split_duration_txt(video_duration, matches!(lang, Language::Si | Language::Sw));
-    let mut secs = 0;
+    let mut secs: u32 = 0;
 
     if parts.is_empty() {
         return None;
@@ -391,10 +395,10 @@ pub fn parse_video_duration(lang: Language, video_duration: &str) -> Option<u32>
         let mut tokens = TaTokenParser::new(&entry, by_char, false, &part.word).peekable();
         tokens.peek()?;
 
-        tokens.for_each(|ta| {
-            secs += n * ta.secs();
+        for ta in tokens {
+            secs = secs.checked_add(n.checked_mul(ta.secs())?)?;
             n = 1;
-        });
+        }
     }
 
     Some(secs)
@@ -482,6 +486,9 @@ mod tests {
     #[rstest]
     #[case::de(Language::De, "vor 1 Sekunde", Some(TimeAgo { n: 1, unit: TimeUnit::Second }))]
     #[case::ar(Language::Ar, "قبل ساعة واحدة", Some(TimeAgo { n: 1, unit: TimeUnit::Hour }))]
+    #[case::two_numbers(Language::En, "2 x 3 days ago", Some(TimeAgo { n: 6, unit: TimeUnit::Day }))]
+    #[case::too_large(Language::En, "300 days ago", None)]
+    #[case::too_large_product(Language::En, "20 x 20 days ago", None)]
     // No-break space
     #[case::nbsp(Language::De, "Vor 3\u{a0}Tagen aktualisiert", Some(TimeAgo { n: 3, unit: TimeUnit::Day }))]
     fn t_parse(
@@ -910,6 +917,8 @@ mod tests {
         "যোগ দিয়েছেন 24 সেপ, 2013",
         Some(ParsedDate::Absolute(date!(2013-9-24)))
     )]
+    #[case(Language::En, "300 days ago", None)]
+    #[case(Language::En, "Feb 30, 2020", None)]
     #[case(Language::Ja, "2023年7月", Some(ParsedDate::Absolute(date!(2023-07-01))))]
     #[case(Language::De, "Juli 2023", Some(ParsedDate::Absolute(date!(2023-07-01))))]
     fn t_parse_date(
@@ -1107,6 +1116,15 @@ mod tests {
         #[case] expect: u32,
     ) {
         assert_eq!(parse_video_duration(lang, video_duration), Some(expect));
+    }
+
+    #[test]
+    fn t_parse_video_duration_too_long() {
+        assert_eq!(parse_video_duration(Language::En, "9999999 hours"), None);
+        assert_eq!(
+            parse_video_duration(Language::En, "1193046 hours, 9999 minutes"),
+            None
+        );
     }
 
     #[test]

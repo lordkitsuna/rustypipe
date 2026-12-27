@@ -39,6 +39,8 @@ fn t_parse_numeric_vec(#[case] string: &str, #[case] expect: Vec<u32>) {
 #[case("1:48:18", Some(6498))]
 #[case("102:12:39", Some(367_959))]
 #[case("42", None)]
+#[case("9999999:00:00", None)]
+#[case("99999999999:00:00", None)]
 fn t_parse_video_length(#[case] text: &str, #[case] expect: Option<u32>) {
     let n = parse_video_length(text);
     assert_eq!(n, expect);
@@ -55,6 +57,15 @@ fn t_retry_delay(#[case] n: u32, #[case] expect_min: u32, #[case] expect_max: u3
         res >= expect_min && res <= expect_max,
         "res: {res} not within {expect_min} and {expect_max}"
     );
+}
+
+#[rstest]
+#[case(10, 5, 2)]
+#[case(11, 5, 3)]
+#[case(0, 5, 0)]
+#[case(10, 0, 0)]
+fn t_div_ceil(#[case] a: u32, #[case] b: u32, #[case] expect: u32) {
+    assert_eq!(div_ceil(a, b), expect);
 }
 
 #[test]
