@@ -32,8 +32,8 @@ pub struct StreamFilter {
     drm_system: Option<DrmSystem>,
 }
 
-const N_RES_AUDIO: usize = 4;
-const N_RES_VIDEO: usize = 5;
+const N_RES_AUDIO: usize = 5;
+const N_RES_VIDEO: usize = 7;
 type AudioRes = Option<[i64; N_RES_AUDIO]>;
 type VideoRes = Option<[i64; N_RES_VIDEO]>;
 
@@ -194,17 +194,6 @@ impl StreamFilter {
     }
 
     fn apply_audio(&self, stream: &AudioStream) -> AudioRes {
-        let bitrate = match self.audio_max_bitrate {
-            Some(max) => {
-                if stream.average_bitrate > max {
-                    i64::from(max).wrapping_sub(stream.average_bitrate.into())
-                } else {
-                    i64::from(cmp_bitrate(stream))
-                }
-            }
-            None => i64::from(cmp_bitrate(stream)),
-        };
-
         if let Some(formats) = &self.audio_formats {
             if !formats.contains(&stream.format) {
                 return None;
@@ -275,20 +264,18 @@ impl StreamFilter {
 
         self.check_drm(stream.drm_track_type, &stream.drm_systems)?;
 
-        Some([language, track_type, channels.into(), bitrate])
+        Some([
+            language,
+            track_type,
+            // Before the channels: surround sound does not override the limit
+            -excess(stream.average_bitrate, self.audio_max_bitrate),
+            channels.into(),
+            cmp_bitrate(stream).into(),
+        ])
     }
 
     fn apply_video(&self, stream: &VideoStream) -> VideoRes {
         let vres = stream.height.min(stream.width);
-        let res = match self.video_max_res {
-            Some(max) => filter_max(vres, max),
-            None => vres.into(),
-        };
-
-        let fps = match self.video_max_fps {
-            Some(max) => filter_max(stream.fps.into(), max.into()),
-            None => i64::from(stream.fps),
-        };
 
         if let Some(formats) = &self.video_formats {
             if !formats.contains(&stream.format) {
@@ -323,7 +310,17 @@ impl StreamFilter {
 
         self.check_drm(stream.drm_track_type, &stream.drm_systems)?;
 
-        Some([res, hdr, fps, codecs, stream.average_bitrate.into()])
+        Some([
+            // Both limits come first: a higher resolution does not override the
+            // framerate limit
+            -excess(vres, self.video_max_res),
+            -excess(stream.fps.into(), self.video_max_fps.map(u32::from)),
+            vres.into(),
+            hdr,
+            stream.fps.into(),
+            codecs,
+            stream.average_bitrate.into(),
+        ])
     }
 
     /// Return true if no video stream should be selected
@@ -332,12 +329,9 @@ impl StreamFilter {
     }
 }
 
-fn filter_max(val: u32, max: u32) -> i64 {
-    if val > max {
-        i64::from(max).wrapping_sub(val.into())
-    } else {
-        val.into()
-    }
+/// How far a value is above its limit, 0 if it is within or there is none
+fn excess(value: u32, max: Option<u32>) -> i64 {
+    max.map_or(0, |max| value.saturating_sub(max).into())
 }
 
 impl VideoPlayer {
@@ -508,6 +502,24 @@ mod tests {
             selection.track.as_ref().unwrap().track_type,
             Some(AudioTrackType::Original)
         );
+    }
+
+    /// The 5.1 streams of this video have 384 kbit/s, the stereo ones up to 129 kbit/s
+    #[test]
+    fn t_max_bitrate_applies_to_surround_sound() {
+        let selection = PLAYER_SURROUND
+            .select_audio_stream(&StreamFilter::new().audio_max_bitrate(130_000))
+            .unwrap();
+        assert_eq!(selection.average_bitrate, 129_476);
+    }
+
+    /// The highest resolutions of this video have 60 fps only
+    #[test]
+    fn t_max_fps_applies_to_the_highest_resolution() {
+        let selection = PLAYER_HDR
+            .select_video_only_stream(&StreamFilter::new().video_max_fps(30))
+            .unwrap();
+        assert_eq!((selection.height, selection.fps), (720, 30));
     }
 
     #[rstest]
