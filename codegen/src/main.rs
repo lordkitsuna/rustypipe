@@ -1,4 +1,5 @@
-#![warn(clippy::todo)]
+//! Developer tool: downloads test files, collects text samples in every language and
+//! generates the dictionary and the list of locales
 
 mod abtest;
 mod collect_album_types;
@@ -15,14 +16,18 @@ mod gen_locales;
 mod model;
 mod util;
 
+use std::num::NonZeroUsize;
+
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
 struct Cli {
     #[clap(subcommand)]
     command: Commands,
+    /// Number of simultaneous requests
     #[clap(short, default_value = "8")]
-    concurrency: usize,
+    concurrency: NonZeroUsize,
 }
 
 #[derive(Subcommand)]
@@ -55,26 +60,21 @@ enum Commands {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<()> {
     tracing_subscriber::fmt::init();
     let cli = Cli::parse();
+    let concurrency = cli.concurrency.get();
 
     match cli.command {
-        Commands::CollectPlaylistDates => {
-            collect_playlist_dates::collect_dates(cli.concurrency).await
-        }
+        Commands::CollectPlaylistDates => collect_playlist_dates::collect_dates(concurrency).await,
         Commands::CollectLargeNumbers => {
-            collect_large_numbers::collect_large_numbers(cli.concurrency).await
+            collect_large_numbers::collect_large_numbers(concurrency).await
         }
-        Commands::CollectAlbumTypes => {
-            collect_album_types::collect_album_types(cli.concurrency).await
-        }
+        Commands::CollectAlbumTypes => collect_album_types::collect_album_types(concurrency).await,
         Commands::CollectVideoDurations => {
-            collect_video_durations::collect_video_durations(cli.concurrency).await
+            collect_video_durations::collect_video_durations(concurrency).await
         }
-        Commands::CollectVideoDates => {
-            collect_video_dates::collect_video_dates(cli.concurrency).await
-        }
+        Commands::CollectVideoDates => collect_video_dates::collect_video_dates(concurrency).await,
         Commands::CollectHistoryDates => collect_history_dates::collect_dates().await,
         Commands::CollectMusicHistoryDates => collect_history_dates::collect_dates_music().await,
         Commands::CollectChanPrefixes => collect_chan_prefixes::collect_chan_prefixes().await,
@@ -93,32 +93,44 @@ async fn main() {
         Commands::GenLocales => gen_locales::generate_locales().await,
         Commands::GenDict => gen_dictionary::generate_dictionary(),
         Commands::DownloadTestfiles => download_testfiles::download_testfiles().await,
-        Commands::AbTest { id, n } => {
-            match id {
-                Some(id) => {
-                    let ab = abtest::ABTest::try_from(id).expect("invalid A/B test id");
-                    let (occurrences, vd_present, vd_absent) =
-                        abtest::run_test(ab, n, cli.concurrency).await;
-                    eprintln!(
-                        "{}/{} occurences ({:.1}%)",
-                        occurrences,
-                        n,
-                        occurrences as f32 / n as f32 * 100.0
-                    );
-                    eprintln!(
-                        "visitor_data (present): {}",
-                        vd_present.as_deref().unwrap_or("n/a")
-                    );
-                    eprintln!(
-                        "visitor_data (absent):  {}",
-                        vd_absent.as_deref().unwrap_or("n/a")
-                    );
-                }
-                None => {
-                    let res = abtest::run_all_tests(n, cli.concurrency).await;
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
-                }
-            };
+        Commands::AbTest { id: Some(id), n } => {
+            let ab = abtest::ABTest::try_from(id)
+                .ok()
+                .with_context(|| format!("there is no A/B test #{id}"))?;
+            let res = abtest::run_test(ab, n, concurrency).await?;
+            eprintln!(
+                "{}/{} occurrences ({:.1}%)",
+                res.occurrences,
+                n,
+                res.occurrences as f32 / n as f32 * 100.0
+            );
+            eprintln!(
+                "visitor_data (present): {}",
+                res.vd_present.as_deref().unwrap_or("n/a")
+            );
+            eprintln!(
+                "visitor_data (absent):  {}",
+                res.vd_absent.as_deref().unwrap_or("n/a")
+            );
+            Ok(())
         }
-    };
+        Commands::AbTest { id: None, n } => {
+            let res = abtest::run_all_tests(n, concurrency).await?;
+            println!("{}", serde_json::to_string_pretty(&res)?);
+            Ok(())
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn concurrency_must_not_be_zero() {
+        let parse = |n: &str| Cli::try_parse_from(["codegen", "-c", n, "gen-dict"]);
+
+        assert_eq!(parse("2").ok().map(|cli| cli.concurrency.get()), Some(2));
+        assert!(parse("0").is_err(), "no request would ever start");
+    }
 }

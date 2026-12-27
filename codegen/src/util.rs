@@ -1,13 +1,17 @@
+use std::borrow::Borrow;
 use std::collections::BTreeMap;
+use std::fmt::Debug;
 use std::fs::File;
 use std::io::BufReader;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::str::FromStr;
 
+use anyhow::{Context, Result};
 use once_cell::sync::Lazy;
 use path_macro::path;
 use regex::Regex;
 use rustypipe::param::Language;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 use crate::model::DictEntry;
@@ -16,7 +20,7 @@ use crate::model::DictEntry;
 pub static TESTFILES_DIR: Lazy<PathBuf> = Lazy::new(|| {
     path!(env!("CARGO_MANIFEST_DIR") / ".." / "testfiles")
         .canonicalize()
-        .unwrap()
+        .expect("codegen runs from a source checkout, which has a testfiles directory")
 });
 /// Get the path of the `dict` directory
 pub static DICT_DIR: Lazy<PathBuf> = Lazy::new(|| path!(*TESTFILES_DIR / "dict"));
@@ -33,49 +37,67 @@ struct DictOverrideEntry {
     number_nd_tokens: BTreeMap<String, Option<u8>>,
 }
 
-pub fn read_dict() -> Dictionary {
-    let json_path = path!(*DICT_DIR / "dictionary.json");
-    let json_file = File::open(json_path).unwrap();
-    serde_json::from_reader(BufReader::new(json_file)).unwrap()
+/// Read a JSON file
+pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
+    let file = File::open(path).with_context(|| format!("could not open {}", path.display()))?;
+    serde_json::from_reader(BufReader::new(file))
+        .with_context(|| format!("could not parse {}", path.display()))
 }
 
-fn read_dict_override() -> DictionaryOverride {
-    let json_path = path!(*DICT_DIR / "dictionary_override.json");
-    let json_file = File::open(json_path).unwrap();
-    serde_json::from_reader(BufReader::new(json_file)).unwrap()
+/// Write a value to a pretty-printed JSON file, replacing its content
+pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    let file = File::create(path).with_context(|| format!("could not create {}", path.display()))?;
+    serde_json::to_writer_pretty(file, value)
+        .with_context(|| format!("could not write {}", path.display()))
 }
 
-pub fn write_dict(dict: Dictionary) {
-    let dict_override = read_dict_override();
+/// Get an entry of the collected samples, with an error naming the key if it is missing
+pub fn get_sample<'a, K, Q, V>(samples: &'a BTreeMap<K, V>, key: &Q) -> Result<&'a V>
+where
+    K: Borrow<Q> + Ord,
+    Q: Ord + Debug + ?Sized,
+{
+    samples
+        .get(key)
+        .with_context(|| format!("no sample collected for {key:?}"))
+}
 
-    let json_path = path!(*DICT_DIR / "dictionary.json");
-    let json_file = File::create(json_path).unwrap();
+/// Read `dictionary.json`
+pub fn read_dict() -> Result<Dictionary> {
+    read_json(&path!(*DICT_DIR / "dictionary.json"))
+}
 
+fn read_dict_override() -> Result<DictionaryOverride> {
+    read_json(&path!(*DICT_DIR / "dictionary_override.json"))
+}
+
+/// Apply the manual overrides to the dictionary and write it to `dictionary.json`
+pub fn write_dict(mut dict: Dictionary) -> Result<()> {
     fn apply_map<K: Clone + Ord, V: Clone>(map: &mut BTreeMap<K, V>, or: &BTreeMap<K, Option<V>>) {
-        or.iter().for_each(|(key, val)| match val {
-            Some(val) => {
-                map.insert(key.clone(), val.clone());
+        for (key, val) in or {
+            match val {
+                Some(val) => {
+                    map.insert(key.clone(), val.clone());
+                }
+                None => {
+                    map.remove(key);
+                }
             }
-            None => {
-                map.remove(key);
-            }
-        });
+        }
     }
 
-    let dict: Dictionary = dict
-        .into_iter()
-        .map(|(lang, mut entry)| {
-            if let Some(or) = dict_override.get(&lang) {
-                apply_map(&mut entry.number_tokens, &or.number_tokens);
-                apply_map(&mut entry.number_nd_tokens, &or.number_nd_tokens);
-            }
-            (lang, entry)
-        })
-        .collect();
+    let dict_override = read_dict_override()?;
+    for (lang, entry) in &mut dict {
+        if let Some(or) = dict_override.get(lang) {
+            apply_map(&mut entry.number_tokens, &or.number_tokens);
+            apply_map(&mut entry.number_nd_tokens, &or.number_nd_tokens);
+        }
+    }
 
-    serde_json::to_writer_pretty(json_file, &dict).unwrap();
+    write_json(&path!(*DICT_DIR / "dictionary.json"), &dict)
 }
 
+/// Reduce a date text to its lowercase words, without digits and punctuation
 pub fn filter_datestr(string: &str) -> String {
     string
         .to_lowercase()
@@ -92,6 +114,8 @@ pub fn filter_datestr(string: &str) -> String {
         .collect()
 }
 
+/// Reduce a number text to its lowercase words, without digits, separators and
+/// text direction marks
 pub fn filter_largenumstr(string: &str) -> String {
     string
         .chars()
@@ -113,7 +137,7 @@ pub fn filter_largenumstr(string: &str) -> String {
 }
 
 /// Parse a string after removing all non-numeric characters
-pub fn parse_numeric<F>(string: &str) -> Result<F, F::Err>
+pub fn parse_numeric<F>(string: &str) -> std::result::Result<F, F::Err>
 where
     F: FromStr,
 {
@@ -126,7 +150,7 @@ where
     buf.parse()
 }
 
-/// Parse all numbers occurring in a string and reurn them as a vec
+/// Parse all numbers occurring in a string and return them as a vec
 pub fn parse_numeric_vec<F>(string: &str) -> Vec<F>
 where
     F: FromStr,
@@ -153,6 +177,7 @@ where
     numbers
 }
 
+/// Parse an English approximated number (e.g. `1.5M subscribers`)
 pub fn parse_largenum_en(string: &str) -> Option<u64> {
     let (num, mut exp, filtered) = {
         let mut buf = String::new();
@@ -193,22 +218,42 @@ pub fn parse_largenum_en(string: &str) -> Option<u64> {
 /// Parse textual video length (e.g. `0:49`, `2:02` or `1:48:18`)
 /// and return the duration in seconds.
 pub fn parse_video_length(text: &str) -> Option<u32> {
-    static VIDEO_LENGTH_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"(?:(\d+)[:.])?(\d{1,2})[:.](\d{2})").unwrap());
-    VIDEO_LENGTH_REGEX.captures(text).map(|cap| {
-        let hrs = cap
-            .get(1)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
-        let min = cap
-            .get(2)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
-        let sec = cap
-            .get(3)
-            .and_then(|x| x.as_str().parse::<u32>().ok())
-            .unwrap_or_default();
+    static VIDEO_LENGTH_REGEX: Lazy<Regex> = Lazy::new(|| {
+        Regex::new(r"(?:(\d+)[:.])?(\d{1,2})[:.](\d{2})").expect("valid regex literal")
+    });
+    let captures = VIDEO_LENGTH_REGEX.captures(text)?;
+    let hours = match captures.get(1) {
+        Some(hours) => hours.as_str().parse::<u32>().ok()?,
+        None => 0,
+    };
+    // At most two digits each
+    let minutes = captures[2].parse::<u32>().ok()?;
+    let seconds = captures[3].parse::<u32>().ok()?;
 
-        hrs * 3600 + min * 60 + sec
-    })
+    hours
+        .checked_mul(3600)?
+        .checked_add(minutes * 60 + seconds)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn video_length() {
+        assert_eq!(parse_video_length("0:49"), Some(49));
+        assert_eq!(parse_video_length("2:02"), Some(122));
+        assert_eq!(parse_video_length("1:48:18"), Some(6498));
+        assert_eq!(parse_video_length("no length"), None);
+    }
+
+    #[test]
+    fn video_length_out_of_range() {
+        // More seconds than a u32 can hold
+        assert_eq!(parse_video_length("4000000000:00:00"), None);
+        // More hours than a u32 can hold
+        assert_eq!(parse_video_length("99999999999:00:01"), None);
+        // Digits that are not ASCII
+        assert_eq!(parse_video_length("१:२३"), None);
+    }
 }

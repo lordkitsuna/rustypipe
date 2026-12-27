@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::BufReader;
 
+use anyhow::{ensure, Context, Result};
 use path_macro::path;
 use rustypipe::client::RustyPipe;
 use rustypipe::param::{Language, LANGUAGES};
@@ -15,7 +14,8 @@ struct Entry {
     suffix: String,
 }
 
-pub async fn collect_chan_prefixes() {
+/// Collect the text around the channel name on playlist pages in every language
+pub async fn collect_chan_prefixes() -> Result<()> {
     let cname = "kiernanchrisman";
     let json_path = path!(*DICT_DIR / "chan_prefixes.json");
     let mut res = BTreeMap::new();
@@ -27,12 +27,14 @@ pub async fn collect_chan_prefixes() {
             .query()
             .lang(lang)
             .playlist("PLZN_exA7d4RVmCQrG5VlWIjMOkMFZVVOc")
-            .await
-            .unwrap();
-        let n = playlist.channel.unwrap().name;
-        let offset = n.find(cname).unwrap();
-        let prefix = &n[..offset];
-        let suffix = &n[(offset + cname.len())..];
+            .await?;
+        let name = playlist
+            .channel
+            .with_context(|| format!("{lang}: playlist has no channel"))?
+            .name;
+        let (prefix, suffix) = name
+            .split_once(cname)
+            .with_context(|| format!("{lang}: `{name}` does not contain `{cname}`"))?;
 
         res.insert(
             lang,
@@ -43,33 +45,31 @@ pub async fn collect_chan_prefixes() {
         );
     }
 
-    let file = File::create(json_path).unwrap();
-    serde_json::to_writer_pretty(file, &res).unwrap();
+    util::write_json(&json_path, &res)
 }
 
-pub fn write_samples_to_dict() {
+/// Write the texts collected by `collect-chan-prefixes` to `dictionary.json`
+pub fn write_samples_to_dict() -> Result<()> {
     let json_path = path!(*DICT_DIR / "chan_prefixes.json");
-
-    let json_file = File::open(json_path).unwrap();
-    let collected: BTreeMap<Language, Entry> =
-        serde_json::from_reader(BufReader::new(json_file)).unwrap();
-    let mut dict = util::read_dict();
+    let collected: BTreeMap<Language, Entry> = util::read_json(&json_path)?;
+    let mut dict = util::read_dict()?;
     let langs = dict.keys().copied().collect::<Vec<_>>();
 
     for lang in langs {
         let dict_entry = dict.entry(lang).or_default();
 
-        let e = collected.get(&lang).unwrap();
+        let e = util::get_sample(&collected, &lang)?;
         dict_entry.chan_prefix = e.prefix.trim().to_owned();
         dict_entry.chan_suffix = e.suffix.trim().to_owned();
 
         for lang in &dict_entry.equivalent {
-            let ee = collected.get(lang).unwrap();
-            if ee.prefix != e.prefix || ee.suffix != e.suffix {
-                panic!("equivalent lang conflict, lang: {lang}");
-            }
+            let ee = util::get_sample(&collected, lang)?;
+            ensure!(
+                ee.prefix == e.prefix && ee.suffix == e.suffix,
+                "equivalent lang conflict, lang: {lang}"
+            );
         }
     }
 
-    util::write_dict(dict);
+    util::write_dict(dict)
 }

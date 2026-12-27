@@ -1,72 +1,83 @@
-use std::fs::File;
-use std::ops::Sub;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
+use anyhow::{Context, Result};
 use path_macro::path;
 use rustypipe::client::{ClientType, RustyPipe};
 use rustypipe::model::YouTubeItem;
 use rustypipe::param::search_filter::{self, ItemType, SearchFilter};
 use rustypipe::param::{ChannelVideoTab, Country};
-use rustypipe::report::{Report, Reporter};
+use rustypipe::report::{Level, Report, Reporter};
 
-use crate::util::TESTFILES_DIR;
+use crate::util::{self, TESTFILES_DIR};
 
-pub async fn download_testfiles() {
-    player().await;
-    player_model().await;
-    playlist().await;
-    playlist_cont().await;
-    video_details().await;
-    comments_top().await;
-    comments_latest().await;
-    recommendations().await;
-    channel_videos().await;
-    channel_shorts().await;
-    channel_livestreams().await;
-    channel_playlists().await;
-    channel_info().await;
-    channel_videos_cont().await;
-    channel_playlists_cont().await;
-    search().await;
-    search_cont().await;
-    search_playlists().await;
-    search_empty().await;
-    trending().await;
+/// Run the download functions in order and name the one that failed
+macro_rules! run_steps {
+    ($($step:ident),+ $(,)?) => {
+        $($step().await.context(concat!("could not download ", stringify!($step)))?;)+
+    };
+}
 
-    music_playlist().await;
-    music_playlist_cont().await;
-    music_playlist_related().await;
-    music_album().await;
-    music_search().await;
-    music_search_tracks().await;
-    music_search_albums().await;
-    music_search_artists().await;
-    music_search_playlists().await;
-    music_search_cont().await;
-    music_search_suggestion().await;
-    music_artist().await;
-    music_details().await;
-    music_lyrics().await;
-    music_related().await;
-    music_radio().await;
-    music_radio_cont().await;
-    music_new_albums().await;
-    music_new_videos().await;
-    music_charts().await;
-    music_genres().await;
-    music_genre().await;
+/// Download the test files that do not exist yet
+pub async fn download_testfiles() -> Result<()> {
+    run_steps![
+        player,
+        player_model,
+        playlist,
+        playlist_cont,
+        video_details,
+        comments_top,
+        comments_latest,
+        recommendations,
+        channel_videos,
+        channel_shorts,
+        channel_livestreams,
+        channel_playlists,
+        channel_info,
+        channel_videos_cont,
+        channel_playlists_cont,
+        search,
+        search_cont,
+        search_playlists,
+        search_empty,
+        trending,
+
+        music_playlist,
+        music_playlist_cont,
+        music_playlist_related,
+        music_album,
+        music_search,
+        music_search_tracks,
+        music_search_albums,
+        music_search_artists,
+        music_search_playlists,
+        music_search_cont,
+        music_search_suggestion,
+        music_artist,
+        music_details,
+        music_lyrics,
+        music_related,
+        music_radio,
+        music_radio_cont,
+        music_new_albums,
+        music_new_videos,
+        music_charts,
+        music_genres,
+        music_genre,
 
     // User data
-    history().await;
-    subscriptions().await;
-    subscription_feed().await;
+        history,
+        subscriptions,
+        subscription_feed,
 
-    music_history().await;
-    music_saved_artists().await;
-    music_saved_albums().await;
-    music_saved_tracks().await;
-    music_saved_playlists().await;
+        music_history,
+        music_saved_artists,
+        music_saved_albums,
+        music_saved_tracks,
+        music_saved_playlists,
+    ];
+    Ok(())
 }
 
 const CLIENT_TYPES: [ClientType; 5] = [
@@ -77,71 +88,86 @@ const CLIENT_TYPES: [ClientType; 5] = [
     ClientType::Ios,
 ];
 
-/// Store pretty-printed response json
+/// [`Reporter`] that stores the response as pretty-printed JSON
 pub struct TestFileReporter {
     path: PathBuf,
-    count: Mutex<u8>,
+    /// Number of responses stored so far
+    count: Mutex<u32>,
 }
 
 impl TestFileReporter {
+    /// Create a reporter that writes to the given path
     pub fn new<P: AsRef<Path>>(path: P) -> Self {
         Self {
             path: path.as_ref().to_path_buf(),
             count: Mutex::new(0),
         }
     }
+
+    /// Get the path for the next response. All but the first one get a number.
+    fn next_path(&self) -> PathBuf {
+        let count = {
+            let mut next_count = self
+                .count
+                .lock()
+                .expect("no panic is possible while the lock is held");
+            let count = *next_count;
+            *next_count += 1;
+            count
+        };
+
+        let mut path = self.path.clone();
+        if count > 0 {
+            path.set_file_name(format!(
+                "{}_{}.{}",
+                path.file_stem().unwrap_or_default().to_string_lossy(),
+                count,
+                path.extension().unwrap_or_default().to_string_lossy()
+            ));
+        }
+        path
+    }
+
+    fn store(&self, report: &Report) -> Result<PathBuf> {
+        if let Some(dir) = self.path.parent() {
+            fs::create_dir_all(dir)
+                .with_context(|| format!("could not create {}", dir.display()))?;
+        }
+
+        let data = serde_json::from_str::<serde_json::Value>(&report.http_request.resp_body)
+            .context("the response is not JSON")?;
+        let path = self.next_path();
+        util::write_json(&path, &data)?;
+        Ok(path)
+    }
 }
 
 impl Reporter for TestFileReporter {
     fn report(&self, report: &Report) {
-        if report.level != rustypipe::report::Level::DBG {
+        if report.level != Level::DBG {
             println!("Error: {}", report.error.as_deref().unwrap_or_default());
             return;
         }
 
-        let mut root = self.path.clone();
-        root.set_file_name("");
-        std::fs::create_dir_all(root).unwrap();
-
-        let count = {
-            let mut cl = self.count.lock().unwrap();
-            *cl += 1;
-            cl.sub(1)
-        };
-
-        let path = if count == 0 {
-            self.path.clone()
-        } else {
-            let mut p = self.path.clone();
-            p.set_file_name(format!(
-                "{}_{}.{}",
-                p.file_stem().unwrap_or_default().to_string_lossy(),
-                count,
-                p.extension().unwrap_or_default().to_string_lossy()
-            ));
-            p
-        };
-
-        let data =
-            serde_json::from_str::<serde_json::Value>(&report.http_request.resp_body).unwrap();
-        let file = File::create(&path).unwrap();
-        serde_json::to_writer_pretty(file, &data).unwrap();
-
-        println!("Downloaded {}", path.display());
+        match self.store(report) {
+            Ok(path) => println!("Downloaded {}", path.display()),
+            // A reporter cannot return an error, and the program must not end with success
+            // when a test file is missing
+            Err(e) => panic!("could not store {}: {e:#}", self.path.display()),
+        }
     }
 }
 
-fn rp_testfile(json_path: &Path) -> RustyPipe {
+fn rp_testfile(json_path: &Path) -> Result<RustyPipe> {
     let reporter = TestFileReporter::new(json_path);
-    RustyPipe::builder()
+    Ok(RustyPipe::builder()
         .reporter(Box::new(reporter))
         .report()
         .strict()
-        .build()
-        .unwrap()
+        .build()?)
 }
 
-async fn player() {
+async fn player() -> Result<()> {
     let video_id = "pPvd8UxmSbQ";
 
     for client_type in CLIENT_TYPES {
@@ -151,16 +177,14 @@ async fn player() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query()
-            .player_from_client(video_id, client_type)
-            .await
-            .unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().player_from_client(video_id, client_type).await?;
     }
+    Ok(())
 }
 
-async fn player_model() {
-    let rp = RustyPipe::builder().strict().build().unwrap();
+async fn player_model() -> Result<()> {
+    let rp = RustyPipe::builder().strict().build()?;
 
     for (name, id) in [("multilanguage", "tVWWp1PqDus"), ("hdr", "LXb3EKWsInQ")] {
         let json_path =
@@ -172,16 +196,15 @@ async fn player_model() {
         let player_data = rp
             .query()
             .player_from_client(id, ClientType::Desktop)
-            .await
-            .unwrap();
-        let file = File::create(&json_path).unwrap();
-        serde_json::to_writer_pretty(file, &player_data).unwrap();
+            .await?;
+        util::write_json(&json_path, &player_data)?;
 
         println!("Downloaded {}", json_path.display());
     }
+    Ok(())
 }
 
-async fn playlist() {
+async fn playlist() -> Result<()> {
     for (name, id) in [
         ("short", "RDCLAK5uy_kFQXdnqMaQCVx2wpUM4ZfbsGCDibZtkJk"),
         ("long", "PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ"),
@@ -193,29 +216,34 @@ async fn playlist() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().playlist(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().playlist(id).await?;
     }
+    Ok(())
 }
 
-async fn playlist_cont() {
+async fn playlist_cont() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "playlist" / "playlist_cont.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
     let playlist = rp
         .query()
         .playlist("PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ")
-        .await
-        .unwrap();
+        .await?;
 
-    let rp = rp_testfile(&json_path);
-    playlist.videos.next(rp.query()).await.unwrap().unwrap();
+    let rp = rp_testfile(&json_path)?;
+    playlist
+        .videos
+        .next(rp.query())
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn video_details() {
+async fn video_details() -> Result<()> {
     for (name, id) in [
         ("music", "XuM2onMGvTI"),
         ("mv", "ZeerrnuLi5E"),
@@ -230,61 +258,67 @@ async fn video_details() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().video_details(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().video_details(id).await?;
     }
+    Ok(())
 }
 
-async fn comments_top() {
+async fn comments_top() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "video_details" / "comments_top.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let details = rp.query().video_details("ZeerrnuLi5E").await.unwrap();
+    let details = rp.query().video_details("ZeerrnuLi5E").await?;
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     details
         .top_comments
         .next(rp.query())
-        .await
-        .unwrap()
-        .unwrap();
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn comments_latest() {
+async fn comments_latest() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "video_details" / "comments_latest.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let details = rp.query().video_details("ZeerrnuLi5E").await.unwrap();
+    let details = rp.query().video_details("ZeerrnuLi5E").await?;
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     details
         .latest_comments
         .next(rp.query())
-        .await
-        .unwrap()
-        .unwrap();
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn recommendations() {
+async fn recommendations() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "video_details" / "recommendations.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let details = rp.query().video_details("ZeerrnuLi5E").await.unwrap();
+    let details = rp.query().video_details("ZeerrnuLi5E").await?;
 
-    let rp = rp_testfile(&json_path);
-    details.recommended.next(rp.query()).await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    details
+        .recommended
+        .next(rp.query())
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn channel_videos() {
+async fn channel_videos() -> Result<()> {
     for (name, id) in [
         ("base", "UC2DjFE7Xf11URZqWBigcVOQ"),
         ("music", "UC_vmjW5e1xEHhYjY2a0kK1A"), // YouTube Music channels have no videos
@@ -298,147 +332,150 @@ async fn channel_videos() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().channel_videos(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().channel_videos(id).await?;
     }
+    Ok(())
 }
 
-async fn channel_shorts() {
+async fn channel_shorts() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "channel" / "channel_shorts.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     rp.query()
         .channel_videos_tab("UCh8gHdtzO2tXd593_bjErWg", ChannelVideoTab::Shorts)
-        .await
-        .unwrap();
+        .await?;
+    Ok(())
 }
 
-async fn channel_livestreams() {
+async fn channel_livestreams() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "channel" / "channel_livestreams.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     rp.query()
         .channel_videos_tab("UC2DjFE7Xf11URZqWBigcVOQ", ChannelVideoTab::Live)
-        .await
-        .unwrap();
+        .await?;
+    Ok(())
 }
 
-async fn channel_playlists() {
+async fn channel_playlists() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "channel" / "channel_playlists.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     rp.query()
         .channel_playlists("UC2DjFE7Xf11URZqWBigcVOQ")
-        .await
-        .unwrap();
+        .await?;
+    Ok(())
 }
 
-async fn channel_info() {
+async fn channel_info() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "channel" / "channel_info.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query()
-        .channel_info("UC2DjFE7Xf11URZqWBigcVOQ")
-        .await
-        .unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().channel_info("UC2DjFE7Xf11URZqWBigcVOQ").await?;
+    Ok(())
 }
 
-async fn channel_videos_cont() {
+async fn channel_videos_cont() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "channel" / "channel_videos_cont.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let videos = rp
-        .query()
-        .channel_videos("UC2DjFE7Xf11URZqWBigcVOQ")
-        .await
-        .unwrap();
+    let videos = rp.query().channel_videos("UC2DjFE7Xf11URZqWBigcVOQ").await?;
 
-    let rp = rp_testfile(&json_path);
-    videos.content.next(rp.query()).await.unwrap().unwrap();
+    let rp = rp_testfile(&json_path)?;
+    videos
+        .content
+        .next(rp.query())
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn channel_playlists_cont() {
+async fn channel_playlists_cont() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "channel" / "channel_playlists_cont.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
     let playlists = rp
         .query()
         .channel_playlists("UC2DjFE7Xf11URZqWBigcVOQ")
-        .await
-        .unwrap();
+        .await?;
 
-    let rp = rp_testfile(&json_path);
-    playlists.content.next(rp.query()).await.unwrap().unwrap();
+    let rp = rp_testfile(&json_path)?;
+    playlists
+        .content
+        .next(rp.query())
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn search() {
+async fn search() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "search" / "default.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query()
-        .search::<YouTubeItem, _>("doobydoobap")
-        .await
-        .unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().search::<YouTubeItem, _>("doobydoobap").await?;
+    Ok(())
 }
 
-async fn search_cont() {
+async fn search_cont() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "search" / "cont.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let search = rp
-        .query()
-        .search::<YouTubeItem, _>("doobydoobap")
-        .await
-        .unwrap();
+    let search = rp.query().search::<YouTubeItem, _>("doobydoobap").await?;
 
-    let rp = rp_testfile(&json_path);
-    search.items.next(rp.query()).await.unwrap().unwrap();
+    let rp = rp_testfile(&json_path)?;
+    search
+        .items
+        .next(rp.query())
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn search_playlists() {
+async fn search_playlists() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "search" / "playlists.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     rp.query()
         .search_filter::<YouTubeItem, _>("pop", &SearchFilter::new().item_type(ItemType::Playlist))
-        .await
-        .unwrap();
+        .await?;
+    Ok(())
 }
 
-async fn search_empty() {
+async fn search_empty() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "search" / "empty.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     rp.query()
         .search_filter::<YouTubeItem, _>(
             "test",
@@ -446,51 +483,55 @@ async fn search_empty() {
                 .feature(search_filter::Feature::IsLive)
                 .feature(search_filter::Feature::Is3d),
         )
-        .await
-        .unwrap();
+        .await?;
+    Ok(())
 }
 
-async fn trending() {
+async fn trending() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "trends" / "trending_videos.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().trending().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().trending().await?;
+    Ok(())
 }
 
-async fn history() {
+async fn history() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "userdata" / "history.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().history().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().history().await?;
+    Ok(())
 }
 
-async fn subscriptions() {
+async fn subscriptions() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "userdata" / "subscriptions.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().subscriptions().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().subscriptions().await?;
+    Ok(())
 }
 
-async fn subscription_feed() {
+async fn subscription_feed() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "userdata" / "subscription_feed.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().subscription_feed().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().subscription_feed().await?;
+    Ok(())
 }
 
-async fn music_playlist() {
+async fn music_playlist() -> Result<()> {
     for (name, id) in [
         ("short", "RDCLAK5uy_kFQXdnqMaQCVx2wpUM4ZfbsGCDibZtkJk"),
         ("long", "PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ"),
@@ -501,51 +542,55 @@ async fn music_playlist() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_playlist(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_playlist(id).await?;
     }
+    Ok(())
 }
 
-async fn music_playlist_cont() {
+async fn music_playlist_cont() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_playlist" / "playlist_cont.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
     let playlist = rp
         .query()
         .music_playlist("PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ")
-        .await
-        .unwrap();
+        .await?;
 
-    let rp = rp_testfile(&json_path);
-    playlist.tracks.next(rp.query()).await.unwrap().unwrap();
+    let rp = rp_testfile(&json_path)?;
+    playlist
+        .tracks
+        .next(rp.query())
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn music_playlist_related() {
+async fn music_playlist_related() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_playlist" / "playlist_related.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
     let playlist = rp
         .query()
         .music_playlist("PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ")
-        .await
-        .unwrap();
+        .await?;
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     playlist
         .related_playlists
         .next(rp.query())
-        .await
-        .unwrap()
-        .unwrap();
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn music_album() {
+async fn music_album() -> Result<()> {
     for (name, id) in [
         ("one_artist", "MPREb_nlBWQROfvjo"),
         ("various_artists", "MPREb_8QkDeEIawvX"),
@@ -558,12 +603,13 @@ async fn music_album() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_album(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_album(id).await?;
     }
+    Ok(())
 }
 
-async fn music_search() {
+async fn music_search() -> Result<()> {
     for (name, query) in [
         ("default", "black mamba"),
         ("typo", "liblingsmensch"),
@@ -575,12 +621,13 @@ async fn music_search() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_search_main(query).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_search_main(query).await?;
     }
+    Ok(())
 }
 
-async fn music_search_tracks() {
+async fn music_search_tracks() -> Result<()> {
     for (name, query, videos) in [
         ("default", "black mamba", false),
         ("videos", "black mamba", true),
@@ -596,79 +643,82 @@ async fn music_search_tracks() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
+        let rp = rp_testfile(&json_path)?;
         if videos {
-            rp.query().music_search_videos(query).await.unwrap();
+            rp.query().music_search_videos(query).await?;
         } else {
-            rp.query().music_search_tracks(query).await.unwrap();
+            rp.query().music_search_tracks(query).await?;
         }
     }
+    Ok(())
 }
 
-async fn music_search_albums() {
+async fn music_search_albums() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_search" / "albums.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_search_albums("black mamba").await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_search_albums("black mamba").await?;
+    Ok(())
 }
 
-async fn music_search_artists() {
+async fn music_search_artists() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_search" / "artists.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query()
-        .music_search_artists("black mamba")
-        .await
-        .unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_search_artists("black mamba").await?;
+    Ok(())
 }
 
-async fn music_search_playlists() {
+async fn music_search_playlists() -> Result<()> {
     for (name, community) in [("ytm", false), ("community", true)] {
         let json_path = path!(*TESTFILES_DIR / "music_search" / format!("playlists_{name}.json"));
         if json_path.exists() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query()
-            .music_search_playlists("pop", community)
-            .await
-            .unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_search_playlists("pop", community).await?;
     }
+    Ok(())
 }
 
-async fn music_search_cont() {
+async fn music_search_cont() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_search" / "tracks_cont.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let res = rp.query().music_search_tracks("black mamba").await.unwrap();
+    let res = rp.query().music_search_tracks("black mamba").await?;
 
-    let rp = rp_testfile(&json_path);
-    res.items.next(rp.query()).await.unwrap().unwrap();
+    let rp = rp_testfile(&json_path)?;
+    res.items
+        .next(rp.query())
+        .await?
+        .context("no continuation")?;
+    Ok(())
 }
 
-async fn music_search_suggestion() {
+async fn music_search_suggestion() -> Result<()> {
     for (name, query) in [("default", "t"), ("empty", "reujbhevmfndxnjrze")] {
         let json_path = path!(*TESTFILES_DIR / "music_search" / format!("suggestion_{name}.json"));
         if json_path.exists() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_search_suggestion(query).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_search_suggestion(query).await?;
     }
+    Ok(())
 }
 
-async fn music_artist() {
+async fn music_artist() -> Result<()> {
     for (name, id, all_albums) in [
         ("default", "UClmXPfaYhXOYsNn_QUyheWQ", true),
         ("only_singles", "UCfwCE5VhPMGxNPFxtVv7lRw", true),
@@ -681,123 +731,131 @@ async fn music_artist() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_artist(id, all_albums).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_artist(id, all_albums).await?;
     }
+    Ok(())
 }
 
-async fn music_details() {
+async fn music_details() -> Result<()> {
     for (name, id) in [("mv", "ZeerrnuLi5E"), ("track", "7nigXQS1Xb0")] {
         let json_path = path!(*TESTFILES_DIR / "music_details" / format!("details_{name}.json"));
         if json_path.exists() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_details(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_details(id).await?;
     }
+    Ok(())
 }
 
-async fn music_lyrics() {
+async fn music_lyrics() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_details" / "lyrics.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let res = rp.query().music_details("n4tK7LYFxI0").await.unwrap();
+    let res = rp.query().music_details("n4tK7LYFxI0").await?;
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     rp.query()
-        .music_lyrics(&res.lyrics_id.unwrap())
-        .await
-        .unwrap();
+        .music_lyrics(&res.lyrics_id.context("the track has no lyrics")?)
+        .await?;
+    Ok(())
 }
 
-async fn music_related() {
+async fn music_related() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_details" / "related.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let res = rp.query().music_details("ZeerrnuLi5E").await.unwrap();
+    let res = rp.query().music_details("ZeerrnuLi5E").await?;
 
-    let rp = rp_testfile(&json_path);
+    let rp = rp_testfile(&json_path)?;
     rp.query()
-        .music_related(&res.related_id.unwrap())
-        .await
-        .unwrap();
+        .music_related(&res.related_id.context("the track has no related content")?)
+        .await?;
+    Ok(())
 }
 
-async fn music_radio() {
+async fn music_radio() -> Result<()> {
     for (name, id) in [("mv", "RDAMVMZeerrnuLi5E"), ("track", "RDAMVM7nigXQS1Xb0")] {
         let json_path = path!(*TESTFILES_DIR / "music_details" / format!("radio_{name}.json"));
         if json_path.exists() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_radio(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_radio(id).await?;
     }
+    Ok(())
 }
 
-async fn music_radio_cont() {
+async fn music_radio_cont() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_details" / "radio_cont.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
     let rp = RustyPipe::new();
-    let res = rp.query().music_radio("RDAMVM7nigXQS1Xb0").await.unwrap();
+    let res = rp.query().music_radio("RDAMVM7nigXQS1Xb0").await?;
 
-    let rp = rp_testfile(&json_path);
-    res.next(rp.query()).await.unwrap().unwrap();
+    let rp = rp_testfile(&json_path)?;
+    res.next(rp.query()).await?.context("no continuation")?;
+    Ok(())
 }
 
-async fn music_new_albums() {
+async fn music_new_albums() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_new" / "albums_default.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_new_albums().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_new_albums().await?;
+    Ok(())
 }
 
-async fn music_new_videos() {
+async fn music_new_videos() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_new" / "videos_default.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_new_videos().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_new_videos().await?;
+    Ok(())
 }
 
-async fn music_charts() {
+async fn music_charts() -> Result<()> {
     for (name, country) in [("global", Some(Country::Zz)), ("US", Some(Country::Us))] {
         let json_path = path!(*TESTFILES_DIR / "music_charts" / format!("charts_{name}.json"));
         if json_path.exists() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_charts(country).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_charts(country).await?;
     }
+    Ok(())
 }
 
-async fn music_genres() {
+async fn music_genres() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_genres" / "genres.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_genres().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_genres().await?;
+    Ok(())
 }
 
-async fn music_genre() {
+async fn music_genre() -> Result<()> {
     for (name, id) in [
         ("default", "ggMPOg1uX1lMbVZmbzl6NlJ3"),
         ("mood", "ggMPOg1uX1JOQWZFeDByc2Jm"),
@@ -807,57 +865,63 @@ async fn music_genre() {
             continue;
         }
 
-        let rp = rp_testfile(&json_path);
-        rp.query().music_genre(id).await.unwrap();
+        let rp = rp_testfile(&json_path)?;
+        rp.query().music_genre(id).await?;
     }
+    Ok(())
 }
 
-async fn music_history() {
+async fn music_history() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_userdata" / "music_history.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_history().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_history().await?;
+    Ok(())
 }
 
-async fn music_saved_artists() {
+async fn music_saved_artists() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_userdata" / "saved_artists.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_saved_artists().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_saved_artists().await?;
+    Ok(())
 }
 
-async fn music_saved_albums() {
+async fn music_saved_albums() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_userdata" / "saved_albums.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_saved_albums().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_saved_albums().await?;
+    Ok(())
 }
 
-async fn music_saved_tracks() {
+async fn music_saved_tracks() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_userdata" / "saved_tracks.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_saved_tracks().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_saved_tracks().await?;
+    Ok(())
 }
 
-async fn music_saved_playlists() {
+async fn music_saved_playlists() -> Result<()> {
     let json_path = path!(*TESTFILES_DIR / "music_userdata" / "saved_playlists.json");
     if json_path.exists() {
-        return;
+        return Ok(());
     }
 
-    let rp = rp_testfile(&json_path);
-    rp.query().music_saved_playlists().await.unwrap();
+    let rp = rp_testfile(&json_path)?;
+    rp.query().music_saved_playlists().await?;
+    Ok(())
 }

@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::BufReader;
 
+use anyhow::{ensure, Context, Result};
 use path_macro::path;
 use rustypipe::client::{ClientType, RustyPipe};
 use rustypipe::param::{Language, LANGUAGES};
@@ -11,7 +10,8 @@ use serde_with::rust::deserialize_ignore_any;
 use crate::model::{QBrowse, SectionList, TextRuns};
 use crate::util::{self, DICT_DIR};
 
-pub async fn collect_album_versions_titles() {
+/// Collect the title of the "Other versions" shelf on album pages in every language
+pub async fn collect_album_versions_titles() -> Result<()> {
     let json_path = path!(*DICT_DIR / "other_versions_titles.json");
     let mut res = BTreeMap::new();
 
@@ -26,9 +26,9 @@ pub async fn collect_album_versions_titles() {
             .query()
             .lang(lang)
             .raw(ClientType::DesktopMusic, "browse", &query)
-            .await
-            .unwrap();
-        let data = serde_json::from_str::<AlbumData>(&raw_resp).unwrap();
+            .await?;
+        let data = serde_json::from_str::<AlbumData>(&raw_resp)
+            .with_context(|| format!("{lang}: unexpected album page"))?;
         let title = data
             .contents
             .two_column_browse_results_renderer
@@ -42,48 +42,44 @@ pub async fn collect_album_versions_titles() {
                 }
                 ItemSection::None => None,
             })
-            .expect("other versions")
+            .with_context(|| format!("{lang}: no other versions"))?
             .header
-            .expect("header")
+            .with_context(|| format!("{lang}: other versions without header"))?
             .music_carousel_shelf_basic_header_renderer
             .title
-            .runs
-            .into_iter()
-            .next()
-            .unwrap()
-            .text;
+            .into_first_text()
+            .with_context(|| format!("{lang}: empty title"))?;
         println!("{lang}: {title}");
         res.insert(lang, title);
     }
 
-    let file = File::create(json_path).unwrap();
-    serde_json::to_writer_pretty(file, &res).unwrap();
+    util::write_json(&json_path, &res)
 }
 
-pub fn write_samples_to_dict() {
+/// Write the titles collected by `collect-album-versions-titles` to `dictionary.json`
+pub fn write_samples_to_dict() -> Result<()> {
     let json_path = path!(*DICT_DIR / "other_versions_titles.json");
-    let json_file = File::open(json_path).unwrap();
-    let collected: BTreeMap<Language, String> =
-        serde_json::from_reader(BufReader::new(json_file)).unwrap();
-    let mut dict = util::read_dict();
+    let collected: BTreeMap<Language, String> = util::read_json(&json_path)?;
+    let mut dict = util::read_dict()?;
     let langs = dict.keys().copied().collect::<Vec<_>>();
 
     for lang in langs {
         let dict_entry = dict.entry(lang).or_default();
 
-        let e = collected.get(&lang).unwrap();
-        assert_eq!(e, e.trim());
+        let e = util::get_sample(&collected, &lang)?;
+        ensure!(
+            e == e.trim(),
+            "{lang}: title `{e}` has surrounding whitespace"
+        );
         dict_entry.album_versions_title = e.to_owned();
 
         for lang in &dict_entry.equivalent {
-            let ee = collected.get(lang).unwrap();
-            if ee != e {
-                panic!("equivalent lang conflict, lang: {lang}");
-            }
+            let ee = util::get_sample(&collected, lang)?;
+            ensure!(ee == e, "equivalent lang conflict, lang: {lang}");
         }
     }
 
-    util::write_dict(dict);
+    util::write_dict(dict)
 }
 
 #[derive(Debug, Deserialize)]

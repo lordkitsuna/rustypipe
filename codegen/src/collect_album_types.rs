@@ -1,8 +1,7 @@
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::BufReader;
 
-use futures_util::stream::{self, StreamExt};
+use anyhow::{bail, Context, Result};
+use futures_util::{stream, StreamExt, TryStreamExt};
 use path_macro::path;
 use rustypipe::client::{ClientType, RustyPipe, RustyPipeQuery};
 use rustypipe::model::AlbumType;
@@ -25,7 +24,9 @@ enum AlbumTypeX {
     SingleRow,
 }
 
-pub async fn collect_album_types(concurrency: usize) {
+/// Collect the names of the album types in every language
+/// and write them to `testfiles/dict/album_type_samples.json`.
+pub async fn collect_album_types(concurrency: usize) -> Result<()> {
     let json_path = path!(*DICT_DIR / "album_type_samples.json");
 
     let album_types = [
@@ -46,12 +47,16 @@ pub async fn collect_album_types(concurrency: usize) {
                 let mut data: BTreeMap<AlbumTypeX, String> = BTreeMap::new();
 
                 for (album_type, id) in album_types {
-                    let atype_txt = get_album_type(&query, id).await;
+                    let atype_txt = get_album_type(&query, id)
+                        .await
+                        .with_context(|| format!("{lang}-{album_type:?}"))?;
                     println!("collected {}-{:?} ({})", lang, album_type, atype_txt);
                     data.insert(album_type, atype_txt);
                 }
 
-                let (albums_txt, singles_txt) = get_album_groups(&query).await;
+                let (albums_txt, singles_txt) = get_album_groups(&query)
+                    .await
+                    .with_context(|| format!("{lang}: artist page"))?;
                 println!(
                     "collected {}-{:?} ({})",
                     lang,
@@ -67,24 +72,21 @@ pub async fn collect_album_types(concurrency: usize) {
                 data.insert(AlbumTypeX::AlbumRow, albums_txt);
                 data.insert(AlbumTypeX::SingleRow, singles_txt);
 
-                (lang, data)
+                anyhow::Ok((lang, data))
             }
         })
         .buffer_unordered(concurrency)
-        .collect::<BTreeMap<_, _>>()
-        .await;
+        .try_collect::<BTreeMap<_, _>>()
+        .await?;
 
-    let file = File::create(json_path).unwrap();
-    serde_json::to_writer_pretty(file, &collected_album_types).unwrap();
+    util::write_json(&json_path, &collected_album_types)
 }
 
-pub fn write_samples_to_dict() {
+/// Write the names collected by `collect-album-types` to `dictionary.json`
+pub fn write_samples_to_dict() -> Result<()> {
     let json_path = path!(*DICT_DIR / "album_type_samples.json");
-
-    let json_file = File::open(json_path).unwrap();
-    let collected: BTreeMap<Language, BTreeMap<String, String>> =
-        serde_json::from_reader(BufReader::new(json_file)).unwrap();
-    let mut dict = util::read_dict();
+    let collected: BTreeMap<Language, BTreeMap<String, String>> = util::read_json(&json_path)?;
+    let mut dict = util::read_dict()?;
     let langs = dict.keys().copied().collect::<Vec<_>>();
 
     for lang in langs {
@@ -94,17 +96,19 @@ pub fn write_samples_to_dict() {
         e_langs.push(lang);
 
         for lang in &e_langs {
-            collected.get(lang).unwrap().iter().for_each(|(t_str, v)| {
-                let t =
-                    serde_plain::from_str::<AlbumType>(t_str.split('_').next().unwrap()).unwrap();
+            for (case, text) in util::get_sample(&collected, lang)? {
+                // `album_row` and `single_row` are other texts for the same types
+                let type_name = case.split_once('_').map_or(case.as_str(), |(name, _)| name);
+                let album_type = serde_plain::from_str::<AlbumType>(type_name)
+                    .with_context(|| format!("unknown album type `{type_name}`"))?;
                 dict_entry
                     .album_types
-                    .insert(v.to_lowercase().trim().to_owned(), t);
-            });
+                    .insert(text.to_lowercase().trim().to_owned(), album_type);
+            }
         }
     }
 
-    util::write_dict(dict);
+    util::write_dict(dict)
 }
 
 #[derive(Debug, Deserialize)]
@@ -129,16 +133,15 @@ struct HeaderRenderer {
     subtitle: TextRuns,
 }
 
-async fn get_album_type(query: &RustyPipeQuery, id: &str) -> String {
+async fn get_album_type(query: &RustyPipeQuery, id: &str) -> Result<String> {
     let body = QBrowse {
         browse_id: id,
         params: None,
     };
     let response_txt = query
         .raw(ClientType::DesktopMusic, "browse", &body)
-        .await
-        .unwrap();
-    let album = serde_json::from_str::<AlbumData>(&response_txt).unwrap();
+        .await?;
+    let album = serde_json::from_str::<AlbumData>(&response_txt)?;
 
     album
         .contents
@@ -146,24 +149,22 @@ async fn get_album_type(query: &RustyPipeQuery, id: &str) -> String {
         .contents
         .into_iter()
         .next()
-        .unwrap()
+        .context("no tab")?
         .tab_renderer
         .content
         .section_list_renderer
         .contents
         .into_iter()
         .next()
-        .unwrap()
+        .context("no album header")?
         .music_responsive_header_renderer
         .subtitle
-        .runs
-        .into_iter()
-        .next()
-        .unwrap()
-        .text
+        .into_first_text()
+        .context("empty subtitle")
 }
 
-async fn get_album_groups(query: &RustyPipeQuery) -> (String, String) {
+/// Get the titles of the first two sections of an artist page (albums and singles)
+async fn get_album_groups(query: &RustyPipeQuery) -> Result<(String, String)> {
     let body = QBrowse {
         browse_id: "UCOR4_bSVIXPsGa4BbCSt60Q",
         params: None,
@@ -172,9 +173,8 @@ async fn get_album_groups(query: &RustyPipeQuery) -> (String, String) {
         .clone()
         .visitor_data("CgtwbzJZcS1XZWc1QSjM2JG8BjIKCgJERRIEEgAgCw%3D%3D")
         .raw(ClientType::DesktopMusic, "browse", &body)
-        .await
-        .unwrap();
-    let artist = serde_json::from_str::<ArtistData>(&response_txt).unwrap();
+        .await?;
+    let artist = serde_json::from_str::<ArtistData>(&response_txt)?;
 
     let sections = artist
         .contents
@@ -182,31 +182,27 @@ async fn get_album_groups(query: &RustyPipeQuery) -> (String, String) {
         .contents
         .into_iter()
         .next()
-        .map(|c| c.tab_renderer.content.section_list_renderer.contents)
-        .unwrap();
-    let titles = sections
+        .context("no tab")?
+        .tab_renderer
+        .content
+        .section_list_renderer
+        .contents;
+    let mut titles = sections
         .into_iter()
-        .filter_map(|s| {
-            if let ItemSection::MusicCarouselShelfRenderer(r) = s {
-                r.header
-            } else {
-                None
-            }
+        .filter_map(|s| match s {
+            ItemSection::MusicCarouselShelfRenderer(shelf) => shelf.header,
+            ItemSection::None => None,
         })
         .map(|h| {
             h.music_carousel_shelf_basic_header_renderer
                 .title
-                .runs
-                .into_iter()
-                .next()
-                .unwrap()
-                .text
-        })
-        .collect::<Vec<_>>();
-    assert!(titles.len() >= 2, "too few sections");
+                .into_first_text()
+        });
 
-    let mut titles_it = titles.into_iter();
-    (titles_it.next().unwrap(), titles_it.next().unwrap())
+    let (Some(albums), Some(singles)) = (titles.next().flatten(), titles.next().flatten()) else {
+        bail!("fewer than two sections with a title");
+    };
+    Ok((albums, singles))
 }
 
 #[derive(Debug, Deserialize)]

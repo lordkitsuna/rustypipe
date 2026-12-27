@@ -1,7 +1,7 @@
 use std::collections::BTreeMap;
 
-use anyhow::{bail, Result};
-use futures_util::{stream, StreamExt};
+use anyhow::{bail, Context, Result};
+use futures_util::{stream, StreamExt, TryStreamExt};
 use indicatif::{ProgressBar, ProgressStyle};
 use num_enum::TryFromPrimitive;
 use once_cell::sync::Lazy;
@@ -13,7 +13,7 @@ use rustypipe::param::ChannelVideoTab;
 use serde::de::IgnoredAny;
 use serde::{Deserialize, Serialize};
 
-use crate::model::QCont;
+use crate::model::{QBrowse, QCont};
 
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TryFromPrimitive, Serialize, Deserialize,
@@ -51,14 +51,21 @@ const TESTS_TO_RUN: &[ABTest] = &[
     ABTest::CommandExecutorCommand,
 ];
 
+/// Result of an A/B test run
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ABTestRes {
-    id: u16,
-    name: ABTest,
-    tests: usize,
-    occurrences: usize,
-    vd_present: Option<String>,
-    vd_absent: Option<String>,
+    /// Number of the A/B test
+    pub id: u16,
+    /// Name of the A/B test
+    pub name: ABTest,
+    /// Number of attempts
+    pub tests: usize,
+    /// Number of attempts with the feature present
+    pub occurrences: usize,
+    /// Visitor data ID that has the feature
+    pub vd_present: Option<String>,
+    /// Visitor data ID that does not have the feature
+    pub vd_absent: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -68,19 +75,8 @@ struct QVideo<'a> {
     racy_check_ok: bool,
 }
 
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-struct QBrowse<'a> {
-    browse_id: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    params: Option<&'a str>,
-}
-
-pub async fn run_test(
-    ab: ABTest,
-    n: usize,
-    concurrency: usize,
-) -> (usize, Option<String>, Option<String>) {
+/// Check `n` times with new visitor data whether the feature of an A/B test is present
+pub async fn run_test(ab: ABTest, n: usize, concurrency: usize) -> Result<ABTestRes> {
     eprintln!("🧪 A/B test #{}: {:?}", ab as u16, ab);
 
     let rp = RustyPipe::new();
@@ -89,7 +85,7 @@ pub async fn run_test(
         ProgressStyle::with_template(
             "{msg} [{elapsed_precise}] [{wide_bar:.cyan/blue}] {pos}/{len}",
         )
-        .unwrap(),
+        .expect("valid template literal"),
     );
 
     let results = stream::iter(0..n)
@@ -97,7 +93,7 @@ pub async fn run_test(
             let rp = rp.clone();
             let pb = pb.clone();
             async move {
-                let visitor_data = rp.query().get_visitor_data(true).await.unwrap();
+                let visitor_data = rp.query().get_visitor_data(true).await?;
                 let query = rp.query().visitor_data(&visitor_data);
                 let is_present = match ab {
                     ABTest::AttributedTextDescription => attributed_text_description(&query).await,
@@ -126,17 +122,16 @@ pub async fn run_test(
                     }
                     ABTest::AlbumRecommends => album_recommends(&query).await,
                     ABTest::CommandExecutorCommand => command_executor_command(&query).await,
-                }
-                .unwrap();
+                }?;
                 pb.inc(1);
-                (is_present, visitor_data)
+                anyhow::Ok((is_present, visitor_data))
             }
         })
         .buffer_unordered(concurrency)
-        .collect::<Vec<_>>()
-        .await;
+        .try_collect::<Vec<_>>()
+        .await?;
 
-    let count = results.iter().filter(|(p, _)| *p).count();
+    let occurrences = results.iter().filter(|(p, _)| *p).count();
     let vd_present = results
         .iter()
         .find_map(|(p, vd)| if *p { Some(vd.clone()) } else { None });
@@ -144,24 +139,24 @@ pub async fn run_test(
         .iter()
         .find_map(|(p, vd)| if *p { None } else { Some(vd.clone()) });
 
-    (count, vd_present, vd_absent)
+    Ok(ABTestRes {
+        id: ab as u16,
+        name: ab,
+        tests: n,
+        occurrences,
+        vd_present,
+        vd_absent,
+    })
 }
 
-pub async fn run_all_tests(n: usize, concurrency: usize) -> Vec<ABTestRes> {
+/// Run all active A/B tests
+pub async fn run_all_tests(n: usize, concurrency: usize) -> Result<Vec<ABTestRes>> {
     let mut results = Vec::new();
 
     for ab in TESTS_TO_RUN {
-        let (occurrences, vd_present, vd_absent) = run_test(*ab, n, concurrency).await;
-        results.push(ABTestRes {
-            id: *ab as u16,
-            name: *ab,
-            tests: n,
-            occurrences,
-            vd_present,
-            vd_absent,
-        });
+        results.push(run_test(*ab, n, concurrency).await?);
     }
-    results
+    Ok(results)
 }
 
 pub async fn attributed_text_description(rp: &RustyPipeQuery) -> Result<bool> {
@@ -187,8 +182,7 @@ pub async fn three_tab_channel_layout(rp: &RustyPipeQuery) -> Result<bool> {
 pub async fn channel_handles_in_search_results(rp: &RustyPipeQuery) -> Result<bool> {
     let search = rp
         .search_filter("rust", &SearchFilter::new().item_type(ItemType::Channel))
-        .await
-        .unwrap();
+        .await?;
 
     Ok(search.items.items.iter().any(|itm| match itm {
         YouTubeItem::Channel(channel) => channel
@@ -252,7 +246,8 @@ pub async fn discography_page(rp: &RustyPipeQuery) -> Result<bool> {
 }
 
 pub async fn short_date_format(rp: &RustyPipeQuery) -> Result<bool> {
-    static SHORT_DATE: Lazy<Regex> = Lazy::new(|| Regex::new("\\d(?:y|mo|w|d|h|min) ").unwrap());
+    static SHORT_DATE: Lazy<Regex> =
+        Lazy::new(|| Regex::new("\\d(?:y|mo|w|d|h|min) ").expect("valid regex literal"));
     let channel = rp.channel_videos("UC2DjFE7Xf11URZqWBigcVOQ").await?;
 
     Ok(channel.content.items.iter().any(|itm| {
@@ -269,31 +264,22 @@ pub async fn playlists_for_shorts(rp: &RustyPipeQuery) -> Result<bool> {
         .videos
         .items
         .first()
-        .ok_or_else(|| anyhow::anyhow!("no videos"))?;
+        .context("no videos")?;
     Ok(v1.publish_date_txt.is_none())
 }
 
 pub async fn track_viewcount(rp: &RustyPipeQuery) -> Result<bool> {
     let res = rp.music_search_main("lieblingsmensch namika").await?;
 
-    let track = &res
+    let track = res
         .items
         .items
         .iter()
-        .find_map(|itm| {
-            if let MusicItem::Track(track) = itm {
-                if track.id == "6485PhOtHzY" {
-                    Some(track)
-                } else {
-                    None
-                }
-            } else {
-                None
-            }
+        .find_map(|itm| match itm {
+            MusicItem::Track(track) if track.id == "6485PhOtHzY" => Some(track),
+            _ => None,
         })
-        .unwrap_or_else(|| {
-            panic!("could not find track, got {:#?}", res.items.items);
-        });
+        .with_context(|| format!("could not find track, got {:#?}", res.items.items))?;
 
     Ok(track.view_count.is_some())
 }
