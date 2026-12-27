@@ -825,9 +825,17 @@ fn check_playability(status: PlayabilityStatus) -> Result<bool, ExtractionError>
     }
 }
 
+/// Longest storyboard specification that is mapped (normally under 1 KB). Every
+/// frameset gets a copy of the URL template, so the result grows with the square
+/// of the length.
+const MAX_STORYBOARD_SPEC_BYTES: usize = 8 * 1024;
+
 /// Map a storyboard specification: the URL template and the framesets,
 /// separated by `|`
 fn map_storyboards(spec: &str) -> Option<Vec<Frameset>> {
+    if spec.len() > MAX_STORYBOARD_SPEC_BYTES {
+        return None;
+    }
     let mut spec_parts = spec.split('|');
     let url_tmpl = spec_parts.next()?;
 
@@ -1397,6 +1405,17 @@ mod tests {
             framesets[0].url_template,
             "https://i.ytimg.com/sb/a/storyboard3_L2/M$M.jpg?sqp=b&sigh=rs$d"
         );
+    }
+
+    /// 1 MB of it would otherwise become many GB of URL templates
+    #[test]
+    fn oversized_storyboards_are_left_out() {
+        let spec = format!(
+            "https://i.ytimg.com/{}{}",
+            "a".repeat(5000),
+            "|1#1#1#1#1#1#a#a".repeat(1000)
+        );
+        assert_eq!(map_storyboards(&spec), None);
     }
 
     #[rstest]
