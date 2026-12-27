@@ -68,7 +68,7 @@ pub(crate) struct DownloaderInner {
     pub(crate) filter: StreamFilter,
     /// Default video format
     pub(crate) video_format: DownloadVideoFormat,
-    /// Number of retries in case of 403 error
+    /// Number of retries in case of 403 errors and broken connections
     pub(crate) n_retries: u32,
     /// Check if destination path exists before player is fetched
     pub(crate) path_precheck: bool,
@@ -165,7 +165,8 @@ impl DownloaderBuilder {
         self
     }
 
-    /// Set the number of retries in case a download fails with a 403 error
+    /// Set the number of retries in case a download fails with a 403 error or the
+    /// connection breaks
     #[must_use]
     pub fn n_retries(mut self, n_retries: u32) -> Self {
         self.n_retries = n_retries;

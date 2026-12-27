@@ -9,7 +9,7 @@ use indicatif::{ProgressBar, ProgressStyle};
 use reqwest::StatusCode;
 use rustypipe::client::ClientType;
 use rustypipe::model::traits::FileFormat;
-use rustypipe::model::{AudioCodec, VideoPlayer};
+use rustypipe::model::{AudioCodec, AudioStream, VideoPlayer, VideoStream};
 use rustypipe::param::StreamFilter;
 use tokio::fs;
 
@@ -243,6 +243,9 @@ impl DownloadQuery {
 
         // Select streams to download
         let (video, audio) = player_data.select_video_audio_stream(filter);
+        if let Some(notice) = missing_stream(&player_data, filter, video, audio) {
+            tracing::warn!("[{}]: {notice}", self.video.id);
+        }
 
         let extension = match (video, audio.map(|a| a.codec)) {
             (Some(_), _) => video_format.extension(),
@@ -373,14 +376,19 @@ impl DownloadQuery {
                 .await?;
 
             #[cfg(feature = "audiotag")]
-            if self.dl.i.audio_tag && video.is_none() && matches!(extension, "m4a" | "opus") {
-                self.tag_audio_file(
-                    &unfinished_path,
-                    details,
-                    &player_data.details,
-                    self.video.track_nr,
-                )
-                .await?;
+            if self.dl.i.audio_tag && video.is_none() {
+                if matches!(extension, "m4a" | "opus") {
+                    self.tag_audio_file(
+                        &unfinished_path,
+                        details,
+                        &player_data.details,
+                        self.video.track_nr,
+                    )
+                    .await?;
+                } else {
+                    let id = &self.video.id;
+                    tracing::warn!("[{id}]: {extension} files cannot hold tags or a cover");
+                }
             }
 
             fs::rename(&unfinished_path, &output_path).await?;
@@ -439,6 +447,30 @@ impl DownloadQuery {
     }
 }
 
+/// What the finished file lacks because no stream fits the filter
+fn missing_stream(
+    player: &VideoPlayer,
+    filter: &StreamFilter,
+    video: Option<&VideoStream>,
+    audio: Option<&AudioStream>,
+) -> Option<&'static str> {
+    match (video, audio) {
+        (None, Some(_)) if !filter.is_video_none() => {
+            Some("no video stream found, downloading only the sound")
+        }
+        // The other video streams contain the sound
+        (Some(video), None)
+            if player
+                .video_only_streams
+                .iter()
+                .any(|stream| std::ptr::eq(stream, video)) =>
+        {
+            Some("no audio stream found, the video will have no sound")
+        }
+        _ => None,
+    }
+}
+
 /// Temporary file of a stream
 ///
 /// A file with this name is resumed, or used as it is if it is complete, so the name has to tell
@@ -474,6 +506,32 @@ mod tests {
     use temp_testdir::TempDir;
 
     use super::*;
+
+    #[test]
+    fn missing_streams_are_noticed() {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../testfiles/player_model/surround.json"
+        );
+        let json = std::fs::read_to_string(path).unwrap();
+        let mut player = serde_json::from_str::<VideoPlayer>(&json).unwrap();
+        let notice = |player: &VideoPlayer, filter: StreamFilter| {
+            let (video, audio) = player.select_video_audio_stream(&filter);
+            missing_stream(player, &filter, video, audio)
+        };
+
+        // Without a fitting audio stream, the stream with picture and sound is taken
+        assert_eq!(notice(&player, StreamFilter::new()), None);
+        assert_eq!(notice(&player, StreamFilter::new().audio_codecs([])), None);
+        assert_eq!(notice(&player, StreamFilter::new().no_video()), None);
+        let only_sound = notice(&player, StreamFilter::new().video_codecs([]));
+        assert!(only_sound.is_some(), "the picture is missing");
+
+        player.video_streams.clear();
+        assert_eq!(notice(&player, StreamFilter::new()), None);
+        let no_sound = notice(&player, StreamFilter::new().audio_codecs([]));
+        assert!(no_sound.is_some(), "the sound is missing");
+    }
 
     #[test]
     fn existing_audio_file_is_found() {

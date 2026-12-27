@@ -75,6 +75,7 @@ impl DownloadQuery {
             .or_else(|| player_details.thumbnail.iter().max_by_key(|c| c.height))
             .or(thumbnail_music);
         let Some(thumbnail) = thumbnail else {
+            tracing::warn!("[{}]: no cover image found", self.video.id);
             return Ok(None);
         };
         let is_square = thumbnail.height == thumbnail.width;
