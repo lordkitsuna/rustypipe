@@ -529,6 +529,35 @@ mod tests {
         assert!(mapper.warnings.is_empty(), "{:?}", mapper.warnings);
     }
 
+    /// A new quality name changed a stream with audio into a video-only one, or
+    /// removed the stream
+    #[test]
+    fn unknown_qualities_do_not_change_the_kind_of_stream() {
+        let formats: MapResult<Vec<Format>> = serde_json::from_value(serde_json::json!([
+            {
+                "itag": 1, "mimeType": "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"",
+                "bitrate": 1000, "width": 640, "height": 360, "fps": 30,
+                "quality": "medium", "qualityLabel": "360p",
+                "audioQuality": "AUDIO_QUALITY_NEW", "audioSampleRate": "44100",
+                "colorInfo": {"primaries": "COLOR_PRIMARIES_NEW"},
+            },
+            {
+                "itag": 2, "mimeType": "video/mp4; codecs=\"av01.0.09M.08\"",
+                "bitrate": 1000, "width": 5120, "height": 2880, "fps": 30,
+                "quality": "new", "qualityLabel": "2880p",
+            },
+        ]))
+        .unwrap();
+        let mut mapper = StreamsMapper::new(None, None).unwrap();
+        mapper.sabr_only = true;
+        mapper.map_streams(formats);
+
+        assert!(mapper.warnings.is_empty(), "{:?}", mapper.warnings);
+        assert_eq!(mapper.streams.video_streams.len(), 1);
+        assert_eq!(mapper.streams.video_only_streams.len(), 1);
+        assert!(!mapper.streams.video_streams[0].hdr);
+    }
+
     #[rstest]
     #[case::stream("https://rr1.googlevideo.com/videoplayback", true)]
     #[case::other_host("https://media.example/videoplayback", false)]

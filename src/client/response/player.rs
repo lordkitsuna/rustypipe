@@ -196,18 +196,16 @@ pub(crate) struct Format {
     #[serde_as(as = "Option<DisplayFromStr>")]
     pub content_length: Option<u64>,
 
-    #[serde(default)]
-    #[serde_as(deserialize_as = "DefaultOnError")]
-    pub quality: Option<Quality>,
+    /// Only on video and audio streams, the value is not used
+    pub quality: Option<IgnoredAny>,
     pub fps: Option<u8>,
     pub quality_label: Option<String>,
     pub average_bitrate: Option<u32>,
     pub color_info: Option<ColorInfo>,
 
     // Audio only
-    #[serde(default)]
-    #[serde_as(deserialize_as = "DefaultOnError")]
-    pub audio_quality: Option<AudioQuality>,
+    /// Marks a stream with audio, the value is not used
+    pub audio_quality: Option<IgnoredAny>,
     #[serde_as(as = "Option<DisplayFromStr>")]
     pub audio_sample_rate: Option<u32>,
     pub audio_channels: Option<u8>,
@@ -246,32 +244,6 @@ impl Format {
     }
 }
 
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
-#[serde(rename_all = "lowercase")]
-pub(crate) enum Quality {
-    Tiny,
-    Small,
-    Medium,
-    Large,
-    Highres,
-    Hd720,
-    Hd1080,
-    Hd1440,
-    Hd2160,
-}
-
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum AudioQuality {
-    #[serde(rename = "AUDIO_QUALITY_ULTRALOW")]
-    UltraLow,
-    #[serde(rename = "AUDIO_QUALITY_LOW")]
-    Low,
-    #[serde(rename = "AUDIO_QUALITY_MEDIUM")]
-    Medium,
-    #[serde(rename = "AUDIO_QUALITY_HIGH")]
-    High,
-}
-
 #[derive(Default, Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub(crate) enum FormatType {
@@ -293,6 +265,9 @@ pub(crate) enum Primaries {
     #[default]
     ColorPrimariesBt709,
     ColorPrimariesBt2020,
+    /// None of the others is HDR
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
