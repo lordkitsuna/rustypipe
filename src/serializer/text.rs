@@ -117,9 +117,12 @@ pub(crate) enum TextComponent {
 /// YouTube's representation of a text with links. It consists of multiple
 /// runs aka components, which can be simple strings or links.
 #[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct RichTextInternal {
     #[serde(default)]
     runs: Vec<RichTextRun>,
+    /// A text without links and styles may be a plain string instead
+    simple_text: Option<String>,
 }
 
 /// TextLinkRun is a single component from a YouTube text with links
@@ -413,9 +416,19 @@ impl<'de> Deserialize<'de> for TextComponents {
         D: Deserializer<'de>,
     {
         let text = RichTextInternal::deserialize(deserializer)?;
-        Ok(Self(
-            text.runs.into_iter().map(TextComponent::from).collect(),
-        ))
+        let mut components = text
+            .runs
+            .into_iter()
+            .map(TextComponent::from)
+            .collect::<Vec<_>>();
+        if components.is_empty() {
+            components.extend(
+                text.simple_text
+                    .filter(|text| !text.is_empty())
+                    .map(TextComponent::new),
+            );
+        }
+        Ok(Self(components))
     }
 }
 
@@ -1198,6 +1211,16 @@ mod tests {
         let test_json = r#"{"ln": {}}"#;
 
         let res = serde_json::from_str::<SLinks>(test_json).unwrap();
+        assert!(res.ln.0.is_empty());
+    }
+
+    #[test]
+    fn t_links_simple_text() {
+        let res = serde_json::from_str::<SLinks>(r#"{"ln": {"simpleText": "Hello"}}"#).unwrap();
+        assert_eq!(res.ln.0.len(), 1);
+        assert_eq!(res.ln.to_string(), "Hello");
+
+        let res = serde_json::from_str::<SLinks>(r#"{"ln": {"simpleText": ""}}"#).unwrap();
         assert!(res.ln.0.is_empty());
     }
 
