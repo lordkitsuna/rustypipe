@@ -1,7 +1,7 @@
-use std::borrow::Borrow;
+use std::borrow::{Borrow, Cow};
 use std::collections::BTreeMap;
 use std::fmt::Debug;
-use std::fs::File;
+use std::fs::{self, File};
 use std::io::BufReader;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -50,6 +50,28 @@ pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
         File::create(path).with_context(|| format!("could not create {}", path.display()))?;
     serde_json::to_writer_pretty(file, value)
         .with_context(|| format!("could not write {}", path.display()))
+}
+
+/// Write a value to a pretty-printed JSON file like [`write_json`], without the IP address
+/// that YouTube puts into the stream URLs
+pub fn write_testfile<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+    let json = serde_json::to_string_pretty(value)
+        .with_context(|| format!("could not serialize {}", path.display()))?;
+    fs::write(path, redact_ip(&json).as_bytes())
+        .with_context(|| format!("could not write {}", path.display()))
+}
+
+/// Replace the IP addresses in the `ip` parameters of all URLs, including URLs that are
+/// themselves percent-encoded in a parameter or part of a nested JSON text
+fn redact_ip(text: &str) -> Cow<'_, str> {
+    static IP_PARAM: Lazy<Regex> = Lazy::new(|| {
+        Regex::new(concat!(
+            r"(?i)((?:[?&/]|\\u0026|%(?:25)*(?:3F|26|2F))ip(?:[=/]|%(?:25)*(?:3D|2F)))",
+            r"(?:[0-9a-f.:]|%(?:25)*3A)+",
+        ))
+        .expect("valid regex literal")
+    });
+    IP_PARAM.replace_all(text, "${1}0.0.0.0")
 }
 
 /// Get an entry of the collected samples, with an error naming the key if it is missing
@@ -244,6 +266,26 @@ mod tests {
         assert_eq!(parse_video_length("2:02"), Some(122));
         assert_eq!(parse_video_length("1:48:18"), Some(6498));
         assert_eq!(parse_video_length("no length"), None);
+    }
+
+    #[test]
+    fn testfiles_have_no_ip() {
+        for (text, expected) in [
+            (
+                "https://a.test/videoplayback?expire=1&ip=192.0.2.1&id=o",
+                "https://a.test/videoplayback?expire=1&ip=0.0.0.0&id=o",
+            ),
+            ("?ip=2001%3Adb8%3A%3A1&id=o", "?ip=0.0.0.0&id=o"),
+            (
+                "s=x&url=https%3A%2F%2Fa.test%2F%3Fa%3D1%26ip%3D2001%253Adb8%253A%253A1%26id%3Do",
+                "s=x&url=https%3A%2F%2Fa.test%2F%3Fa%3D1%26ip%3D0.0.0.0%26id%3Do",
+            ),
+            (r"a=1\u0026ip=192.0.2.1\u0026b=2", r"a=1\u0026ip=0.0.0.0\u0026b=2"),
+            ("/expire/1/ip/192.0.2.1/id/o", "/expire/1/ip/0.0.0.0/id/o"),
+            ("?vip=1&ipbits=0&zip=2", "?vip=1&ipbits=0&zip=2"),
+        ] {
+            assert_eq!(redact_ip(text), expected);
+        }
     }
 
     #[test]

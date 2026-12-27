@@ -134,7 +134,7 @@ impl TestFileReporter {
         let data = serde_json::from_str::<serde_json::Value>(&report.http_request.resp_body)
             .context("the response is not JSON")?;
         let path = self.next_path();
-        util::write_json(&path, &data)?;
+        util::write_testfile(&path, &data)?;
         Ok(path)
     }
 }
@@ -194,7 +194,7 @@ async fn player_model() -> Result<()> {
             .query()
             .player_from_client(id, ClientType::Desktop)
             .await?;
-        util::write_json(&json_path, &player_data)?;
+        util::write_testfile(&json_path, &player_data)?;
 
         println!("Downloaded {}", json_path.display());
     }
