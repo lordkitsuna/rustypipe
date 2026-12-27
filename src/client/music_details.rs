@@ -268,7 +268,7 @@ impl MapResponse<Paginator<TrackItem>> for response::MusicDetails {
                 None,
                 tracks,
                 ctoken,
-                None,
+                ctx.visitor_data.map(str::to_owned),
                 ContinuationEndpoint::MusicNext,
                 ctx.authenticated,
             ),
@@ -446,6 +446,21 @@ mod tests {
         };
         let map_res: MapResult<Paginator<TrackItem>> = radio.map_response(&ctx).unwrap();
         assert!(map_res.c.authenticated);
+    }
+
+    /// The next page of a radio is asked for by the visitor that got the first one
+    #[test]
+    fn radio_is_continued_by_the_same_visitor() {
+        let json_path = path!(*TESTFILES / "music_details" / "radio_mv.json");
+        let json_file = File::open(json_path).unwrap();
+        let radio: response::MusicDetails =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let ctx = MapRespCtx {
+            visitor_data: Some("visitor"),
+            ..MapRespCtx::test("RDAMVMZeerrnuLi5E")
+        };
+        let map_res: MapResult<Paginator<TrackItem>> = radio.map_response(&ctx).unwrap();
+        assert_eq!(map_res.c.visitor_data.as_deref(), Some("visitor"));
     }
 
     #[test]
