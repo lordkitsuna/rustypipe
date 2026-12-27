@@ -203,11 +203,15 @@ impl From<serde_json::Error> for ExtractionError {
 }
 
 impl From<reqwest::Error> for Error {
-    fn from(value: reqwest::Error) -> Self {
+    fn from(mut value: reqwest::Error) -> Self {
         if value.is_status() {
             if let Some(status) = value.status() {
                 return Self::HttpStatus(status.as_u16(), Cow::default());
             }
+        }
+        // The message names the URL, whose query may be signed
+        if let Some(url) = value.url_mut() {
+            url.set_query(None);
         }
         Self::Http(value.to_string().into())
     }
@@ -272,5 +276,31 @@ impl ExtractionError {
                 ..
             }
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use reqwest::Client;
+
+    use super::*;
+
+    /// Nothing listens on port 1 of this machine, so the request fails at once
+    #[tokio::test]
+    async fn http_errors_do_not_name_the_query() {
+        let client = Client::builder().no_proxy().build().unwrap();
+        let error = client
+            .get("http://127.0.0.1:1/videoplayback?sig=SECRET")
+            .send()
+            .await
+            .unwrap_err();
+        assert!(
+            error.to_string().contains("SECRET"),
+            "reqwest names the whole URL: `{error}`"
+        );
+
+        let message = Error::from(error).to_string();
+        assert!(message.contains("/videoplayback"), "path in `{message}`");
+        assert!(!message.contains("SECRET"), "query in `{message}`");
     }
 }
