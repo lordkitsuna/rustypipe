@@ -7,7 +7,7 @@ Channel(
   name: "EEVblog",
   handle: None,
   subscriber_count: Some(884000),
-  video_count: None,
+  video_count: Some(1800),
   avatar: [
     Thumbnail(
       url: "https://yt3.ggpht.com/ytc/AMLnZu9eKk4Nd16fX4Rn1TF1G7ReluwOl6M5558FTYAM=s48-c-k-c0x00ffffff-no-rj",
