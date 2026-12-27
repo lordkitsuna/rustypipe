@@ -182,7 +182,7 @@ impl MapResponse<MusicGenre> for response::MusicGenre {
                 name: self.header.music_header_renderer.title,
                 sections,
             },
-            warnings: Vec::new(),
+            warnings,
         })
     }
 }
@@ -235,5 +235,27 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_music_genre_{name}"), map_res.c);
+    }
+
+    #[test]
+    fn music_genre_keeps_warnings() {
+        let genre: response::MusicGenre = serde_json::from_value(serde_json::json!({
+            "header": {"musicHeaderRenderer": {"title": {"simpleText": "Genre"}}},
+            "contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {
+                "content": {"sectionListRenderer": {"contents": [
+                    {"gridRenderer": {"items": [{"unknownRenderer": {}}]}}
+                ]}}
+            }}]}}
+        }))
+        .unwrap();
+        let map_res: MapResult<model::MusicGenre> =
+            genre.map_response(&MapRespCtx::test("")).unwrap();
+
+        assert_eq!(
+            map_res.warnings.len(),
+            1,
+            "an unreadable item is reported: {:?}",
+            map_res.warnings
+        );
     }
 }
