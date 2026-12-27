@@ -240,6 +240,9 @@ impl Deobfuscator {
             self.timer.start(self.call_limit);
             call_fn(&ctx, fn_name, arg)
         })?;
+        if res.is_empty() {
+            return Err(DeobfError::Other("the result is empty".into()));
+        }
         if res.len() > MAX_RESULT_BYTES {
             return Err(DeobfError::Other("the result is too long".into()));
         }
@@ -429,10 +432,7 @@ fn ejs_wrapper(preprocessed: &str) -> String {
 fn verify(data: &DeobfData) -> Result<(), DeobfError> {
     let deobf = Deobfuscator::new(data)?;
     let input = util::generate_content_playback_nonce();
-    let sig = deobf.deobfuscate_sig(&input)?;
-    if sig.is_empty() {
-        return Err(DeobfError::Other("sig fn returned an empty string".into()));
-    }
+    deobf.deobfuscate_sig(&input)?;
     deobf.deobfuscate_nsig(&input)?;
     Ok(())
 }
@@ -564,6 +564,18 @@ mod tests {
         let deobf = Deobfuscator::new(&data).unwrap();
         assert!(deobf.deobfuscate_sig("abc").is_err(), "long signature");
         assert!(deobf.deobfuscate_nsig("abc").is_err(), "long n value");
+    }
+
+    /// An empty value would give a stream URL that the server refuses
+    #[test]
+    fn t_empty_results_are_errors() {
+        let data = DeobfData {
+            sig_fn: ejs_wrapper("_result.sig=(a)=>'';_result.n=(a)=>'';"),
+            ..DeobfData::default()
+        };
+        let deobf = Deobfuscator::new(&data).unwrap();
+        assert!(deobf.deobfuscate_sig("abc").is_err(), "empty signature");
+        assert!(deobf.deobfuscate_nsig("abc").is_err(), "empty n value");
     }
 
     #[test]
