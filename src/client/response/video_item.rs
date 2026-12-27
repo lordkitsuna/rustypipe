@@ -4,7 +4,10 @@ use serde_with::{
 };
 use time::OffsetDateTime;
 
-use super::{ChannelBadge, ContentImage, ContinuationItemRenderer, PhMetadataView, Thumbnails};
+use super::{
+    ChannelBadge, ContentImage, ContinuationItemRenderer, ContinuationItemViewModel, PhMetadataView,
+    Thumbnails,
+};
 use crate::{
     model::{Channel, ChannelItem, ChannelTag, PlaylistItem, VideoItem, YouTubeItem},
     param::Language,
@@ -40,6 +43,9 @@ pub(crate) enum YouTubeListItem {
     /// Continuation items are located at the end of a list
     /// and contain the continuation token for progressive loading
     ContinuationItemRenderer(ContinuationItemRenderer),
+
+    /// Newer form of the continuation item
+    ContinuationItemViewModel(ContinuationItemViewModel),
 
     /// Corrected search query
     #[serde(rename_all = "camelCase")]
@@ -840,6 +846,16 @@ impl YouTubeListMapper<YouTubeItem> {
                     self.ctoken = r.continuation_endpoint.into_token();
                 }
             }
+            YouTubeListItem::ContinuationItemViewModel(v) => {
+                if self.ctoken.is_none() {
+                    self.ctoken = Some(
+                        v.continuation_command
+                            .innertube_command
+                            .continuation_command
+                            .token,
+                    );
+                }
+            }
             YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
                 self.corrected_query = Some(corrected_query);
             }
@@ -888,6 +904,16 @@ impl YouTubeListMapper<VideoItem> {
             YouTubeListItem::ContinuationItemRenderer(r) => {
                 if self.ctoken.is_none() {
                     self.ctoken = r.continuation_endpoint.into_token();
+                }
+            }
+            YouTubeListItem::ContinuationItemViewModel(v) => {
+                if self.ctoken.is_none() {
+                    self.ctoken = Some(
+                        v.continuation_command
+                            .innertube_command
+                            .continuation_command
+                            .token,
+                    );
                 }
             }
             YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
@@ -942,6 +968,16 @@ impl YouTubeListMapper<PlaylistItem> {
             YouTubeListItem::ContinuationItemRenderer(r) => {
                 if self.ctoken.is_none() {
                     self.ctoken = r.continuation_endpoint.into_token();
+                }
+            }
+            YouTubeListItem::ContinuationItemViewModel(v) => {
+                if self.ctoken.is_none() {
+                    self.ctoken = Some(
+                        v.continuation_command
+                            .innertube_command
+                            .continuation_command
+                            .token,
+                    );
                 }
             }
             YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {

@@ -173,6 +173,24 @@ pub(crate) struct ContinuationCommand {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub(crate) struct ContinuationItemViewModel {
+    pub continuation_command: ContinuationItemCommand,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ContinuationItemCommand {
+    pub innertube_command: ContinuationItemInnertubeCommand,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct ContinuationItemInnertubeCommand {
+    pub continuation_command: ContinuationCommand,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct CommandExecutorCommandWrap {
     pub command_executor_command: CommandExecutorCommand,
 }
