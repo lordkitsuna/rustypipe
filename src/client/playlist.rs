@@ -131,7 +131,7 @@ impl MapResponse<Playlist> for response::Playlist {
                         .byline
                         .into_iter()
                         .skip(1)
-                        .last()
+                        .next_back()
                         .map(|b| b.playlist_byline_renderer.text);
 
                     (
