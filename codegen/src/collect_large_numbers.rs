@@ -343,6 +343,17 @@ struct ChannelData {
     subscriber_count: String,
 }
 
+/// Get the view count of a video and its approximated text.
+///
+/// Videos without views have a text without a number (`No views`).
+fn view_count(item: &RichItemRendererWrap) -> (u64, String) {
+    let video = &item.rich_item_renderer.content.video_renderer;
+    (
+        util::parse_numeric(&video.view_count_text.text).unwrap_or_default(),
+        video.short_view_count_text.text.clone(),
+    )
+}
+
 async fn get_channel(query: &RustyPipeQuery, channel_id: &str) -> Result<ChannelData> {
     let resp = query
         .raw(
@@ -380,13 +391,7 @@ async fn get_channel(query: &RustyPipeQuery, channel_id: &str) -> Result<Channel
     let mut view_counts: BTreeMap<u64, String> = tab
         .contents
         .iter()
-        .map(|itm| {
-            let v = &itm.rich_item_renderer.content.video_renderer;
-            (
-                util::parse_numeric(&v.view_count_text.text).unwrap_or_default(),
-                v.short_view_count_text.text.clone(),
-            )
-        })
+        .map(view_count)
         .collect();
 
     if let Some(popular_token) = popular_token {
@@ -403,17 +408,8 @@ async fn get_channel(query: &RustyPipeQuery, channel_id: &str) -> Result<Channel
         let continuation = serde_json::from_str::<ContinuationResponse>(&resp)?;
 
         for action in &continuation.on_response_received_actions {
-            action
-                .reload_continuation_items_command
-                .continuation_items
-                .iter()
-                .for_each(|itm| {
-                    let v = &itm.rich_item_renderer.content.video_renderer;
-                    view_counts.insert(
-                        util::parse_numeric(&v.view_count_text.text).unwrap(),
-                        v.short_view_count_text.text.clone(),
-                    );
-                });
+            let items = &action.reload_continuation_items_command.continuation_items;
+            view_counts.extend(items.iter().map(view_count));
         }
     }
 
@@ -451,4 +447,43 @@ async fn music_channel_subscribers(query: &RustyPipeQuery, channel_id: &str) -> 
         .next()
         .map(|t| t.text)
         .ok_or_else(|| anyhow::anyhow!("no text"))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn video(view_count_text: &str, short_view_count_text: &str) -> RichItemRendererWrap {
+        serde_json::from_value(json!({"richItemRenderer": {"content": {"videoRenderer": {
+            "viewCountText": {"simpleText": view_count_text},
+            "shortViewCountText": {"simpleText": short_view_count_text},
+            "lengthText": {
+                "accessibility": {"accessibilityData": {"label": "1 minute"}},
+                "simpleText": "1:00",
+            },
+        }}}}))
+        .unwrap()
+    }
+
+    #[test]
+    fn view_count_of_videos() {
+        assert_eq!(
+            view_count(&video("24,194 views", "24K views")),
+            (24_194, "24K views".to_owned())
+        );
+        assert_eq!(
+            view_count(&video("No views", "No views")),
+            (0, "No views".to_owned())
+        );
+    }
+
+    #[test]
+    fn magnitude() {
+        assert_eq!(get_mag(0), 0);
+        assert_eq!(get_mag(9), 0);
+        assert_eq!(get_mag(1000), 3);
+        assert_eq!(get_mag(u64::MAX), 19);
+    }
 }
