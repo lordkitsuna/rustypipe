@@ -14,7 +14,9 @@ use crate::util::{self, timeago, TryRemove};
 use super::response::url_endpoint::PageType;
 use super::response::video_details::{Payload, TopLevelButton};
 use super::response::{self, IconType};
-use super::{ClientType, MapRespCtx, MapResponse, QContinuation, RustyPipeQuery};
+use super::{
+    ClientType, MapRespCtx, MapRespOptions, MapResponse, QContinuation, RustyPipeQuery,
+};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -63,19 +65,19 @@ impl RustyPipeQuery {
             continuation: ctoken,
         };
 
-        self.execute_request::<response::VideoComments, _, _>(
+        self.execute_request_ctx::<response::VideoComments, _, _>(
             ClientType::Desktop,
             "video_comments",
             // The token is a secret, and the ID goes into logs and errors
             "",
             "next",
             &request_body,
+            MapRespOptions {
+                visitor_data,
+                ..Default::default()
+            },
         )
         .await
-        .map(|p| Paginator {
-            visitor_data: visitor_data.map(str::to_owned),
-            ..p
-        })
     }
 }
 
@@ -469,15 +471,21 @@ impl MapResponse<Paginator<Comment>> for response::VideoComments {
             }
         }
 
+        let visitor_data = ctx.visitor_data.map(str::to_owned);
         for comment in &mut comments {
             comment.replies.authenticated = ctx.authenticated;
+            comment.replies.visitor_data.clone_from(&visitor_data);
         }
 
         Ok(MapResult {
-            c: Paginator {
-                authenticated: ctx.authenticated,
-                ..Paginator::new(comment_count, comments, ctoken)
-            },
+            c: Paginator::new_ext(
+                comment_count,
+                comments,
+                ctoken,
+                visitor_data,
+                ContinuationEndpoint::Next,
+                ctx.authenticated,
+            ),
             warnings,
         })
     }
@@ -538,6 +546,23 @@ fn map_recommendations(
         ),
         warnings: mapper.warnings,
     }
+}
+
+/// The replies to a comment. Login and visitor are those of the page with the comment,
+/// which adds them.
+fn replies_paginator(
+    count: u64,
+    replies: Vec<Comment>,
+    ctoken: Option<String>,
+) -> Paginator<Comment> {
+    Paginator::new_ext(
+        Some(count),
+        replies,
+        ctoken,
+        None,
+        ContinuationEndpoint::Next,
+        false,
+    )
 }
 
 fn map_replies(
@@ -608,7 +633,7 @@ fn map_comment(
             None => Some(0),
         },
         reply_count: u32::try_from(c.reply_count).unwrap_or(u32::MAX),
-        replies: Paginator::new(Some(c.reply_count), replies, reply_ctoken),
+        replies: replies_paginator(c.reply_count, replies, reply_ctoken),
         by_owner: c.author_is_channel_owner,
         pinned: priority.into(),
         hearted: c
@@ -711,7 +736,7 @@ fn map_comment_vm(
         }),
         like_count: parse_num(&ce.toolbar.like_count_notliked),
         reply_count,
-        replies: Paginator::new(Some(reply_count.into()), replies, reply_ctoken),
+        replies: replies_paginator(reply_count.into(), replies, reply_ctoken),
         publish_date: timeago::parse_timeago_dt_or_warn(
             lang,
             &ce.properties.published_time,
@@ -787,6 +812,7 @@ mod tests {
 
     use crate::client::{response, MapRespCtx, MapResponse};
     use crate::error::ExtractionError;
+    use crate::model::paginator::ContinuationEndpoint;
     use crate::util::tests::TESTFILES;
 
     #[rstest]
@@ -871,6 +897,29 @@ mod tests {
         assert!(!map_res.c.items.is_empty());
         for comment in map_res.c.items {
             assert!(comment.replies.authenticated);
+        }
+    }
+
+    /// The next page and the replies are fetched by the visitor who got this page
+    #[test]
+    fn comments_are_continued_by_the_same_visitor() {
+        for name in ["top", "20240401_frameworkupd"] {
+            let json_path = path!(*TESTFILES / "video_details" / format!("comments_{name}.json"));
+            let json_file = File::open(json_path).unwrap();
+            let comments: response::VideoComments =
+                serde_json::from_reader(BufReader::new(json_file)).unwrap();
+            let ctx = MapRespCtx {
+                visitor_data: Some("visitor"),
+                ..MapRespCtx::test("")
+            };
+            let page = comments.map_response(&ctx).unwrap().c;
+            assert_eq!(page.visitor_data.as_deref(), Some("visitor"));
+            assert_eq!(page.endpoint, ContinuationEndpoint::Next);
+            assert!(!page.items.is_empty());
+            for comment in page.items {
+                assert_eq!(comment.replies.visitor_data.as_deref(), Some("visitor"));
+                assert_eq!(comment.replies.endpoint, ContinuationEndpoint::Next);
+            }
         }
     }
 

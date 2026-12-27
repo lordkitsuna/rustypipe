@@ -739,6 +739,25 @@ mod tests {
         assert!(!logs_contain("SECRET"));
     }
 
+    /// The visitor of the first page asks for its comments. No other ID is fetched for it.
+    #[tokio::test]
+    #[traced_test]
+    async fn comments_are_requested_with_the_given_visitor() {
+        let proxy = Proxy::all("http://127.0.0.1:1").unwrap();
+        let query = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .n_http_retries(0)
+            .build_with_client(Client::builder().proxy(proxy))
+            .unwrap()
+            .query();
+
+        assert!(query.video_comments("token", Some("page")).await.is_err());
+        assert!(logs_contain("getting video_comments()"));
+        assert!(!logs_contain("getting YT visitor data"));
+    }
+
     /// Without a login the request is refused before it is sent
     #[tokio::test]
     async fn comments_of_a_login_are_not_fetched_without_it() {
