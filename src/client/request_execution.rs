@@ -1,0 +1,343 @@
+//! Sending Innertube requests: retries, mapping and error reports
+
+use std::borrow::Cow;
+use std::fmt::Debug;
+use std::time::Duration;
+
+use reqwest::{header, Request, StatusCode};
+use serde::de::DeserializeOwned;
+use serde::Serialize;
+use time::UtcOffset;
+
+use crate::error::{AuthError, Error, ExtractionError};
+use crate::report::{Level, Report};
+use crate::serializer::MapResult;
+use crate::util;
+
+use super::request_body;
+use super::request_context::QBody;
+use super::response;
+use super::{ClientType, MapRespCtx, MapRespOptions, MapResponse, RustyPipeQuery, WebPage};
+
+/// Result of a YouTube HTTP request
+struct RequestResult<T> {
+    /// Result of the deserialiation/mapping
+    res: Result<MapResult<T>, Error>,
+    status: StatusCode,
+    body: String,
+    visitor_data: String,
+    request: Request,
+}
+
+impl RustyPipeQuery {
+    /// Execute a request to the YouTube API, then deobfuscate and map the response.
+    ///
+    /// Runs a single attempt, returns Ok with a erroneous RequestResult in case of a
+    /// HTTP or mapping error so it can be retried/reported.
+    async fn execute_request_attempt<
+        R: DeserializeOwned + MapResponse<M> + Debug,
+        M,
+        B: Serialize + ?Sized,
+    >(
+        &self,
+        ctype: ClientType,
+        id: &str,
+        endpoint: &str,
+        body: &B,
+        ctx_src: &MapRespOptions<'_>,
+    ) -> Result<RequestResult<M>, Error> {
+        let visitor_data = match ctx_src
+            .visitor_data
+            .or(self.opts.visitor_data.as_deref())
+            .map(Cow::Borrowed)
+        {
+            Some(vd) => vd,
+            None => self.client.inner.visitor_data_cache.get().await?.into(),
+        };
+
+        let context = self
+            .get_context(ctype, !ctx_src.unlocalized, &visitor_data, ctx_src.page)
+            .await;
+        let req_body = QBody { context, body };
+
+        let ctx = MapRespCtx {
+            id,
+            lang: self.opts.lang,
+            utc_offset: UtcOffset::from_whole_seconds(i32::from(self.opts.utc_offset_minutes) * 60)
+                .map_err(|_| Error::Other("utc_offset overflow".into()))?,
+            deobf: ctx_src.deobf,
+            visitor_data: Some(&visitor_data),
+            client_type: ctype,
+            artist: ctx_src.artist.clone(),
+            authenticated: self.opts.auth.unwrap_or_default(),
+            session_po_token: ctx_src.session_po_token.clone(),
+        };
+
+        let request = self
+            .request_builder(ctype, endpoint, ctx.visitor_data)
+            .await?;
+        let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;
+
+        let response = self
+            .client
+            .inner
+            .http
+            .execute(request.try_clone().unwrap())
+            .await?;
+
+        let status = response.status();
+        let body = response.text().await?;
+        tracing::debug!("fetched {} bytes from YT", body.len());
+        if ctype == ClientType::Desktop && status.is_success() {
+            self.store_consistency_token(&body);
+        }
+
+        let res = if status.is_client_error() || status.is_server_error() {
+            let error_msg = serde_json::from_str::<response::ErrorResponse>(&body)
+                .map(|r| Cow::from(r.error.message));
+
+            Err(match status {
+                StatusCode::NOT_FOUND => Error::Extraction(ExtractionError::NotFound {
+                    id: ctx.id.to_owned(),
+                    msg: error_msg.unwrap_or("404".into()),
+                }),
+                StatusCode::BAD_REQUEST => {
+                    Error::Extraction(ExtractionError::BadRequest(error_msg.unwrap_or_default()))
+                }
+                StatusCode::UNAUTHORIZED => Error::Auth(AuthError::NoLogin),
+                _ => Error::HttpStatus(status.as_u16(), error_msg.unwrap_or_default()),
+            })
+        } else {
+            match serde_json::from_str::<R>(&body) {
+                Ok(deserialized) => match deserialized.map_response(&ctx) {
+                    Ok(mapres) => Ok(mapres),
+                    Err(e) => Err(e.into()),
+                },
+                Err(e) => Err(Error::from(ExtractionError::from(e))),
+            }
+        };
+
+        tracing::trace!("mapped response");
+        Ok(RequestResult {
+            res,
+            status,
+            body,
+            request,
+            visitor_data: visitor_data.into_owned(),
+        })
+    }
+
+    /// Execute a request to the YouTube API, then deobfuscate and map the response.
+    ///
+    /// Runs up to n_request_attempts, returns Ok with a erroneous RequestResult in case of a
+    /// HTTP or mapping error so it can be reported.
+    async fn execute_request_inner<
+        R: DeserializeOwned + MapResponse<M> + Debug,
+        M,
+        B: Serialize + ?Sized,
+    >(
+        &self,
+        ctype: ClientType,
+        id: &str,
+        endpoint: &str,
+        body: &B,
+        ctx_src: &MapRespOptions<'_>,
+    ) -> Result<RequestResult<M>, Error> {
+        let mut last_resp = None;
+        for n in 0..=self.client.inner.n_http_retries {
+            let resp = self
+                .execute_request_attempt::<R, M, B>(ctype, id, endpoint, body, ctx_src)
+                .await?;
+
+            let err = match &resp.res {
+                Ok(_) => return Ok(resp),
+                Err(e) => {
+                    if !e.should_retry() {
+                        return Ok(resp);
+                    }
+                    e
+                }
+            };
+
+            // Remove the used visitor data from cache if the request resulted in a recoverable error
+            self.remove_visitor_data(&resp.visitor_data);
+
+            if n != self.client.inner.n_http_retries {
+                let ms = util::retry_delay(n, 1000, 60000, 3);
+                tracing::warn!(
+                    "Retry attempt #{}. Error: {}. Waiting {} ms",
+                    n + 1,
+                    err,
+                    ms
+                );
+                tokio::time::sleep(Duration::from_millis(ms.into())).await;
+            }
+
+            last_resp = Some(resp);
+        }
+        Ok(last_resp.unwrap())
+    }
+
+    /// Execute a request to the YouTube API, then deobfuscate and map the response.
+    ///
+    /// Creates a report in case of failure for easy debugging.
+    ///
+    /// # Parameters
+    /// - `ctype`: Client type (`Desktop`, `DesktopMusic`, `Android`, ...)
+    /// - `operation`: Name of the RustyPipe operation (only for reporting, e.g. `get_player`)
+    /// - `id`: ID of the requested entity (Video ID, Channel ID, ...).
+    ///   The ID is included in reports and is also passed to the mapper for validating the response.
+    ///   Set it to an empty string if you are not requesting an entity with an ID.
+    /// - `method`: HTTP method
+    /// - `endpoint`: YouTube API endpoint (`https://www.youtube.com/youtubei/v1/<XYZ>?key=...`)
+    /// - `body`: Serializable request body to be sent in json format
+    /// - `ctx_src`: Context source (additional parameters for fetching and mapping, used to build the MapRespCtx)
+    pub(super) async fn execute_request_ctx<
+        R: DeserializeOwned + MapResponse<M> + Debug,
+        M,
+        B: Serialize + ?Sized,
+    >(
+        &self,
+        ctype: ClientType,
+        operation: &str,
+        id: &str,
+        endpoint: &str,
+        body: &B,
+        ctx_src: MapRespOptions<'_>,
+    ) -> Result<M, Error> {
+        tracing::debug!("getting {}({})", operation, id);
+
+        let req_res = self
+            .execute_request_inner::<R, M, B>(ctype, id, endpoint, body, &ctx_src)
+            .await?;
+        let request = req_res.request;
+
+        // Uncomment to debug response text
+        // println!("{}", &req_res.body);
+
+        let (level, error, msgs, res) = match req_res.res {
+            Ok(mapres) => {
+                let level = if mapres.warnings.is_empty() {
+                    Level::DBG
+                } else {
+                    Level::WRN
+                };
+                (level, None, mapres.warnings, Ok(mapres.c))
+            }
+            Err(e) => {
+                let level = if e.should_report() {
+                    Level::ERR
+                } else {
+                    Level::DBG
+                };
+                (level, Some(e.to_string()), Vec::new(), Err(e))
+            }
+        };
+
+        if level > Level::DBG || self.opts.report {
+            if let Some(reporter) = &self.client.inner.reporter {
+                let report = Report {
+                    info: self.rp_info(),
+                    level,
+                    operation: &format!("{operation}({id})"),
+                    error,
+                    msgs,
+                    deobf_data: ctx_src.deobf.cloned(),
+                    http_request: crate::report::HTTPRequest {
+                        url: request.url().as_str(),
+                        method: request.method().as_str(),
+                        req_header: Some(
+                            request
+                                .headers()
+                                .iter()
+                                .filter(|(k, _)| k != &header::COOKIE)
+                                .map(|(k, v)| {
+                                    let vstr = if k == header::AUTHORIZATION {
+                                        "[redacted]"
+                                    } else {
+                                        v.to_str().unwrap_or_default()
+                                    };
+                                    (k.as_str(), vstr.to_owned())
+                                })
+                                .collect(),
+                        ),
+                        req_body: request_body::body_text(&request),
+                        status: req_res.status.into(),
+                        resp_body: req_res.body,
+                    },
+                };
+                reporter.report(&report);
+            }
+        }
+
+        if res.is_ok() && level > Level::DBG && self.opts.strict {
+            return Err(Error::Extraction(ExtractionError::DeserializationWarnings));
+        }
+
+        res
+    }
+
+    /// Execute a request to the YouTube API, then map the response.
+    ///
+    /// Creates a report in case of failure for easy debugging.
+    ///
+    /// # Parameters
+    /// - `ctype`: Client type (`Desktop`, `DesktopMusic`, `Android`, ...)
+    /// - `operation`: Name of the RustyPipe operation (only for reporting, e.g. `get_player`)
+    /// - `id`: ID of the requested entity (Video ID, Channel ID, ...).
+    ///   The ID is included in reports and is also passed to the mapper for validating the response.
+    ///   Set it to an empty string if you are not requesting an entity with an ID.
+    /// - `method`: HTTP method
+    /// - `endpoint`: YouTube API endpoint (`https://www.youtube.com/youtubei/v1/<XYZ>?key=...`)
+    /// - `body`: Serializable request body to be sent in json format
+    pub(super) async fn execute_request<
+        R: DeserializeOwned + MapResponse<M> + Debug,
+        M,
+        B: Serialize + ?Sized,
+    >(
+        &self,
+        ctype: ClientType,
+        operation: &str,
+        id: &str,
+        endpoint: &str,
+        body: &B,
+    ) -> Result<M, Error> {
+        self.execute_request_ctx::<R, M, B>(
+            ctype,
+            operation,
+            id,
+            endpoint,
+            body,
+            MapRespOptions::default(),
+        )
+        .await
+    }
+
+    /// Execute a request to the YouTube API and return the response string
+    ///
+    /// # Parameters
+    /// - `ctype`: Client type (`Desktop`, `DesktopMusic`, `Android`, ...)
+    /// - `endpoint`: YouTube API endpoint (`https://www.youtube.com/youtubei/v1/<XYZ>?key=...`)
+    /// - `body`: Serializable request body to be sent in json format
+    pub async fn raw<B: Serialize + ?Sized>(
+        &self,
+        ctype: ClientType,
+        endpoint: &str,
+        body: &B,
+    ) -> Result<String, Error> {
+        let visitor_data = match self.opts.visitor_data.as_deref().map(Cow::Borrowed) {
+            Some(vd) => vd,
+            None => self.client.inner.visitor_data_cache.get().await?.into(),
+        };
+
+        let context = self
+            .get_context(ctype, true, &visitor_data, WebPage::default())
+            .await;
+        let req_body = QBody { context, body };
+
+        let request = self.request_builder(ctype, endpoint, None).await?;
+        let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;
+
+        self.client.http_request_txt(&request).await
+    }
+}

@@ -1,0 +1,435 @@
+//! Offline tests of the requests the client builds, and live ones of what it extracts
+
+use reqwest::Request;
+use rstest::rstest;
+use time::OffsetDateTime;
+
+use crate::error::{AuthError, Error};
+
+use super::client_cache::{CacheEntry, ClientData};
+use super::login_cookie::AuthCookie;
+use super::oauth::OauthToken;
+use super::request_body;
+use super::request_context::QBody;
+use super::{
+    get_watch_request_layout, ClientType, QBrowse, RustyPipe, RustyPipeQuery, UserAuthCookie,
+    WebPage, CONSENT_COOKIE,
+};
+
+// ── Per-call credentials (patch 11) — offline ──────────────────────
+// Fake cookie values only; nothing here is a credential.
+
+const USER_COOKIE: &str = "SAPISID=user-sapisid; SID=user-sid";
+const GLOBAL_COOKIE: &str = "SAPISID=global-sapisid; SID=global-sid";
+
+/// A client with no storage whose web client versions are pre-seeded,
+/// so building a request needs no network.
+async fn offline_client() -> RustyPipe {
+    let rp = RustyPipe::builder()
+        .no_storage()
+        .no_botguard()
+        .build()
+        .unwrap();
+    for ctype in [ClientType::Desktop, ClientType::Mobile, ClientType::Tv] {
+        *rp.inner.cache.clients[&ctype].write().await = CacheEntry::from(ClientData {
+            version: "2.20990101.00.00".to_owned(),
+        });
+    }
+    rp
+}
+
+fn set_global_credentials(rp: &RustyPipe) {
+    *rp.inner.cache.auth_cookie.write().unwrap() =
+        Some(AuthCookie::new(GLOBAL_COOKIE.to_owned()));
+    *rp.inner.cache.oauth_token.write().unwrap() = Some(OauthToken {
+        access_token: "global-access".to_owned(),
+        refresh_token: "global-refresh".to_owned(),
+        expires_at: OffsetDateTime::now_utc() + time::Duration::hours(1),
+    });
+}
+
+fn header<'a>(req: &'a Request, name: &str) -> Option<&'a str> {
+    req.headers().get(name).and_then(|v| v.to_str().ok())
+}
+
+/// Every `Cookie` header value (web clients send the consent cookie
+/// first and the login cookie as a second header).
+fn cookies(req: &Request) -> Vec<&str> {
+    req.headers()
+        .get_all("cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .collect()
+}
+
+/// The headers of the browser's requests in its order (Renard's
+/// `sabr-wire.md`, "Browser identity", capture 2026-12-24).
+const BROWSER_HEADERS: [&str; 33] = [
+    "accept",
+    "accept-language",
+    "authorization",
+    "content-encoding",
+    "content-type",
+    "cookie",
+    "device-memory",
+    "origin",
+    "priority",
+    "referer",
+    "sec-ch-dpr",
+    "sec-ch-ua",
+    "sec-ch-ua-arch",
+    "sec-ch-ua-bitness",
+    "sec-ch-ua-form-factors",
+    "sec-ch-ua-full-version",
+    "sec-ch-ua-full-version-list",
+    "sec-ch-ua-mobile",
+    "sec-ch-ua-model",
+    "sec-ch-ua-platform",
+    "sec-ch-ua-platform-version",
+    "sec-ch-ua-wow64",
+    "sec-ch-viewport-width",
+    "sec-fetch-dest",
+    "sec-fetch-mode",
+    "sec-fetch-site",
+    "user-agent",
+    "x-goog-authuser",
+    "x-goog-visitor-id",
+    "x-origin",
+    "x-youtube-bootstrap-logged-in",
+    "x-youtube-client-name",
+    "x-youtube-client-version",
+];
+
+#[tokio::test]
+async fn desktop_requests_send_a_gzipped_body_like_the_browser() {
+    let rp = offline_client().await;
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let query = rp.query().user_auth_cookie(&cookie).authenticated();
+    let context = query
+        .get_context(ClientType::Desktop, true, "visitor", WebPage::default())
+        .await;
+    let body = QBody {
+        context,
+        body: QBrowse {
+            browse_id: "FEwhat_to_watch",
+        },
+    };
+    let request = query
+        .request_builder(ClientType::Desktop, "browse", Some("visitor"))
+        .await
+        .unwrap();
+    let request = request_body::add_json_body(request, ClientType::Desktop, &body)
+        .unwrap()
+        .build()
+        .unwrap();
+
+    let names = request
+        .headers()
+        .keys()
+        .map(|name| name.as_str())
+        .collect::<Vec<_>>();
+    assert_eq!(names, BROWSER_HEADERS);
+    assert_eq!(header(&request, "content-encoding"), Some("gzip"));
+
+    let sent = request.body().and_then(|b| b.as_bytes()).unwrap();
+    assert_eq!(
+        sent[..10],
+        [0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3],
+        "the gzip header of the captured requests"
+    );
+    assert_eq!(
+        request_body::body_text(&request).unwrap(),
+        serde_json::to_string(&body).unwrap()
+    );
+}
+
+/// Captures 2026-12-24 and 2026-12-27: only `player` requests (hover
+/// previews) carry `clientScreen`; `get_watch` and `next` do not.
+#[tokio::test]
+async fn only_the_player_context_has_a_client_screen() {
+    let rp = offline_client().await;
+    let query = rp.query();
+    for (client_screen, expected) in [(None, None), (Some("WATCH"), Some("WATCH"))] {
+        let page = WebPage {
+            path: Some("/watch?v=dQw4w9WgXcQ"),
+            client_screen,
+            ..WebPage::default()
+        };
+        let context = query
+            .get_context(ClientType::Desktop, true, "visitor", page)
+            .await;
+        let context = serde_json::to_value(&context).unwrap();
+        let client = &context["client"];
+        assert_eq!(
+            client.get("clientScreen").and_then(|v| v.as_str()),
+            expected
+        );
+        assert_eq!(
+            client["originalUrl"],
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+        );
+    }
+}
+
+/// `clickTracking` follows `request` (capture 2026-12-27) and is left out
+/// if the request follows no link.
+#[tokio::test]
+async fn the_clicked_link_is_the_last_part_of_the_context() {
+    let rp = offline_client().await;
+    let query = rp.query();
+    for (click_tracking_params, expected_end) in [
+        (
+            Some("click"),
+            r#""internalExperimentFlags":[]},"clickTracking":{"clickTrackingParams":"click"}}"#,
+        ),
+        (None, r#""internalExperimentFlags":[]}}"#),
+    ] {
+        let page = WebPage {
+            click_tracking_params,
+            ..WebPage::default()
+        };
+        let context = query
+            .get_context(ClientType::Desktop, true, "visitor", page)
+            .await;
+        let json = serde_json::to_string(&context).unwrap();
+        assert!(json.ends_with(expected_end), "{json}");
+    }
+}
+
+/// `context.request` of a desktop query, as JSON text
+async fn request_context(query: &RustyPipeQuery) -> String {
+    let context = query
+        .get_context(ClientType::Desktop, true, "visitor", WebPage::default())
+        .await;
+    serde_json::to_string(&context.request).unwrap()
+}
+
+/// The token of an answer goes into the same login's next requests, in the
+/// browser's position (captures 2026-12-24 and 2026-12-27), and into nobody
+/// else's.
+#[tokio::test]
+async fn consistency_tokens_are_sent_back_by_their_login_only() {
+    let rp = offline_client().await;
+    let login = |user: &str| {
+        let mut cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+        cookie.0.user_syncid = Some(user.to_owned());
+        rp.query().user_auth_cookie(&cookie).authenticated()
+    };
+    let none = r#"{"useSsl":true,"consistencyTokenJars":[],"internalExperimentFlags":[]}"#;
+    assert_eq!(request_context(&login("alice")).await, none);
+
+    login("alice").store_consistency_token(
+        r#"[{"responseContext":{"consistencyTokenJar":
+        {"encryptedTokenJarContents":"token","expirationSeconds":"600"}}}]"#,
+    );
+    assert_eq!(
+        request_context(&login("alice")).await,
+        concat!(
+            r#"{"useSsl":true,"consistencyTokenJars":[{"encryptedTokenJarContents":"token","#,
+            r#""expirationSeconds":"600"}],"internalExperimentFlags":[]}"#,
+        )
+    );
+    assert_eq!(request_context(&login("bob")).await, none);
+    assert_eq!(request_context(&rp.query()).await, none);
+}
+
+/// A click on the home page: the body and the header name the same page
+/// (capture 2026-12-24).
+#[tokio::test]
+async fn get_watch_names_the_same_referer_in_header_and_body() {
+    let rp = offline_client().await;
+    let request = rp
+        .query()
+        .request_builder(ClientType::Desktop, "get_watch", None)
+        .await
+        .unwrap()
+        .build()
+        .unwrap();
+    let body: serde_json::Value =
+        serde_json::from_str(&get_watch_request_layout("dQw4w9WgXcQ", "20802")).unwrap();
+    let playback = &body["playerRequest"]["playbackContext"]["contentPlaybackContext"];
+    assert_eq!(playback["referer"].as_str(), header(&request, "referer"));
+    assert_eq!(playback["currentUrl"], "/watch?v=dQw4w9WgXcQ");
+}
+
+#[tokio::test]
+async fn other_clients_send_plain_json() {
+    let rp = offline_client().await;
+    let body = QBrowse {
+        browse_id: "FEwhat_to_watch",
+    };
+    for ctype in [ClientType::Mobile, ClientType::Tv, ClientType::Ios] {
+        let request = rp
+            .query()
+            .request_builder(ctype, "browse", Some("visitor"))
+            .await
+            .unwrap();
+        let request = request_body::add_json_body(request, ctype, &body)
+            .unwrap()
+            .build()
+            .unwrap();
+        assert_eq!(header(&request, "content-encoding"), None, "{ctype:?}");
+        let expected = r#"{"browseId":"FEwhat_to_watch"}"#;
+        assert_eq!(request_body::body_text(&request).unwrap(), expected);
+        let sent = request.body().and_then(|b| b.as_bytes()).unwrap();
+        assert_eq!(sent, expected.as_bytes(), "{ctype:?}");
+    }
+}
+
+#[tokio::test]
+async fn per_call_cookie_replaces_the_client_wide_cookie() {
+    let rp = offline_client().await;
+    set_global_credentials(&rp);
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let query = rp.query().user_auth_cookie(&cookie).authenticated();
+    let req = query
+        .request_builder(ClientType::Desktop, "player", None)
+        .await
+        .unwrap()
+        .build()
+        .unwrap();
+    let sent = cookies(&req);
+    assert!(sent.contains(&USER_COOKIE), "{sent:?}");
+    assert!(!sent.contains(&GLOBAL_COOKIE), "{sent:?}");
+    assert!(header(&req, "authorization").is_some_and(|v| v.starts_with("SAPISIDHASH ")));
+}
+
+#[tokio::test]
+async fn per_call_cookie_never_falls_back_to_the_oauth_token() {
+    let rp = offline_client().await;
+    set_global_credentials(&rp);
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let query = rp.query().user_auth_cookie(&cookie).authenticated();
+    assert!(!query.auth_enabled(ClientType::Tv));
+    assert!(query.auth_enabled(ClientType::Mobile));
+    assert!(!query.auth_enabled(ClientType::Ios));
+    assert_eq!(
+        query
+            .auth_enabled_clients(&[ClientType::Tv, ClientType::Ios, ClientType::Desktop])
+            .collect::<Vec<_>>(),
+        vec![ClientType::Desktop]
+    );
+    let err = query
+        .request_builder(ClientType::Tv, "player", None)
+        .await
+        .expect_err("an authenticated TV request with a per-call cookie must fail");
+    assert!(matches!(err, Error::Auth(AuthError::NoLogin)), "{err:?}");
+}
+
+#[tokio::test]
+async fn per_call_cookie_unused_when_unauthenticated() {
+    let rp = offline_client().await;
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let query = rp.query().user_auth_cookie(&cookie);
+    let req = query
+        .request_builder(ClientType::Desktop, "player", None)
+        .await
+        .unwrap()
+        .build()
+        .unwrap();
+    assert_eq!(cookies(&req), vec![CONSENT_COOKIE]);
+    assert!(header(&req, "authorization").is_none());
+    assert!(!query
+        .clone()
+        .unauthenticated()
+        .auth_enabled(ClientType::Desktop));
+}
+
+#[tokio::test]
+async fn client_wide_cookie_still_works_without_a_per_call_cookie() {
+    let rp = offline_client().await;
+    set_global_credentials(&rp);
+    let req = rp
+        .query()
+        .authenticated()
+        .request_builder(ClientType::Desktop, "player", None)
+        .await
+        .unwrap()
+        .build()
+        .unwrap();
+    assert!(cookies(&req).contains(&GLOBAL_COOKIE));
+}
+
+#[tokio::test]
+async fn per_call_cookie_is_not_cached_or_stored() {
+    let rp = offline_client().await;
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let _query = rp.query().user_auth_cookie(&cookie).authenticated();
+    assert!(rp.inner.cache.auth_cookie.read().unwrap().is_none());
+}
+
+#[test]
+fn user_auth_cookie_debug_and_validation() {
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let debug = format!("{cookie:?}");
+    assert!(
+        !debug.contains("sapisid") && !debug.contains("SID="),
+        "{debug}"
+    );
+    assert!(!cookie.has_session_headers());
+    assert!(UserAuthCookie::new("  ").is_err());
+    let txt = ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tx\n";
+    let from_txt = UserAuthCookie::from_cookie_txt(txt).unwrap();
+    assert_eq!(from_txt.0.cookie, "SAPISID=x");
+}
+
+#[test]
+fn user_auth_cookie_datasync_id_has_the_page_form() {
+    let mut cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    assert_eq!(cookie.datasync_id(), None, "unknown before resolving");
+    cookie.0.user_syncid = Some("user".to_owned());
+    assert_eq!(cookie.datasync_id().as_deref(), Some("user||"));
+    cookie.0.channel_syncid = Some("channel".to_owned());
+    assert_eq!(cookie.datasync_id().as_deref(), Some("channel||user"));
+}
+
+// 1.20240506.01.00-canary_control_1.20240508.01.01
+// 1.20240508.01.01-canary_experiment_1.20240506.01.00
+fn get_major_version(version: &str) -> u32 {
+    let parts = version.split('.').collect::<Vec<_>>();
+    assert!(parts.len() >= 4, "version: {version}");
+    parts[0].parse().unwrap()
+}
+
+#[rstest]
+#[case(ClientType::Desktop, 2)]
+#[case(ClientType::DesktopMusic, 1)]
+#[case(ClientType::Mobile, 2)]
+#[case(ClientType::Tv, 1)]
+#[tokio::test]
+#[ignore = "talks to YouTube"]
+async fn extract_desktop_client_version(#[case] client_type: ClientType, #[case] major: u32) {
+    let rp = RustyPipe::new();
+    let version = rp.extract_client_version(client_type).await.unwrap();
+    assert!(get_major_version(&version) >= major);
+}
+
+#[tokio::test]
+#[ignore = "talks to YouTube"]
+async fn get_visitor_data() {
+    let rp = RustyPipe::new();
+    let visitor_data = rp.query().get_visitor_data(true).await.unwrap();
+
+    assert!(
+        visitor_data.starts_with("Cg") && visitor_data.len() > 23,
+        "invalid visitor data: {visitor_data}"
+    );
+}
+
+#[tokio::test]
+#[ignore = "talks to YouTube"]
+async fn get_po_token() {
+    let rp = RustyPipe::builder().build().unwrap();
+    let ident = "Cgt4eDYyVVJveGQtbyiLyvu8BjIKCgJERRIEEgAgKw==";
+    let po_token = rp.query().get_po_token(ident).await.unwrap();
+
+    let token_bts = data_encoding::BASE64URL
+        .decode(po_token.po_token.as_bytes())
+        .unwrap();
+    assert_eq!(token_bts.len(), ident.len() + 74);
+    assert!(
+        po_token.valid_until > OffsetDateTime::now_utc() + time::Duration::minutes(30),
+        "valid until {}",
+        po_token.valid_until
+    )
+}
