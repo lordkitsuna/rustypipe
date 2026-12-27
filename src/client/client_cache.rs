@@ -147,7 +147,11 @@ impl<T> CacheEntry<T> {
     }
 
     pub(super) fn retry_later(&mut self, delay_h: i64) {
-        self.retry_at = Some(util::now_sec() + time::Duration::hours(delay_h));
+        self.retry_after(time::Duration::hours(delay_h));
+    }
+
+    fn retry_after(&mut self, delay: time::Duration) {
+        self.retry_at = Some(util::now_sec() + delay);
         self.failed_version = Some(crate::VERSION.to_owned());
     }
 }
@@ -163,6 +167,18 @@ impl<T> From<T> for CacheEntry<T> {
     }
 }
 
+/// How long to wait after the deobfuscation data could not be fetched.
+///
+/// If the client JS cannot be parsed, 24 hours, to avoid a flood of error reports.
+/// A failed request says nothing about the JS and makes no report: waiting as long
+/// would let one lost connection stop playback for a day.
+fn deobf_retry_delay(error: &Error) -> time::Duration {
+    match error {
+        Error::Http(_) | Error::HttpStatus(..) => time::Duration::minutes(1),
+        _ => time::Duration::hours(24),
+    }
+}
+
 impl RustyPipe {
     /// Get deobfuscation data (either from cache or extracted from YouTube's JavaScript code)
     pub(super) async fn get_deobf_data(&self) -> Result<DeobfData, Error> {
@@ -175,8 +191,7 @@ impl RustyPipe {
         if let Some(data) = current.get() {
             return Ok(data.clone());
         }
-        // Only attempt to fetch deobf data every 24 hours to avoid a flood of error reports
-        // if the client JS cannot be parsed
+        // Wait after a failed attempt, see `deobf_retry_delay`
         if !current.should_retry() {
             tracing::warn!("could not get new deobf data, falling back to expired cache");
             return current.get_expired().cloned().ok_or(Error::Extraction(
@@ -191,7 +206,7 @@ impl RustyPipe {
                 Ok(new_data)
             }
             Err(e) => {
-                entry.write().await.retry_later(24);
+                entry.write().await.retry_after(deobf_retry_delay(&e));
                 // Try to fall back to expired cache data if available, otherwise return error
                 match current.get_expired() {
                     Some(data) => {
@@ -240,5 +255,36 @@ impl RustyPipe {
                 Err(e) => tracing::error!("Could not serialize cache. Error: {}", e),
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use reqwest::{ClientBuilder, Proxy};
+
+    use super::*;
+
+    /// Nothing listens on port 1 of this machine, so the requests fail at once
+    #[tokio::test]
+    async fn a_lost_connection_does_not_stop_playback_for_a_day() {
+        let proxy = Proxy::all("http://127.0.0.1:1").unwrap();
+        let rp = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .build_with_client(ClientBuilder::new().proxy(proxy))
+            .unwrap();
+        let error = rp.get_deobf_data().await.unwrap_err();
+        assert!(matches!(error, Error::Http(_)), "{error:?}");
+
+        let retry_at = rp.inner.cache.deobf.read().await.retry_at.unwrap();
+        let wait = retry_at - OffsetDateTime::now_utc();
+        assert!(wait <= time::Duration::minutes(1), "waits {wait}");
+    }
+
+    #[test]
+    fn an_unreadable_player_is_not_fetched_again_for_a_day() {
+        let error = Error::Extraction(ExtractionError::Deobfuscation("no sts".into()));
+        assert_eq!(deobf_retry_delay(&error), time::Duration::hours(24));
     }
 }
