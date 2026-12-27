@@ -13,6 +13,7 @@ use reqwest::Client;
 use rquickjs::context::EvalOptions;
 use rquickjs::{Context, Ctx, Function, Object, Runtime};
 use serde::{Deserialize, Serialize};
+use tokio::task;
 
 use crate::error::internal::DeobfError;
 use crate::error::Error;
@@ -27,10 +28,51 @@ pub struct Deobfuscator {
     call_limit: Duration,
 }
 
-/// The evaluated solver of the current player, shared by every player request. Evaluating the 4+ MB preprocessed
-/// player costs 0.3-0.8 s of CPU on the calling (async) thread, so it is
-/// done once per player version instead of once per request.
-static SHARED: Mutex<Option<(DeobfKey, Arc<Deobfuscator>)>> = Mutex::new(None);
+/// The solver every player request uses
+static SHARED: SolverSlot = SolverSlot::new();
+
+/// Keeps the evaluated solver of the current player. Evaluating the 4+ MB
+/// preprocessed player costs 0.3-0.8 s of CPU, so it is done once per player
+/// version instead of once per request.
+struct SolverSlot(Mutex<Option<(DeobfKey, Arc<Deobfuscator>)>>);
+
+impl SolverSlot {
+    const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    /// The solver for `key`, without waiting: [`None`] if it is not there or
+    /// is being built
+    fn get(&self, key: &DeobfKey) -> Option<Arc<Deobfuscator>> {
+        let slot = self.0.try_lock().ok()?;
+        let (cached, deobf) = slot.as_ref()?;
+        if cached == key {
+            Some(Arc::clone(deobf))
+        } else {
+            None
+        }
+    }
+
+    /// The solver for `data`: reused while the player is the same, rebuilt
+    /// (and the old one dropped) when it changes
+    fn get_or_build(&self, data: &DeobfData) -> Result<Arc<Deobfuscator>, DeobfError> {
+        // Locked while building: requests that start together wait for one
+        // solver instead of building one each.
+        let Ok(mut slot) = self.0.lock() else {
+            // A build panicked. Work without the slot from then on.
+            return Ok(Arc::new(Deobfuscator::new(data)?));
+        };
+        let key = DeobfKey::of(data);
+        if let Some((cached, deobf)) = slot.as_ref() {
+            if *cached == key {
+                return Ok(Arc::clone(deobf));
+            }
+        }
+        let deobf = Arc::new(Deobfuscator::new(data)?);
+        *slot = Some((key, Arc::clone(&deobf)));
+        Ok(deobf)
+    }
+}
 
 /// What identifies the solver code of one [`DeobfData`].
 #[derive(PartialEq, Eq)]
@@ -83,7 +125,7 @@ impl DeobfData {
         // the async worker threads.
         let (res, player_js) = {
             let js_url = js_url.clone();
-            tokio::task::spawn_blocking(move || {
+            task::spawn_blocking(move || {
                 let res = Self::extract_fns(&js_url, &player_js);
                 (res, player_js)
             })
@@ -134,24 +176,21 @@ impl DeobfData {
 }
 
 impl Deobfuscator {
-    /// The shared solver for `data`: reused while the player is the same,
-    /// rebuilt (and the old one dropped) when it changes.
+    /// The shared solver for `data`. This evaluates the whole player if it is
+    /// not ready: async code calls [`prepare_shared`](Self::prepare_shared) first.
     pub fn shared(data: &DeobfData) -> Result<Arc<Self>, DeobfError> {
-        let key = DeobfKey::of(data);
-        if let Ok(slot) = SHARED.lock() {
-            if let Some((cached, deobf)) = slot.as_ref() {
-                if *cached == key {
-                    return Ok(Arc::clone(deobf));
-                }
-            }
+        SHARED.get_or_build(data)
+    }
+
+    /// Make the shared solver for `data` ready on a blocking thread
+    pub async fn prepare_shared(data: &DeobfData) -> Result<(), DeobfError> {
+        if SHARED.get(&DeobfKey::of(data)).is_some() {
+            return Ok(());
         }
-        // Built outside the lock: concurrent first requests may each build
-        // one; the last stored wins, and all of them work.
-        let deobf = Arc::new(Self::new(data)?);
-        if let Ok(mut slot) = SHARED.lock() {
-            *slot = Some((key, Arc::clone(&deobf)));
-        }
-        Ok(deobf)
+        let data = data.clone();
+        task::spawn_blocking(move || Self::shared(&data).map(|_| ()))
+            .await
+            .map_err(|e| DeobfError::Other(format!("deobfuscation task failed: {e}").into()))?
     }
 
     /// Instantiate a new deobfuscator with the given data
@@ -428,6 +467,32 @@ mod tests {
     }
 
     #[test]
+    fn t_simultaneous_requests_build_one_solver() {
+        let slot = SolverSlot::new();
+        let data = DeobfData {
+            sig_fn: ejs_wrapper(
+                "for(let i=0;i<1e5;i++){}_result.sig=(a)=>a+'1';_result.n=(a)=>'1'+a+'1';",
+            ),
+            ..DeobfData::default()
+        };
+        let build = || slot.get_or_build(&data).unwrap();
+        let solvers = thread::scope(|scope| {
+            let handles = [
+                scope.spawn(&build),
+                scope.spawn(&build),
+                scope.spawn(&build),
+            ];
+            handles.map(|handle| handle.join().unwrap())
+        });
+        for solver in &solvers {
+            assert!(
+                Arc::ptr_eq(solver, &solvers[0]),
+                "all threads get the same solver"
+            );
+        }
+    }
+
+    #[test]
     fn t_endless_script_is_stopped() {
         let data = DeobfData {
             sig_fn: ejs_wrapper("_result.sig=(a)=>{while(true){}};_result.n=(a)=>'x'+a.slice(1);"),
@@ -450,6 +515,8 @@ mod tests {
     /// One evaluated solver per player, shared across threads.
     #[test]
     fn t_shared_deobfuscator_is_reused_per_player() {
+        // A slot of its own: other tests use the global one at the same time
+        let slot = SolverSlot::new();
         fn assert_send_sync<T: Send + Sync>() {}
         assert_send_sync::<Deobfuscator>();
         let first = DeobfData {
@@ -458,8 +525,8 @@ mod tests {
             nsig_fn: String::new(),
             sts: "1".to_owned(),
         };
-        let a = Deobfuscator::shared(&first).unwrap();
-        let b = Deobfuscator::shared(&first).unwrap();
+        let a = slot.get_or_build(&first).unwrap();
+        let b = slot.get_or_build(&first).unwrap();
         assert!(
             Arc::ptr_eq(&a, &b),
             "the same player reuses one solver"
@@ -469,7 +536,7 @@ mod tests {
             sig_fn: ejs_wrapper("_result.sig=(a)=>a+'2';_result.n=(a)=>'2'+a;"),
             ..first
         };
-        let c = Deobfuscator::shared(&second).unwrap();
+        let c = slot.get_or_build(&second).unwrap();
         assert!(
             !Arc::ptr_eq(&a, &c),
             "a new player gets a new solver"

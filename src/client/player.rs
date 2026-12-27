@@ -333,6 +333,9 @@ impl RustyPipeQuery {
                 }
             }
         )?;
+        if let Some(deobf) = &deobf {
+            prepare_solver(deobf).await;
+        }
 
         let page = format!("/watch?v={video_id}");
         let browser = client_type == ClientType::Desktop;
@@ -449,6 +452,7 @@ impl RustyPipeQuery {
                 Ok(PlayerPoToken::default())
             }
         })?;
+        prepare_solver(&deobf).await;
         let page = format!("/watch?v={video_id}");
         let request_body = get_watch_body(
             video_id,
@@ -526,6 +530,16 @@ impl RustyPipeQuery {
                 &request_body,
             )
             .await
+    }
+}
+
+/// Evaluate the player JavaScript before the answer is mapped, because mapping
+/// runs on the async threads
+async fn prepare_solver(deobf: &DeobfData) {
+    if let Err(e) = Deobfuscator::prepare_shared(deobf).await {
+        // Not returned: mapping tries again and returns the error if the answer
+        // needs the solver.
+        tracing::warn!("could not prepare the deobfuscator: {e}");
     }
 }
 
