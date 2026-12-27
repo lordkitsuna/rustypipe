@@ -296,6 +296,25 @@ mod tests {
     use intl_pluralrules::{PluralRuleType, PluralRules};
     use unic_langid::LanguageIdentifier;
 
+    #[test]
+    fn duration_words() {
+        let mut words = DurationWords::new();
+        let mut parse = |txt, d| parse_duration_txt(&mut words, Language::En, false, txt, d);
+
+        parse("1 minute, 5 seconds", 65).unwrap();
+        parse("2 minutes", 120).unwrap();
+        assert!(parse("3 minutes", 120).is_err(), "text and value differ");
+        assert!(parse("", 0).is_err(), "empty text");
+
+        let minute = Some(TimeAgo {
+            n: 1,
+            unit: TimeUnit::Minute,
+        });
+        assert_eq!(words["minute"], minute);
+        assert_eq!(words["minutes"], minute);
+        assert_eq!(words["seconds"].map(|val| val.unit), Some(TimeUnit::Second));
+    }
+
     #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
     enum PluralCategory {
         Zero,

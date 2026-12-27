@@ -93,3 +93,23 @@ pub fn write_samples_to_dict() -> Result<()> {
 
     util::write_dict(dict)
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn playback_date_of_short_history() {
+        let items: Vec<HistoryItem<u8>> = serde_json::from_value(json!([
+            {"item": 1, "playback_date": null, "playback_date_txt": "Today"},
+            {"item": 2, "playback_date": null, "playback_date_txt": null},
+        ]))
+        .unwrap();
+
+        assert_eq!(playback_date(&items, 0).unwrap(), "Today");
+        assert!(playback_date(&items, 1).is_err(), "item without a date");
+        assert!(playback_date(&items, 18).is_err(), "item out of range");
+    }
+}
