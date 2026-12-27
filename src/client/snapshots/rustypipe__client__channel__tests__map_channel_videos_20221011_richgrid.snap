@@ -106,6 +106,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I\'ve been really enjoying cooking more lately (′ꈍωꈍ‵)\nWas so cool to see my makgeolli fermenting, I can\'t wait to show you the progress update in my next vlog. \n\nThank you again doobies!..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "9NuhKCv3crg",
@@ -147,6 +148,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("or the start of something new~~~~~\n\nThank you for your patience on the vlog, it took some time to adjust to my new normal. Excited for change and I\'ll always try my best to make the best content..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "38Gd6TdmNVs",
@@ -188,6 +190,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I haven\'t done a doob gourmand series in so so long! I hope you enjoyed it, let me know what kind of food you\'re interested in seeing in these series! :)\n\nLove you doobies!\n\nInstagram @doobydobap..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "l9TiwunjzgA",
@@ -229,6 +232,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("exciting changes are about to come! \ndoob gourmand kbbq coming out on Thursday this week :)\n\nInstagram @doobydobap  \nJoin my discord! 😈\nhttps://discord.gg/doobyverse\nwww.doobydobap.com for..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "pRVSdUxdsVw",
@@ -270,6 +274,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("The word repair stems from the Latin word reparare, from re- ‘back’ and parare ‘make ready.\' And I feel that\'s exactly how I feel about this week\'s vlog-- I feel like I\'m repairing my..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "2FJVhdOO0F0",
@@ -311,6 +316,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("https://www.nationalbreastcancer.org/about-breast-cancer/\nI\'m really thankful that my results came out okay. This really was one of the worst / scariest weeks of my life, but an important one..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "CutR_1SDDzY",
@@ -352,6 +358,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I missed you guys. Happy to see you guys back. \nI\'ve really been working on my mental health, educating myself with different food cultures, and focusing on being happy the last month. \nThank..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "KUz7oArksR4",
@@ -393,6 +400,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("for now... more adventures to come! \n\n\n\n\nMusic by Mark Generous - A Summer Day - https://thmatc.co/?l=CF6C5FFF\nInstagram @doobydobap  \nJoin my discord! 😈\nhttps://discord.gg/doobyverse\nwww.doobyd..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "sPb2gyN-hnE",
@@ -434,6 +442,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Please be respectful in the comments section! \nI will not be tolerating any hateful/derogatory speech 👹👹👹 *barking noise*\n\nMusic \nMarie - Howard Harper-Barnes\nMusic by Monét Ngo -..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "PXsK9-CFoH4",
@@ -475,6 +484,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("👀☂\u{fe0f}🕴\u{fe0f}\ntuna kimchi jook \n2 cups cooked rice \n3 cups water \n1 cup kimchi \n320g canned tuna \n1 tbsp perilla seed oil \n1 onion\n1 tbsp gochujang\n1 tbsp soy sauce \n½ tsp salt (to taste)..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "r2ye6zW0nbM",
@@ -516,6 +526,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Ginger Pork Recipe!\nhttps://doobydobap.com/recipe/ginger-pork-shogayaki\n-\nInstagram @doobydobap  \nJoin my discord! 😈\nhttps://discord.gg/doobyverse\nwww.doobydobap.com for recipes & stories..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "rriwHj8U664",
@@ -557,6 +568,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Korea has an interesting rent structure called junseh where you pay a higher security deposit in turn for lower rent! And before anyone starts accusing me, no, it\'s all with my own money!!!..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "FKJtrUeol3o",
@@ -598,6 +610,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("A busy, but calm week for me here in Seoul living alone. \nPlanning on exploring more parts of Korea, please let me know in the comments what you\'d wanna see!\n\nFried Eggplants with Doubanjiang..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "zYHB38UlzE0",
@@ -639,6 +652,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("So many questions I wasn\'t able to answer, but if you comment below I\'ll try and answer every single one of them!!!!\n\nA little bit of audio issues, it was my first time using this mic, \nsowwy..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "hGbQ2WM9nOo",
@@ -680,6 +694,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("https://partner.bokksu.com/doobydobap use code DOOBYDOBAP to get $15 off your first bokksu order! \n\nInstagram @doobydobap  \nJoin my discord! 😈\nhttps://discord.gg/doobyverse\nwww.doobydobap.com..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "PxGmP4v_A38",
@@ -721,6 +736,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I could palpably feel how I\'m so much happier than before when I was reviewing my footage 🥺🥺🥺 \n\nAll the finalized recipes will be updated on my Instagram or my website! \n\nMusic\nMusic..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "8t-WyYcpEDE",
@@ -762,6 +778,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("#shorts #cooking \nhttps://doobydobap.com/recipe/ginger-pork-shogayaki\n\nInstagram @doobydobap  \nJoin my discord! 😈\nhttps://discord.gg/doobyverse\nwww.doobydobap.com for recipes & stories"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "RroYpLxxNjY",
@@ -803,6 +820,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Annyoung doobies! It has been a while since I\'ve sat down and spoken to you all. I\'m thrilled to be back, and I finally feel like I\'m in my element after a much-needed break. \n\nThank you so..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "l47QuudsZ34",
@@ -844,6 +862,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Annyoung doobies :)\nI\'m back after a hiatus, I\'ve been travelling and putting my mental health first so I don\'t burn out!!! Much needed break to be inspired & grow for more content to come!..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "1VW7iXRIrc8",
@@ -885,6 +904,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I know it\'s a little long, but I hope you enjoyed this Paris vlog :}\n\nLocation📍\nUdon Restaurant: Sanukiya\n9 Rue d\'Argenteuil, Paris\nCoffee: Telescope Cafe\n5 Rue Villédo, 75001 Paris, France..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "6c58-749p6Y",
@@ -926,6 +946,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Realized I have a typo that says perogis instead of peroni oop \nBut for real, I\'m so thankful for Bobbi bc she was one of the few/ only people that welcomed me to a new school/country where..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "Q2G53LuEUaU",
@@ -967,6 +988,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Thank you to BetterHelp for sponsoring this video! \nGo to https://www.betterhelp.com/doobydobap to get 10% off your first month :)\n\nLocations 📍\nThis is Dover btw\nhttps://www.google.com/maps/plac..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "8rAOeowNQrI",
@@ -1008,6 +1030,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Location 📍\nScience Museum\nhttps://goo.gl/maps/dPPSZwmSrMzhEh9Y7\nNatural History Museum \nhttps://goo.gl/maps/XSu2EZN9XP8rGVWg6\nJoy King Lau - Dim Sum \nhttps://goo.gl/maps/D3rgoN1raQocyQPM6..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "0RGIdIKkbSI",
@@ -1049,6 +1072,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Use code DOOBYDOBAP16 for up to 16 FREE MEALS + 3 Surprise Gifts across 6 HelloFresh boxes plus free shipping at https://bit.ly/3Kiz0qb!\n\nMusic\nindolore - je rêve d\'é ( moow edit ) https://soundc..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "NudTbo2CJMY",
@@ -1090,6 +1114,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Tomato Beef Curry\n1 packet Japanese Curry Roux\n250g thinly sliced beef \n2 large onions\n2 tbsp butter\n2 tbsp neutral oil \n1 can whole tomatoes\n500mL water\n2 tbsp ketchup \n\n1. Melt 1 tbsp butter..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "8mJk1ncGZig",
@@ -1131,6 +1156,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Again, I hope you guys know that my vlogs are a visual diary of what’s happening in my life and what I’m feeling that week. I’m not speaking for everyone, so take with a grain o’ salt!..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "qvgCi2WpbfE",
@@ -1172,6 +1198,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Kimchi Jeon \nParmesan Kimchi Jeon or regular, both works\nIngredients\n* 1 cup kimchi + 2 tbsp juice\n* 1 tsp gochujang (optional for extra heat)\n* ⅓ cup parmesan, grated + extra parmesan for..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "Sm4Yqtqr9f8",
@@ -1213,6 +1240,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I had a bit too much fun with the intro.\nI actually didn\'t realize I shot it in slow-mo. \nThank you all for the supportive messages, donno what I did to deserve you all. Eternally thankful...."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "ZRtf4ksF3qs",
@@ -1254,6 +1282,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I\'m okay btw!! I got overwhelmed a bit this past weekend in Busan and was really... anxious the entire time I was on my trip :(\nI\'ll still be sharing where I went from last weekend soon as..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "oG4Wth1oVBQ",
@@ -1295,6 +1324,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Gochujang Pasta Recipe Link\nhttps://doobydobap.com/recipe/gochujang-pasta-with-prawns\nI just didn\'t put any prawns bc I didn\'t have any!\n\nLocation\ndanil seoul \n66-33 Wangsimni-ro, Seongsu-dong..."),
+        is_members_only: false,
       ),
     ],
     ctoken: Some("4qmFsgKhARIYVUNoOGdIZHR6TzJ0WGQ1OTNfYmpFcldnGoQBOGdaZ0dsNTZYQXBZQ2pCRlozTkpiRXRwYURZdFNGZG9ZbVZuUVZObmVVMUJSVFJJYTBsTVExQlFVbXR3YjBkRlMwUnBkVmRhU1VGV1FVRVNKRFl6TkRnd056Wm1MVEF3TURBdE1tRXhaUzA0TnpRNUxXUTBaalUwTjJZNE16a3pZeGdC"),

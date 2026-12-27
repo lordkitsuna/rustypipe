@@ -62,6 +62,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I know it\'s a little long, but I hope you enjoyed this Paris vlog :} Location   Udon Restaurant: Sanukiya 9 Rue d\'Argenteuil, Paris\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "9NuhKCv3crg",
@@ -99,6 +100,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("or the start of something new~~~~~ Thank you for your patience on the vlog, it took some time to adjust to my new normal. Excited\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "hGbQ2WM9nOo",
@@ -136,6 +138,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("https://partner.bokksu.com/doobydobap use code DOOBYDOBAP to get $15 off your first bokksu order! Instagram @doobydobap\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "PxGmP4v_A38",
@@ -173,6 +176,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I could palpably feel how I\'m so much happier than before when I was reviewing my footage All the finalized recipes will be\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "38Gd6TdmNVs",
@@ -210,6 +214,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I haven\'t done a doob gourmand series in so so long! I hope you enjoyed it, let me know what kind of food you\'re interested in\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "CutR_1SDDzY",
@@ -247,6 +252,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("I missed you guys. Happy to see you guys back. I\'ve really been working on my mental health, educating myself with different food\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "pRVSdUxdsVw",
@@ -284,6 +290,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("The word repair stems from the Latin word reparare, from re- \'back\' and parare \'make ready.\' And I feel that\'s exactly how I feel\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "KUz7oArksR4",
@@ -321,6 +328,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("for now... more adventures to come! Music by Mark Generous - A Summer Day - https://thmatc.co/?l=CF6C5FFF Instagram\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "sPb2gyN-hnE",
@@ -358,6 +366,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Please be respectful in the comments section! I will not be tolerating any hateful/derogatory speech *barking noise* Music\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "rriwHj8U664",
@@ -395,6 +404,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Korea has an interesting rent structure called junseh where you pay a higher security deposit in turn for lower rent! And before\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "PXsK9-CFoH4",
@@ -432,6 +442,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("tuna kimchi jook 2 cups cooked rice 3 cups water 1 cup kimchi 320g canned tuna 1 tbsp perilla seed oil 1 onion 1 tbsp gochujang\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "bXbmYelTnhw",
@@ -469,6 +480,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Today we introduce @Doobydobap to the best of British desserts! Massive thanks to Dooby for joining us for this episode."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "0onVbAuBGWI",
@@ -506,6 +518,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Hey doobies, I know I promised a cookie recipe in my last vlog, but I haven\'t yet developed one of my own just yet-- still recipe\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "FKJtrUeol3o",
@@ -543,6 +556,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("A busy, but calm week for me here in Seoul living alone. Planning on exploring more parts of Korea, please let me know in the\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "dkMtSrjDLO0",
@@ -580,6 +594,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Broth * 1 large chicken * 1 leek & ½ onion charred * 1 leek & ½ onion * 1 tbsp ginger * 6 garlic cloves Tare * leftover cha shu\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "r2ye6zW0nbM",
@@ -617,6 +632,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Ginger Pork Recipe! https://doobydobap.com/recipe/ginger-pork-shogayaki - Instagram @doobydobap Join my discord!"),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "NudTbo2CJMY",
@@ -654,6 +670,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Tomato Beef Curry 1 packet Japanese Curry Roux 250g thinly sliced beef 2 large onions 2 tbsp butter 2 tbsp neutral oil 1 can\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "gK-jLnvVsb0",
@@ -691,6 +708,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Sesame Granola Recipe 2 cups old-fashioned instant oats 2 cups mixture of seeds / nuts of your choice (I used ½ cup each of\u{a0}..."),
+        is_members_only: false,
       )),
       Video(VideoItem(
         id: "fAFFTOpUNWo",
@@ -728,6 +746,7 @@ SearchResult(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Pecan Banana Bread with Coffee Liquor Recipe https://doobydobap.com/recipe/pecan-banana-bread-with-coffee-liquor Music\u{a0}..."),
+        is_members_only: false,
       )),
     ],
     ctoken: Some("EqsDEgpkb29ieWRvYmFwGpwDU0JTQ0FSaFZRMmc0WjBoa2RIcFBNblJZWkRVNU0xOWlha1Z5VjJlQ0FRc3hWbGMzYVZoU1NYSmpPSUlCQ3psT2RXaExRM1l6WTNKbmdnRUxhRWRpVVRKWFRUbHVUMi1DQVF0UWVFZHRVRFIyWDBFek9JSUJDek00UjJRMlZHUnRUbFp6Z2dFTFEzVjBVbDh4VTBSRWVsbUNBUXR3VWxaVFpGVjRaSE5XZDRJQkMwdFZlamR2UVhKcmMxSTBnZ0VMYzFCaU1tZDVUaTFvYmtXQ0FRdHljbWwzU0dvNFZUWTJOSUlCQzFCWWMwczVMVU5HYjBnMGdnRUxZbGhpYlZsbGJGUnVhSGVDQVFzd2IyNVdZa0YxUWtkWFNZSUJDMFpMU25SeVZXVnZiRE52Z2dFTFpHdE5kRk55YWtSTVR6Q0NBUXR5TW5sbE5ucFhNRzVpVFlJQkMwNTFaRlJpYnpKRFNrMVpnZ0VMWjBzdGFreHVkbFp6WWpDQ0FRdG1RVVpHVkU5d1ZVNVhiN0lCQmdvRUNCY1FBZyUzRCUzRBiB4OgYIgtzZWFyY2gtZmVlZA%3D%3D"),

@@ -135,6 +135,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("MARS 2020 Landing LIVE"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "cpQk2n-wmQ4",
@@ -176,6 +177,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("MORE soldering"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "kIDV_XN9oA8",
@@ -217,6 +219,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Just some soldering"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "DWS4Qp3Yn0A",
@@ -258,6 +261,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Watching the Apollo 11 launch LIVE exactly 50 years after the event!\n#Apollo50th #Apollo11"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "LwjTe3SiVXg",
@@ -299,6 +303,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Live Q&A"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "skPiz3GrVNs",
@@ -340,6 +345,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Live drawign of some Keysight scopes"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "HZc-Ctvgv5Y",
@@ -381,6 +387,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Live drawing of some Keysight scopes"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "5ilODYy2zGE",
@@ -422,6 +429,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Ask Dave LIVE"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "gQ7TTuiDH1M",
@@ -463,6 +471,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Ask Dave LIVE"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "qpw9dKxL2Ho",
@@ -504,6 +513,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Live stream of Dave using KiCAD 5 finishing off the 4 layer Gigatron PCB for manufacture.\n\n#PCB #PCBdesign #KiCAD\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "wECZoUNd2GY",
@@ -545,6 +555,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("LIVE DIY Gigatron TTL Computer Build\nhttps://gigatron.io/\n\nLive build of a DIY 8bit RISC computer made entirely from TTL chips. Lots of soldering and construction tips, and does drag soldering..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "bV99dn-tWDk",
@@ -586,6 +597,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("LIVE Scope Draw\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "-NGRIFiu_p0",
@@ -627,6 +639,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Just because.\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "zgE6_x4rM5k",
@@ -668,6 +681,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("LIVE giveaway of the scopes\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "9DjABCJN2M8",
@@ -709,6 +723,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Basically Dave just watching a train go around a track. So maybe ask him questions to keep him awake?\nThe Batteriser dies at 2:40:00\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "cAsUI2YhqN4",
@@ -750,6 +765,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("LIVE Unboxing of the Batteroo Batteriser!\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "CLYKwFMW9J0",
@@ -791,6 +807,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "nV43vM9VcUA",
@@ -832,6 +849,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "38uFiWzcDnc",
@@ -873,6 +891,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "ib80yjc9VlM",
@@ -914,6 +933,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "rQRakYpb8-g",
@@ -955,6 +975,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Dave and Tiernan rearrange the lab\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "DwLEFKu2XWg",
@@ -996,6 +1017,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Dave and Tiernan rearrange the lab\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "VeUDXQR3F2o",
@@ -1037,6 +1059,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Live Show\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "PgZx25vVwoI",
@@ -1078,6 +1101,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Live Keysight Giveaway\n💗 Likecoin – Coins for Likes: https://likecoin.pro/@eevblog/dil9/hcq3"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "jUtzoO-ur34",
@@ -1119,6 +1143,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Part 3 of Dave & David2 assembling the Inventables X-Carve milling machine"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "199gtbX1y4M",
@@ -1160,6 +1185,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Part 3 of Dave & David2 assembling the Inventables X-Carve milling machine. Bonus impromptu rant on the Batteriser for the first 30 minutes!"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "nQH4I_p7-MI",
@@ -1201,6 +1227,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Part 2 of Dave & David2 assembling the Inventables X-Carve milling machine"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "XBMNFXGKpaw",
@@ -1242,6 +1269,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Dave & David2 assemble the Inventables X-Carve milling machine"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "yl6DGgiE3J8",
@@ -1283,6 +1311,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Dave tests out his live cam system again, and uses the Agilent B2900 SMU to show a plot of a diode inside the Apollo Saturn LVDC module. \nThis was just a test, a real video of this be follow...."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "EEMcIZAcKjc",
@@ -1324,6 +1353,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("NOTE: This is NOT a substitute for the real Mailbag episode, which is a separate video.\nThis is just complete behind the scenes footage of Dave shooting a Mailbag episode, as watched by several..."),
+        is_members_only: false,
       ),
     ],
     ctoken: Some("4qmFsgKhARIYVUMyRGpGRTdYZjExVVJacVdCaWdjVk9RGoQBOGdaZ0dsNXlYQXBZQ2pCRloyOUpkRGxVZDJkS2JVVjROa1ZSUzBSSmQwRlVaMlZSWjNkSmFGQlVkMjFuV1ZFNU4xQXlkRUZHU1VGV1FVRVNKRFl6TmpOak16RmpMVEF3TURBdE1qWmpNeTFoT1RnMkxUSTBNRFU0T0Rjd1pXSmlOQmdC"),

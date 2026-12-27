@@ -44,6 +44,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Offizieller \"The Equalizer 3\" Trailer Deutsch German 2023 | Abonnieren ➤ https://abo.yt/kc | (OT: The Equalizer 3) Movie Trailer | Kino: 31 Aug 2023 | Filminfos https://KinoCheck.de/film/096/the-..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "bV031nK_ipg",
@@ -86,6 +87,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Yalı Çapkını 30. Bölüm 1. Fragmanı | Olacaklara Hazır Ol!\nYalı Çapkını 29. Bölüm👉🏻https://youtu.be/VCwzQMzVVgg\n\nYalı Çapkını Her Cuma 20.00\'de Star\'da!\n\nAntepli olan..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "Mk4vH7xWBKs",
@@ -128,6 +130,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Kızılcık Şerbeti\'nin 23. Bölümünde neler oldu?\n\nOğlu Metehan’ı kurtarmak için suçu üzerine alan Ömer, gerçeğin ortaya çıkması ile kısa sürede aklansa da Kıvılcım’a..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "WonRyXzq89w",
@@ -170,6 +173,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Camdaki Kız 77. Bölüm Fragmanı | Bittim Artık Ben!\nCamdaki Kız 76. Bölüm: https://youtu.be/9NTvUjYtRWw\n\nCamdaki Kız Her Perşembe 20.00\'de!\n\nHayri, Nalan için her şeyi göze almaya..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "2_OBxvKRYns",
@@ -212,6 +216,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Gülcemal 5. Bölüm 1. Fragmanı\n\nYapımını MF Yapım’ın, yönetmenliğini deneyimli isim Yusuf Pirhasan’ın üstlendiği, senaryosunu Eda Tezcan Çalışkan’ın kaleme aldığı..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "EUlC8ue8NFI",
@@ -254,6 +259,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("This summer, everything changes. The Witcher Season 3 begins on June 29th.\n\nSUBSCRIBE: http://bit.ly/29qBUt7\n\nAbout Netflix:\nNetflix is one of the world\'s leading entertainment services with..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "RDE6Uz73A7g",
@@ -296,6 +302,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("The Hunger Games: The Ballad of Songbirds & Snakes – In Theaters November 17, 2023. Starring Tom Blyth, Rachel Zegler, Peter Dinklage, Hunter Schafer, Josh Andrés Rivera, Jason Schwartzman,..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "W-h9kvKG2KA",
@@ -338,6 +345,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Bu dizi ve çok daha fazlası puhutv\'de → https://puhutv.com/aile-detay?utm_medium=referral&utm_source=youtube&utm_campaign=aile&utm_content=detay\n\nAile\'ye Abone Olmak İçin → https://www.yout..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "wvijjwnljVU",
@@ -380,6 +388,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Bu dizi ve çok daha fazlası puhutv\'de → https://puhutv.com/yargi-detay?utm_medium=referral&utm_source=youtube&utm_campaign=yargi&utm_content=detay\n\nYargı\'ya Abone Olmak İçin → https://www...."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "vMYWPpJAbvc",
@@ -422,6 +431,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Gülcemal 5. Bölüm 1. Fragmanı | Kimse Gülcemal\'i Aptal Yerine Koyamaz!\nGülcemal 4. Bölüm Sahneleri: https://youtube.com/playlist?list=PL9kVm5kBQ80FFptzLaaKMVmtHfoqoIl6q\n\nGülcemal Her..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "PdhjMlyPjCU",
@@ -464,6 +474,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("O, kömür karası gözleriyle, gaza ve hürriyet ateşini tutuşturacaktı. \n\nAdı, Ertuğrul Gazi oğlu Osman’dı… \n\nKaranlığın içinde ona yol gösteren “aşk” oldu…\n\nKan ve..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "19ikl8vy4zs",
@@ -506,6 +517,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Vengeance meets his equal.⌚\u{fe0f} Denzel Washington is back as Robert McCall in the final chapter of The Equalizer. #TheEqualizer3, exclusively in movie theaters this Fall. \n\nVisit our site:..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "HnzNZ0Mdx4I",
@@ -548,6 +560,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Warrior. Outcast. Rebel. Jedi.\n#Ahsoka arrives August 2023 on @DisneyPlus."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "Qz_yH-06Yi8",
@@ -590,6 +603,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Gönül Dağı 95. Bölüm Özeti:\n\nGedelli\'de bayram sevinci devam ederken, Kenan ve Elif\'in düğünü gerçekleşecektir. Amcaoğulları düğünün kusursuz olması için kolları sıvar...."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "c9YhvwuFZyk",
@@ -632,6 +646,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("#DunePartTwo #WarnerBros #StreamOnMax\n\nTake a look at \'Teaser Trailer\' concept for \'DUNE: PART TWO\' produced by Warner Brothers Pictures, Legendary Pictures & Villeneuve Films (More info about..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "iuk77TjvfmE",
@@ -674,6 +689,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Teaming up changes e\u{336}v\u{336}e\u{336}r\u{336}y\u{336}t\u{336}h\u{336}i\u{336}n\u{336}g\u{336} everyone.\n\nCaptain Marvel, Ms. Marvel and Monica Rambeau return in Marvel Studios\' #TheMarvels, only in theaters November 10.\n\n► Watch Marvel..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "itnqEauWQZM",
@@ -716,6 +732,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("UNITE or FALL. Watch the new trailer for #Transformers: #RiseOfTheBeasts - in theatres June 9.\n\nSign up for EXCLUSIVE content and updates: https://paramnt.us/TROTBSignUp\n\nReturning to the action..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "0RPBk5awAIg",
@@ -758,6 +775,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Cezayir ve Leyla\'nın aralarının bozulması eski eşi Firuze ile yeniden bir başlangıca neden olabilir mi?\nAteş\'in hastanede gördüğü kız kim?\nTatavlalı vuruluyor! Cezayir, Kurban\'ın..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "_Hz5t58ePKs",
@@ -800,6 +818,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Üç Kız Kardeş 48. Bölüm Fragmanı yayınlandı! Türkan, gerçekleri Somer\'in yüzüne vuruyor!\n\nTürkan ile Somer arasındaki ipler iyiden iyiye gerilir. Öte yandan Dönüş, bir şeylerden..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "lLMEejtqb0Q",
@@ -842,6 +861,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Nayman Yenişehir\'e saldırmak için hazırlanır. İsmihan Sultan Osman Bey\'i bitirmek için yeni planları harekete geçiriyor. Osman Bey\'in hamlesi ne olacak?\nKuruluş Osman 124. Bölüm..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "ZsrahE6znRA",
@@ -884,6 +904,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Since giving up his life as a government assassin, Robert McCall (Denzel Washington) has struggled to reconcile the horrific things he\'s done in the past and finds a strange solace in serving..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "GRyt3Ov4zz0",
@@ -926,6 +947,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("WELCOME TO BARBIE LAND, did you bring your rollerblades? 🌟 #BarbieTheMovie only in theaters July 21.\n\nTo live in Barbie Land is to be a perfect being in a perfect place. Unless you have..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "-fjqPyZPNB4",
@@ -968,6 +990,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Kraliçe 6. Bölüm 2. Fragmanı | Artık Kolay Kurtulamazsın\nKraliçe 5. Bölüm Tek Parça: https://youtu.be/EjpkijRsweA\n\nKraliçe, hayatları bir günde alt üst olmuş bir ailenin “köklerin..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "qUsGi4CSy-I",
@@ -1010,6 +1033,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Ömer 14. Bölüm 1. Fragmanı | Beni Sevdiğini Biliyorum!\nÖmer 13. Bölüm 👉🏻 https://youtu.be/U2c2UylmlYY\n(17 Nisan 2023)\n\nÖmer ve Süreyya’nın yakınlaştığını gören Gamze..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "cDPY7R2Hfrs",
@@ -1052,6 +1076,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Yalı Çapkını Resmi Youtube Kanalı:\n @YaliCapkiniDizi  \n\nYalı Çapkını dizisi oyuncuları arasında  Afra Saraçoğlu, Mert Ramazan Demir ve Çetin Tekindor başrolde yer alırken; Şerif..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "RJbR1MzR3k8",
@@ -1094,6 +1119,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Star TV\'ye Abone Olmak İçin → https://www.youtube.com/channel/UCsFINj3y7SjBaeUxiSdRjlA?sub_confirmation=1\n\nDaha Fazla Bilgi İçin → https://www.startv.com.tr/dizi/omer\n\nÖmer Ademoğlu,..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "iv6Bx_JwY_k",
@@ -1136,6 +1162,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Aldatmak 28. Bölüm Fragmanı | \'\'Ben boşanmak istemiyorum, Güzide affet beni\"\n\nOyuncular: Vahide Perçin (Güzide Yenersoy), Ercan Kesal (Ali Sezai Okuyan), Mustafa Uğurlu (Tarık Yenersoy),..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "vrK13rVnVa8",
@@ -1178,6 +1205,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Aile\'nin 8. Bölümünde; Aslan ve Devin, öğrendikleri gerçekle yüzleşemeden; gelen bir telefonla kendilerini hastanede bulurlar. Yağmur’un tedavisi sürerken; ona bunu yapanın Serhat..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "iOG94aAeh9U",
@@ -1220,6 +1248,7 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Çöp Adam 18. Bölüm 2. Fragmanı | Kapat Beni!\nÇöp Adam 17. Bölüm 👉🏻https://youtu.be/Fcl6AjxFhKQ\n\nÇöp Adam Çarşamba 20.00\'de Star\'da!\n\nÇok küçük yaşta hayatla mücadele..."),
+    is_members_only: false,
   ),
   VideoItem(
     id: "7cuBIM5culc",
@@ -1262,5 +1291,6 @@ expression: map_res.c
     is_short: false,
     is_upcoming: false,
     short_description: Some("Tetikçinin Oğlu 4. Bölüm fragmanı.  \"Cenazeden Sonra Başlatırız...\"\nTetikçinin Oğlu 3. Bölüm sahnelerini izlemek için; https://www.youtube.com/playlist?list=PLGCNkt336FheuoZQmWIIFqZK2x..."),
+    is_members_only: false,
   ),
 ]

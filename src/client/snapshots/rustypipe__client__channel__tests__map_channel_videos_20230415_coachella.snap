@@ -80,6 +80,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "3JprxZgfcHU",
@@ -121,6 +122,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "a4QufICobaA",
@@ -162,6 +164,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "QoRm-xhVqYU",
@@ -203,6 +206,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "28DbQYSsn1w",
@@ -244,6 +248,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "nLFZFp3go3o",
@@ -285,6 +290,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "RWJMmYcPTR4",
@@ -326,6 +332,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "gcrW53SoTKs",
@@ -367,6 +374,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "7pYqbVztRtk",
@@ -408,6 +416,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "yzmSlPiaeRU",
@@ -449,6 +458,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "r3Kpm4lEXmg",
@@ -490,6 +500,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Back home in one week. The Mirage is the air, energizing new dimensions of Coachella. Use the first Mirage Rifts to interact with worlds created by BLACKPINK and Tobe Nwigwe. Visit the filters..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "LqrLCWoXR_k",
@@ -531,6 +542,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("YouTube invites you to Coachella with an all-access pass across 6 channels.\n\nAll stages. All weekend. Live. Watch the official livestream April 14-16 and 21-23 at youtube.com/coachella. \n\nSubscribe..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "J1cmYPtABo0",
@@ -572,6 +584,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("Discover the Mirage 🌌 From now until the festival, learn how to interact with this creative energy to unlock new experiences on the fields and beyond. Surprises are waiting to be uncovered..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "a0BuUhI3f20",
@@ -613,6 +626,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("See you in the desert.\ncoachella.com"),
+        is_members_only: false,
       ),
       VideoItem(
         id: "G2p-YqRGh80",
@@ -654,6 +668,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: Some("(c) Goldenvoice 2022\n\nProject Management: Thomas Burhorn, Jennifer Schmid, Kirsten Söhl, Jan Kitlar\n\nInterview and Hamburg scenes\nCamera and sound recording: Kerem Gruber\n\nMEUTE - Holy Harbour..."),
+        is_members_only: false,
       ),
       VideoItem(
         id: "eLZq4l37G7k",
@@ -695,6 +710,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "ViPAf8JpMXY",
@@ -736,6 +752,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "4PKCIRUOZRE",
@@ -777,6 +794,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "0O7abvoOxro",
@@ -818,6 +836,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "z1Q7ahNLU9o",
@@ -859,6 +878,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "VB71WJvcdsM",
@@ -900,6 +920,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "FYr3OasngBI",
@@ -941,6 +962,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "BwDnV5sbFeU",
@@ -982,6 +1004,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "iH8KFwkMurQ",
@@ -1023,6 +1046,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "NK96m-YTUaE",
@@ -1064,6 +1088,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "jnG1qLK0SiI",
@@ -1105,6 +1130,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "NdKnb1e9_qA",
@@ -1146,6 +1172,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "o8LEidp-Dq8",
@@ -1187,6 +1214,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "4-sEy0jxh-U",
@@ -1228,6 +1256,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
       VideoItem(
         id: "YN5CjIFmx88",
@@ -1269,6 +1298,7 @@ Channel(
         is_short: false,
         is_upcoming: false,
         short_description: None,
+        is_members_only: false,
       ),
     ],
     ctoken: Some("4qmFsgKMARIYVUNIRjY2YVdMT3hCVzRsNlZrU3JTM2NRGnA4Z1pNR2twNlNBcEVDaHhEYUVWTFJEQldibUpHVWxkU1NFSkhWMnBDYzA1c1VsWlNVa0ZCRWlRMk5EVXlNVFJtTkMwd01EQXdMVEpoTlRndE9USTVaUzAxT0RJME1qbGpaRGN5T0RRWUFRJTNEJTNE"),
