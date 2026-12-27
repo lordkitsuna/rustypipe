@@ -210,7 +210,7 @@ impl<T: FromYtItem> MapResponse<MusicSearchResult<T>> for response::MusicSearch 
                     ctoken,
                     ctx.visitor_data.map(str::to_owned),
                     ContinuationEndpoint::MusicSearch,
-                    false,
+                    ctx.authenticated,
                 ),
                 corrected_query,
             },

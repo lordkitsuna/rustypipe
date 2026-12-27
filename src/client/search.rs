@@ -119,7 +119,7 @@ impl<T: FromYtItem> MapResponse<SearchResult<T>> for response::Search {
                     mapper.ctoken,
                     ctx.visitor_data.map(str::to_owned),
                     ContinuationEndpoint::Search,
-                    false,
+                    ctx.authenticated,
                 ),
                 corrected_query: mapper.corrected_query,
                 visitor_data: self
