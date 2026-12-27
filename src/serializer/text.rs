@@ -482,8 +482,8 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
                 return String::new();
             }
 
-            // The index comes from the answer: do not reserve more than there is text
-            let mut buf = String::with_capacity((until - i_utf16).min(text.content.len()));
+            // The index comes from the answer: do not reserve more than there is text left
+            let mut buf = String::with_capacity((until - i_utf16).min(chars.as_str().len()));
             for c in chars.by_ref() {
                 buf.push(c);
 
@@ -1188,6 +1188,24 @@ mod tests {
 
         let res = serde_json::from_str::<SAttributed>(test_json).unwrap();
         assert_eq!(res.ln.to_string(), "Hello World");
+    }
+
+    /// Many runs behind the end of a long text must not reserve its length again and again
+    #[test]
+    fn t_attributed_runs_after_end() {
+        let test_json = r#"{
+            "ln": {
+                "content": "Hello World",
+                "styleRuns": [{ "startIndex": 100, "length": 100, "italic": true }]
+            }
+        }"#;
+
+        let res = serde_json::from_str::<SAttributed>(test_json).unwrap();
+        assert_eq!(res.ln.to_string(), "Hello World");
+        let Some(TextComponent::Text { text, .. }) = res.ln.0.last() else {
+            panic!("no text: {:?}", res.ln);
+        };
+        assert_eq!(text.capacity(), 0, "{text:?}");
     }
 
     /// A link in bold text, and italic text within bold text
