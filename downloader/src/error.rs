@@ -37,7 +37,7 @@ pub enum DownloadError {
     /// Video could not be downloaded because of invalid player data
     #[error("source error: {0}")]
     Source(Cow<'static, str>),
-    /// Download target already exists
+    /// Download target already exists or is being written by another download
     #[error("file {0} already exists")]
     Exists(PathBuf),
     #[cfg(feature = "audiotag")]

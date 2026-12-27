@@ -22,12 +22,12 @@ pub(crate) async fn convert_streams(
     ffmpeg: &str,
     title: &str,
 ) -> Result<()> {
-    let run = Command::new(ffmpeg)
+    let mut command = Command::new(ffmpeg);
+    command
         .args(ffmpeg_args(downloads, output, title))
         .stdin(Stdio::null())
-        .kill_on_drop(true)
-        .output();
-    let res = time::timeout(FFMPEG_TIMEOUT, run)
+        .kill_on_drop(true);
+    let res = time::timeout(FFMPEG_TIMEOUT, command.output())
         .await
         .map_err(|_| DownloadError::Ffmpeg("timed out".into()))??;
 

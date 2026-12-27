@@ -282,7 +282,10 @@ impl DownloadQuery {
         };
         let output_path = self.dest.output_path(&pv, extension);
 
-        if output_path.exists() {
+        // A playlist can contain a video twice. Both downloads would append to the same
+        // temporary files, whose names differ from this one only in the extension.
+        let reservation = self.dl.i.active.reserve(output_path.with_extension(""));
+        if reservation.is_none() || output_path.exists() {
             return Err(DownloadError::Exists(output_path));
         }
         if let Some(parent) = output_path.parent() {

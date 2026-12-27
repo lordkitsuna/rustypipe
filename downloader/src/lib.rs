@@ -7,6 +7,7 @@ mod dest;
 mod downloader;
 mod error;
 mod query;
+mod reservation;
 #[cfg(feature = "audiotag")]
 mod tag;
 mod transfer;

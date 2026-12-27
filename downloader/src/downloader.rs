@@ -12,6 +12,7 @@ use rustypipe::model::TrackItem;
 use rustypipe::param::StreamFilter;
 
 use crate::query::DownloadQuery;
+use crate::reservation::ActivePaths;
 use crate::video::{DownloadVideo, DownloadVideoFormat};
 
 /// RustyPipe audio/video downloader
@@ -71,6 +72,8 @@ pub(crate) struct DownloaderInner {
     pub(crate) crop_cover: bool,
     /// Client types for fetching videos
     pub(crate) client_types: Option<Vec<ClientType>>,
+    /// Destinations in use, without their extension
+    pub(crate) active: ActivePaths,
 }
 
 impl Default for DownloaderBuilder {
@@ -246,6 +249,7 @@ impl DownloaderBuilder {
                 #[cfg(feature = "audiotag")]
                 crop_cover: self.crop_cover,
                 client_types: self.client_types,
+                active: ActivePaths::default(),
             }),
         }
     }
