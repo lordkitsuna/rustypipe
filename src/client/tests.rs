@@ -18,8 +18,8 @@ use super::oauth::OauthToken;
 use super::request_body;
 use super::request_context::QBody;
 use super::{
-    get_watch_request_layout, ClientType, QBrowse, RustyPipe, RustyPipeQuery, UserAuthCookie,
-    WebPage, CONSENT_COOKIE,
+    get_watch_request_layout, ClientType, OauthDeviceCode, PoToken, QBrowse, RustyPipe,
+    RustyPipeQuery, UserAuthCookie, WebPage, CONSENT_COOKIE,
 };
 
 // ── Per-call credentials — offline ──────────────────────
@@ -470,6 +470,34 @@ async fn per_call_cookie_is_not_cached_or_stored() {
     let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
     let _query = rp.query().user_auth_cookie(&cookie).authenticated();
     assert!(rp.inner.cache.auth_cookie.read().unwrap().is_none());
+}
+
+/// The client-wide logins and PO tokens must not reach a log through `{:?}`
+#[test]
+fn logins_and_tokens_are_not_shown_in_debug_output() {
+    let time = OffsetDateTime::now_utc();
+    let mut cookie = AuthCookie::new("secret".to_owned());
+    cookie.user_syncid = Some("secret".to_owned());
+    let token = OauthToken {
+        access_token: "secret".to_owned(),
+        refresh_token: "secret".to_owned(),
+        expires_at: time,
+    };
+    let po_token = PoToken {
+        po_token: "secret".to_owned(),
+        valid_until: time,
+    };
+    let device_code: OauthDeviceCode = serde_json::from_value(serde_json::json!({
+        "device_code": "secret",
+        "user_code": "ABC-DEF",
+        "expires_in": 1800,
+        "interval": 5,
+        "verification_url": "https://www.google.com/device",
+    }))
+    .unwrap();
+    let debug = format!("{cookie:?} {token:?} {po_token:?} {device_code:?}");
+    assert!(!debug.contains("secret"), "{debug}");
+    assert!(debug.contains("ABC-DEF"), "{debug}");
 }
 
 #[test]

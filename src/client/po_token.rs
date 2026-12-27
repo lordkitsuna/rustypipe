@@ -1,6 +1,7 @@
 //! Proof-of-origin tokens, made by the external `rustypipe-botguard` program
 
 use std::ffi::OsString;
+use std::fmt;
 use std::path::PathBuf;
 use std::process::Output;
 use std::time::{Duration, Instant};
@@ -26,12 +27,21 @@ pub(super) struct BotguardCfg {
 }
 
 /// Proof-of-origin token
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct PoToken {
     /// PO token value
     pub po_token: String,
     /// Date until which the token is valid
     pub valid_until: OffsetDateTime,
+}
+
+/// Without the token itself
+impl fmt::Debug for PoToken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PoToken")
+            .field("valid_until", &self.valid_until)
+            .finish_non_exhaustive()
+    }
 }
 
 /// Check if a valid Botguard binary is available at the given location

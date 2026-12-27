@@ -22,7 +22,7 @@ static SESSION_INDEX_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r#""SESSION_INDEX":"([\d]+?)""#).expect("the pattern is constant and valid")
 });
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub(super) struct AuthCookie {
     pub(super) cookie: String,
     #[serde(alias = "account_syncid", skip_serializing_if = "Option::is_none")]
@@ -31,6 +31,16 @@ pub(super) struct AuthCookie {
     pub(super) user_syncid: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) session_index: Option<String>,
+}
+
+/// Without the cookie and the IDs of its account
+impl fmt::Debug for AuthCookie {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AuthCookie")
+            .field("cookie_len", &self.cookie.len())
+            .field("has_session_headers", &self.session_index.is_some())
+            .finish_non_exhaustive()
+    }
 }
 
 impl AuthCookie {

@@ -1,5 +1,6 @@
 //! Client-wide OAuth login of the TV client
 
+use std::fmt;
 use std::time::{Duration, Instant};
 
 use reqwest::header;
@@ -33,7 +34,7 @@ struct OauthCodeRequest {
 /// 2. The user opens the login page under <https://google.com/device>, enters the code and logs in with his account
 /// 3. The application has to check periodically if the login has succeeded using [`RustyPipe::user_auth_login`] or [`RustyPipe::user_auth_wait_for_login`]
 /// 4. If the login is successful, the application receives a valid access/refresh token pair which can be used to access YouTube
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 pub struct OauthDeviceCode {
     device_code: String,
     /// Code to be shown to the user to log himself in
@@ -46,7 +47,19 @@ pub struct OauthDeviceCode {
     pub verification_url: String,
 }
 
-#[derive(Debug, Serialize)]
+/// Without the device code: who has it receives the login
+impl fmt::Debug for OauthDeviceCode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OauthDeviceCode")
+            .field("user_code", &self.user_code)
+            .field("expires_in", &self.expires_in)
+            .field("interval", &self.interval)
+            .field("verification_url", &self.verification_url)
+            .finish_non_exhaustive()
+    }
+}
+
+#[derive(Serialize)]
 struct OauthTokenRequest<'a> {
     client_id: &'static str,
     client_secret: &'static str,
@@ -57,7 +70,7 @@ struct OauthTokenRequest<'a> {
     grant_type: &'static str,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(untagged)]
 enum OauthTokenResponse {
     Ok(OauthTokenResponseInner),
@@ -68,19 +81,28 @@ enum OauthTokenResponse {
     },
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 struct OauthTokenResponseInner {
     access_token: String,
     refresh_token: Option<String>,
     expires_in: u32,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub(super) struct OauthToken {
     pub(super) access_token: String,
     pub(super) refresh_token: String,
     #[serde(with = "time::serde::rfc3339")]
     pub(super) expires_at: OffsetDateTime,
+}
+
+/// Without the tokens
+impl fmt::Debug for OauthToken {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("OauthToken")
+            .field("expires_at", &self.expires_at)
+            .finish_non_exhaustive()
+    }
 }
 
 impl OauthToken {
@@ -134,7 +156,7 @@ impl RustyPipe {
     /// the login attempt after a few seconds.
     /// The function [`RustyPipe::user_auth_wait_for_login`] does this automatically.
     pub async fn user_auth_login(&self, code: &OauthDeviceCode) -> Result<bool, Error> {
-        tracing::debug!("OAuth login attempt (user_code: {})", code.user_code);
+        tracing::debug!("OAuth login attempt");
 
         let token_request = OauthTokenRequest {
             client_id: OAUTH_CLIENT_ID,
