@@ -671,7 +671,15 @@ async fn the_answer_to_an_old_login_does_not_replace_the_current_one() {
 async fn per_call_cookie_is_not_cached_or_stored() {
     let rp = offline_client().await;
     let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
-    let _query = rp.query().user_auth_cookie(&cookie).authenticated();
+    let query = rp.query().user_auth_cookie(&cookie).authenticated();
+    let request = query
+        .with_fixed_login(ClientType::Desktop)
+        .request_builder(ClientType::Desktop, "browse", None)
+        .await
+        .unwrap()
+        .build()
+        .unwrap();
+    assert_eq!(cookies(&request), [USER_COOKIE]);
     assert!(rp.inner.cache.auth_cookie.read().unwrap().is_none());
 }
 

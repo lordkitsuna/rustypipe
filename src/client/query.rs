@@ -274,10 +274,10 @@ impl RustyPipeQuery {
 
     /// Set the YouTube visitor data ID
     ///
-    /// YouTube assigns a session cookie to each user which is used for personalized
-    /// recommendations. By default, RustyPipe does not send this cookie to preserve
-    /// user privacy. For requests that mandatate the cookie, a new one is requested
-    /// for every query.
+    /// YouTube gives each visitor an ID, which is used for personalized recommendations.
+    /// Every request names one. By default, anonymous requests pick a random ID from up to
+    /// 20 that RustyPipe requested itself, and each login has an ID of its own. They are
+    /// replaced over time and not stored.
     ///
     /// This option allows you to manually set the visitor data ID of your query,
     /// allowing you to get personalized recommendations or reproduce A/B tests.

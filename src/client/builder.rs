@@ -274,10 +274,11 @@ impl RustyPipeBuilder {
 
     /// Set the maximum number of retries for YouTube requests.
     ///
-    /// If a request fails because of a serverside error and retries are enabled,
-    /// RustyPipe waits 1 second before the next attempt.
+    /// A request is repeated after a timeout, a serverside error, too many requests
+    /// (status 429) or an answer that is incomplete or cannot be read. RustyPipe waits about
+    /// 1 second before the next attempt.
     ///
-    /// The wait time is doubled for subsequent attempts (including a bit of
+    /// The wait time is tripled for subsequent attempts, up to a minute (including a bit of
     /// random jitter to be less predictable).
     ///
     /// **Default value**: 2
@@ -287,7 +288,11 @@ impl RustyPipeBuilder {
         self
     }
 
-    /// Set the user agent used for making requests to the web API.
+    /// Set the user agent used for requests to YouTube Music without a login and for
+    /// fetching pages, feeds and search suggestions.
+    ///
+    /// The other clients have their own one: Desktop requests, and requests to YouTube Music
+    /// with a login, state that of the [`BrowserProfile`](crate::client::BrowserProfile).
     ///
     /// **Default value**: `Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0`
     /// (Firefox ESR on Debian)
@@ -393,10 +398,10 @@ impl RustyPipeBuilder {
 
     /// Set the YouTube visitor data ID
     ///
-    /// YouTube assigns a session cookie to each user which is used for personalized
-    /// recommendations. By default, RustyPipe does not send this cookie to preserve
-    /// user privacy. For requests that mandatate the cookie, a new one is requested
-    /// for every query.
+    /// YouTube gives each visitor an ID, which is used for personalized recommendations.
+    /// Every request names one. By default, anonymous requests pick a random ID from up to
+    /// 20 that RustyPipe requested itself, and each login has an ID of its own. They are
+    /// replaced over time and not stored.
     ///
     /// This option allows you to manually set the visitor data ID of your client,
     /// allowing you to get personalized recommendations or reproduce A/B tests.

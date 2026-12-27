@@ -90,7 +90,8 @@ pub struct InnertubeClientIdentity {
     pub name: &'static str,
     /// Numeric `clientName` value (0 = unverified, do not send).
     pub client_name: i32,
-    /// Client version string.
+    /// Client version string. For the web clients and the TV client this is the built-in
+    /// version; their requests state the current one, which is read from YouTube's pages.
     pub client_version: &'static str,
     /// OS name as sent for this client (empty when the client sends none).
     pub os_name: &'static str,
