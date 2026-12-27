@@ -1791,7 +1791,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(12000000),
     ),
     ArtistItem(
       id: "UCiY3z8HAGD6BlSNKVn2kSvQ",
@@ -1808,7 +1808,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(44600000),
     ),
     ArtistItem(
       id: "UCU6cE7pdJPc6DU2jSrKEsdQ",
@@ -1825,7 +1825,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(27300000),
     ),
     ArtistItem(
       id: "UC_z9AthnCGSAk_tZf-KqoFA",
@@ -1842,7 +1842,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(8170000),
     ),
     ArtistItem(
       id: "UChWPNW87QHcXAsw2mzlsYNw",
@@ -1859,7 +1859,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(4650000),
     ),
     ArtistItem(
       id: "UCPC0L1d253x-KuMNwa05TpA",
@@ -1876,7 +1876,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(50300000),
     ),
     ArtistItem(
       id: "UCedvOgsKFzcK3hA5taf3KoQ",
@@ -1893,7 +1893,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(54300000),
     ),
     ArtistItem(
       id: "UC1_liDR4fRFJgH4HoJeV8cw",
@@ -1910,7 +1910,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(12300000),
     ),
     ArtistItem(
       id: "UCMXDyVR2tclKWhbqNforSyA",
@@ -1927,7 +1927,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(24300000),
     ),
     ArtistItem(
       id: "UClYV6hHlupm_S_ObS1W-DYw",
@@ -1944,7 +1944,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(30200000),
     ),
     ArtistItem(
       id: "UCOUlVCyTJqvT9AHeUlbK03w",
@@ -1961,7 +1961,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(7830000),
     ),
     ArtistItem(
       id: "UCbn0GRdgsQtl9hlV-IqxFGg",
@@ -1978,7 +1978,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(10600000),
     ),
     ArtistItem(
       id: "UC8zFXOPlDTI5lhy3fAn6E5w",
@@ -1995,7 +1995,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(8220000),
     ),
     ArtistItem(
       id: "UCoC_a7lWbj2v7rt4ujp4n2A",
@@ -2012,7 +2012,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(8280000),
     ),
     ArtistItem(
       id: "UCSWKNHx2g_yk9VlErHqJaMw",
@@ -2029,7 +2029,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(4770000),
     ),
     ArtistItem(
       id: "UC7n3gWRN0vQzgiOKc51aZ4w",
@@ -2046,7 +2046,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(28600000),
     ),
     ArtistItem(
       id: "UC5xaQ6_dP7EGDmGLzVGZ1Ow",
@@ -2063,7 +2063,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(1770000),
     ),
     ArtistItem(
       id: "UCbBaYg2UToDaoOwo-R6xi4g",
@@ -2080,7 +2080,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(23200000),
     ),
     ArtistItem(
       id: "UCKEFjh4JL-OyMI8z3h5Coaw",
@@ -2097,7 +2097,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(35600000),
     ),
     ArtistItem(
       id: "UC4IAZ3dowcXyvVYBx4hucSQ",
@@ -2114,7 +2114,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(11600000),
     ),
     ArtistItem(
       id: "UCJKREB2c3dO8dgdo8FtdO_A",
@@ -2131,7 +2131,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(6940000),
     ),
     ArtistItem(
       id: "UCybEdRVR5u_WFoV-BLTEBiA",
@@ -2148,7 +2148,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(8900000),
     ),
     ArtistItem(
       id: "UCvWtix2TtWGe9kffqnwdaMw",
@@ -2165,7 +2165,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(1630000),
     ),
     ArtistItem(
       id: "UCiXhCjTprNP0nuQJ9UsLWeg",
@@ -2182,7 +2182,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(454000),
     ),
     ArtistItem(
       id: "UCpB_98tUTs3zSiOxZuGPnOA",
@@ -2199,7 +2199,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(20000000),
     ),
     ArtistItem(
       id: "UCyD3XWRK9ko-izf2nBSFitw",
@@ -2216,7 +2216,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(24700000),
     ),
     ArtistItem(
       id: "UCIpP8df8didoERprBbdZoWA",
@@ -2233,7 +2233,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(86200),
     ),
     ArtistItem(
       id: "UCKRnq8aBOCanYlffje7HyvA",
@@ -2250,7 +2250,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(9200000),
     ),
     ArtistItem(
       id: "UCw_m17sBd4GHxuK83-AZtuA",
@@ -2267,7 +2267,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(12200000),
     ),
     ArtistItem(
       id: "UCF5D9qC1TAQnFWa4oHuBZcA",
@@ -2284,7 +2284,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(12200000),
     ),
     ArtistItem(
       id: "UCTTcTeAszDGxALRSMkJH9FQ",
@@ -2301,7 +2301,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(25000000),
     ),
     ArtistItem(
       id: "UCprAFmT0C6O4X0ToEXpeFTQ",
@@ -2318,7 +2318,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(11500000),
     ),
     ArtistItem(
       id: "UCvUZUUxWhwtKLVQ9bVRjLEA",
@@ -2335,7 +2335,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(1950000),
     ),
     ArtistItem(
       id: "UC5IkSn-EFsUu3XANYklXc8g",
@@ -2352,7 +2352,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(824000),
     ),
     ArtistItem(
       id: "UCoPQ_TWm8JZ5nJv4a5BzSWA",
@@ -2369,7 +2369,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(25300000),
     ),
     ArtistItem(
       id: "UC0kxNxFQCK6d2spPz5Sme7Q",
@@ -2386,7 +2386,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(1140000),
     ),
     ArtistItem(
       id: "UCoIOOL7QKuBhQHVKL8y7BEQ",
@@ -2403,7 +2403,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(26800000),
     ),
     ArtistItem(
       id: "UC0aXrjVxG5pZr99v77wZdPQ",
@@ -2420,7 +2420,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(29500000),
     ),
     ArtistItem(
       id: "UC0PsqWsDU7JJKqztI8V6spA",
@@ -2437,7 +2437,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(3370000),
     ),
     ArtistItem(
       id: "UCwA5HHGsAlpU1UlhwWD52uA",
@@ -2454,7 +2454,7 @@ MusicCharts(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(362000),
     ),
   ],
   playlists: [

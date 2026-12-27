@@ -41,8 +41,8 @@ Paginator(
         ),
       ],
       channel: None,
-      track_count: None,
-      from_ytm: false,
+      track_count: Some(62),
+      from_ytm: true,
       is_podcast: false,
     ),
     MusicPlaylistItem(

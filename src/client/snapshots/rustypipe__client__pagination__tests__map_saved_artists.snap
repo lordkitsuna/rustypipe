@@ -20,7 +20,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(181000),
     ),
     ArtistItem(
       id: "UCAhzIe-pG3XuZzGzoF3X0YA",
@@ -37,7 +37,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(72800),
     ),
     ArtistItem(
       id: "UCXJkrGR8Pq2PsrpAKzmGnLA",
@@ -54,7 +54,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(541),
     ),
     ArtistItem(
       id: "UCp1Rxq0nIVoeljRfJn8yKbg",
@@ -71,7 +71,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(580000),
     ),
     ArtistItem(
       id: "UC7e8YXFjQLnKmxqRBZ7IwWw",
@@ -88,7 +88,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(148000),
     ),
     ArtistItem(
       id: "UCCLOqu8H6HeY3iShcAPn-qA",
@@ -105,7 +105,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(100000),
     ),
     ArtistItem(
       id: "UCDC9A-NGJwoEMyzULQWf4kw",
@@ -122,7 +122,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(8),
     ),
     ArtistItem(
       id: "UCgosMU69MpoCqhuS1JZj6Cw",
@@ -139,7 +139,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(1550000),
     ),
     ArtistItem(
       id: "UCK2ZLsY9Mb_dxZiZfKE3lGg",
@@ -156,7 +156,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(2710000),
     ),
     ArtistItem(
       id: "UCA-uIWGyE0n9YvJ-titY8zA",
@@ -173,7 +173,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(86400),
     ),
     ArtistItem(
       id: "UCZwxolUWIeUty9Ru39pKNIw",
@@ -190,7 +190,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(287000),
     ),
     ArtistItem(
       id: "UCgM_Xg_Fmud497MdTPA3vTQ",
@@ -207,7 +207,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(33900),
     ),
     ArtistItem(
       id: "UC47yhBXrBIM5glZahA2nHqA",
@@ -224,7 +224,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(15800),
     ),
     ArtistItem(
       id: "UCtKjWSYT3K5Kapp8ijffdqg",
@@ -241,7 +241,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(37200),
     ),
     ArtistItem(
       id: "UC4OHFyfFMFfJAVDwPhgWPQg",
@@ -258,7 +258,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(693000),
     ),
     ArtistItem(
       id: "UCKvQnv9ldMbsIQcv1nEd8hw",
@@ -275,7 +275,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(70),
     ),
     ArtistItem(
       id: "UC6w-5zGi-f14mEqaZ1ELNSg",
@@ -292,7 +292,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(33100),
     ),
     ArtistItem(
       id: "UCBNkQnYHkB48rIsYc2E05KA",
@@ -309,7 +309,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(105000),
     ),
     ArtistItem(
       id: "UCe84h-P4fPif21lyK5vLcww",
@@ -326,7 +326,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(108000),
     ),
     ArtistItem(
       id: "UC4olRzWJj1o2mgbyTBmeaBw",
@@ -343,7 +343,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(148000),
     ),
     ArtistItem(
       id: "UCvxPDEZ_Mn0UVKgGrQ-4ZFQ",
@@ -360,7 +360,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(31000),
     ),
     ArtistItem(
       id: "UCxO_-oK9EPp4hXj42aY1aVQ",
@@ -377,7 +377,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(102000),
     ),
     ArtistItem(
       id: "UClWYTAbTNH9p80shT8yPHqg",
@@ -394,7 +394,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(306000),
     ),
     ArtistItem(
       id: "UCE7_p3lcXA-YXRZp2PjrgYw",
@@ -411,7 +411,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(1090000),
     ),
     ArtistItem(
       id: "UCLnMizH28AmXN6mqbAKwfgQ",
@@ -428,7 +428,7 @@ Paginator(
           height: 120,
         ),
       ],
-      subscriber_count: None,
+      subscriber_count: Some(14300),
     ),
   ],
   ctoken: Some("4qmFsgJiEh5GRW11c2ljX2xpYnJhcnlfY29ycHVzX2FydGlzdHMaQENCbDZJME5vWjB0R1FXOUZRMEZCVVVGU1NVMURUM3BHYjNKelIwVk5RMjU2Y1ZWRVIwRkJnZ01HS2dRSUFCQUI%3D"),
