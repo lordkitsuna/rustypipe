@@ -103,7 +103,7 @@ fn map_ytm_paginator<T: FromYtItem>(
 
 fn continuation_items(response: response::Continuation) -> MapResult<Vec<YouTubeListItem>> {
     let actions = response.on_response_received_actions.unwrap_or_default();
-    let mut res = MapResult::default();
+    let mut res: MapResult<Vec<YouTubeListItem>> = MapResult::default();
 
     if actions.c.is_empty() {
         if let Some(contents) = response.continuation_contents {
