@@ -416,8 +416,10 @@ impl From<DrmFamily> for crate::model::DrmSystem {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DrmLicense {
     pub status: String,
-    pub license: Secret,
-    pub authorized_formats: Vec<AuthorizedFormat>,
+    /// Only if the status is OK
+    pub license: Option<Secret>,
+    #[serde(default)]
+    pub authorized_formats: MapResult<Vec<AuthorizedFormat>>,
 }
 
 #[derive(Debug, Deserialize)]

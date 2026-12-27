@@ -1021,26 +1021,35 @@ impl MapResponse<DrmLicense> for response::DrmLicense {
             return Err(ExtractionError::InvalidData(self.status.into()));
         }
 
-        let license = DrmLicense {
-            license: data_encoding::BASE64URL
-                .decode(self.license.as_str().as_bytes())
-                .map_err(|_| ExtractionError::InvalidData("license: invalid b64".into()))?,
-            authorized_formats: self
-                .authorized_formats
-                .into_iter()
-                .filter_map(|f| {
-                    let key: Option<[u8; 16]> = data_encoding::BASE64URL
-                        .decode(f.key_id.as_bytes())
-                        .ok()
-                        .and_then(|k| k.try_into().ok());
-                    key.map(|k| (f.track_type.into(), k))
-                })
-                .collect(),
-        };
+        let license = self
+            .license
+            .ok_or(ExtractionError::InvalidData("no license".into()))?;
+        let license = data_encoding::BASE64URL
+            .decode(license.as_str().as_bytes())
+            .map_err(|_| ExtractionError::InvalidData("license: invalid b64".into()))?;
+
+        let mut warnings = self.authorized_formats.warnings;
+        let mut authorized_formats = Vec::new();
+        for format in self.authorized_formats.c {
+            let key: Option<[u8; 16]> = data_encoding::BASE64URL
+                .decode(format.key_id.as_bytes())
+                .ok()
+                .and_then(|key| key.try_into().ok());
+            match key {
+                Some(key) => authorized_formats.push((format.track_type.into(), key)),
+                None => warnings.push(format!(
+                    "license: invalid key ID of the {:?} track",
+                    format.track_type
+                )),
+            }
+        }
 
         Ok(MapResult {
-            c: license,
-            warnings: Vec::new(),
+            c: DrmLicense {
+                license,
+                authorized_formats,
+            },
+            warnings,
         })
     }
 }
@@ -1416,6 +1425,45 @@ mod tests {
             asked_clients(Some(true), &[ClientType::Tv], unsupported),
             (vec![(ClientType::Tv, true)], false)
         );
+    }
+
+    fn map_license(
+        answer: serde_json::Value,
+    ) -> Result<MapResult<DrmLicense>, ExtractionError> {
+        serde_json::from_value::<response::DrmLicense>(answer)
+            .expect("the answer is readable")
+            .map_response(&MapRespCtx::test("dQw4w9WgXcQ"))
+    }
+
+    #[test]
+    fn refused_licenses_name_the_status() {
+        let error = map_license(serde_json::json!({"status": "LICENSE_STATUS_REFUSED"}))
+            .err()
+            .expect("there is no license");
+        assert!(
+            error.to_string().contains("LICENSE_STATUS_REFUSED"),
+            "{error}"
+        );
+    }
+
+    #[test]
+    fn unreadable_license_formats_leave_a_warning() {
+        let map_res = map_license(serde_json::json!({
+            "status": "LICENSE_STATUS_OK",
+            "license": "AQID",
+            "authorizedFormats": [
+                {"trackType": "DRM_TRACK_TYPE_SD", "keyId": "AAAAAAAAAAAAAAAAAAAAAA=="},
+                {"trackType": "DRM_TRACK_TYPE_HD", "keyId": "AAAA"},
+                {"trackType": "DRM_TRACK_TYPE_NEW", "keyId": "AAAAAAAAAAAAAAAAAAAAAA=="},
+            ],
+        }))
+        .expect("one format is readable");
+        assert_eq!(map_res.c.license, [1, 2, 3]);
+        assert_eq!(
+            map_res.c.authorized_formats,
+            [(crate::model::DrmTrackType::Sd, [0; 16])]
+        );
+        assert_eq!(map_res.warnings.len(), 2, "{:?}", map_res.warnings);
     }
 
     #[test]
