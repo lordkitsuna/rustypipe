@@ -301,6 +301,18 @@ impl RustyPipeQuery {
     }
 }
 
+/// The target an answer names. Its ID ends up in URLs and file names, so it must
+/// have the format of such IDs, like one from a link.
+fn checked_target(target: UrlTarget) -> Result<MapResult<UrlTarget>, ExtractionError> {
+    target
+        .validate()
+        .map_err(|e| ExtractionError::WrongResult(e.to_string()))?;
+    Ok(MapResult {
+        c: target,
+        warnings: Vec::new(),
+    })
+}
+
 /// The channel ID inside the browse ID of an artist's discography page
 fn discography_channel_id(browse_id: &str) -> Option<&str> {
     browse_id
@@ -314,12 +326,9 @@ impl MapResponse<UrlTarget> for response::ResolvedUrl {
         // A clip URL (`/clip/<id>`) resolves to a
         // watch endpoint — the clipped video.
         if let NavigationEndpoint::Watch { watch_endpoint } = self.endpoint {
-            return Ok(MapResult {
-                c: UrlTarget::Video {
-                    id: watch_endpoint.video_id,
-                    start_time: watch_endpoint.start_time_seconds,
-                },
-                warnings: Vec::new(),
+            return checked_target(UrlTarget::Video {
+                id: watch_endpoint.video_id,
+                start_time: watch_endpoint.start_time_seconds,
             });
         }
         if let NavigationEndpoint::Browse {
@@ -330,12 +339,62 @@ impl MapResponse<UrlTarget> for response::ResolvedUrl {
                 .and_then(|pt| pt.to_url_target(browse_endpoint.browse_id))
                 .ok_or(ExtractionError::InvalidData(Cow::Borrowed("No page type")))?;
 
-            Ok(MapResult {
-                c: target,
-                warnings: Vec::new(),
-            })
+            checked_target(target)
         } else {
             Err(ExtractionError::InvalidData(Cow::Borrowed("No browse ID")))
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    fn map(endpoint: serde_json::Value) -> Result<UrlTarget, ExtractionError> {
+        let answer: response::ResolvedUrl =
+            serde_json::from_value(json!({ "endpoint": endpoint })).unwrap();
+        answer
+            .map_response(&MapRespCtx::test(""))
+            .map(|mapped| mapped.c)
+    }
+
+    fn channel(id: &str) -> serde_json::Value {
+        json!({
+            "browseEndpoint": { "browseId": id },
+            "commandMetadata": {
+                "webCommandMetadata": { "webPageType": "WEB_PAGE_TYPE_CHANNEL" },
+            },
+        })
+    }
+
+    #[test]
+    fn answers_with_malformed_ids_are_refused() {
+        let id = "UC2DjFE7Xf11URZqWBigcVOQ";
+        assert_eq!(
+            map(channel(id)).unwrap(),
+            UrlTarget::Channel { id: id.to_owned() }
+        );
+        let id = "dQw4w9WgXcQ";
+        assert_eq!(
+            map(json!({ "watchEndpoint": { "videoId": id } })).unwrap(),
+            UrlTarget::Video {
+                id: id.to_owned(),
+                start_time: 0
+            }
+        );
+
+        for endpoint in [
+            channel("../../UC2DjFE7Xf11URZqWBigcVOQ"),
+            channel("UC2DjFE7Xf11URZqWBigcVOQ&user=x"),
+            json!({ "watchEndpoint": { "videoId": "../dQw4w9WgXcQ" } }),
+        ] {
+            let error = map(endpoint).unwrap_err();
+            assert!(
+                matches!(error, ExtractionError::WrongResult(_)),
+                "{error:?}"
+            );
         }
     }
 }
