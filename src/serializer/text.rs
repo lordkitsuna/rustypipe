@@ -263,25 +263,26 @@ impl StyleRun {
         }
     }
 
-    fn covers(&self, index: usize) -> bool {
-        (self.start_index..self.start_index.saturating_add(self.length)).contains(&index)
+    fn end_index(&self) -> usize {
+        self.start_index.saturating_add(self.length)
     }
 }
 
 /// Join links and styles, which may overlap, to a list of runs that do not, in the order
 /// of the text. Links stay whole and have no style.
-fn join_runs(links: Vec<CommandRun>, styles: Vec<StyleRun>) -> Vec<AttributedTextRun> {
+fn join_runs(links: Vec<CommandRun>, mut styles: Vec<StyleRun>) -> Vec<AttributedTextRun> {
     let mut links = links
         .into_iter()
         .map(AttributedTextRun::from)
         .collect::<Vec<_>>();
     links.sort_by_key(|link| link.start_index);
+    styles.sort_by_key(|run| run.start_index);
 
     // The style can only change at these places
     let mut bounds = styles
         .iter()
         .filter(|run| run.style().is_styled())
-        .flat_map(|run| [run.start_index, run.start_index.saturating_add(run.length)])
+        .flat_map(|run| [run.start_index, run.end_index()])
         .collect::<Vec<_>>();
     if bounds.is_empty() {
         return links;
@@ -295,21 +296,40 @@ fn join_runs(links: Vec<CommandRun>, styles: Vec<StyleRun>) -> Vec<AttributedTex
     bounds.sort_unstable();
     bounds.dedup();
 
+    // The answer decides how many runs there are, so go through them only once. Of all runs
+    // that began so far, the one that ends last tells whether a place is covered.
+    let mut next_links = links.iter().peekable();
+    let mut next_styles = styles.iter().peekable();
+    let mut links_end = 0;
+    let mut bold_end = 0;
+    let mut italic_end = 0;
+    let mut strikethrough_end = 0;
+
     let mut runs: Vec<AttributedTextRun> = Vec::new();
     for (start, end) in bounds.iter().copied().zip(bounds.iter().copied().skip(1)) {
-        let is_link = links.iter().any(|link| {
-            (link.start_index..link.start_index.saturating_add(link.length)).contains(&start)
-        });
-        if is_link {
+        while let Some(link) = next_links.next_if(|link| link.start_index <= start) {
+            links_end = links_end.max(link.start_index.saturating_add(link.length));
+        }
+        while let Some(run) = next_styles.next_if(|run| run.start_index <= start) {
+            let style = run.style();
+            if style.bold {
+                bold_end = bold_end.max(run.end_index());
+            }
+            if style.italic {
+                italic_end = italic_end.max(run.end_index());
+            }
+            if style.strikethrough {
+                strikethrough_end = strikethrough_end.max(run.end_index());
+            }
+        }
+        if start < links_end {
             continue;
         }
-        let mut style = Style::default();
-        for run in styles.iter().filter(|run| run.covers(start)) {
-            let other = run.style();
-            style.bold |= other.bold;
-            style.italic |= other.italic;
-            style.strikethrough |= other.strikethrough;
-        }
+        let style = Style {
+            bold: start < bold_end,
+            italic: start < italic_end,
+            strikethrough: start < strikethrough_end,
+        };
         if style.is_styled() {
             runs.push(AttributedTextRun {
                 start_index: start,
@@ -832,6 +852,7 @@ impl<'de> DeserializeAs<'de, String> for AccessibilityText {
 mod tests {
     use std::fs::File;
     use std::io::BufReader;
+    use std::time::{Duration, Instant};
 
     use path_macro::path;
     use rstest::rstest;
@@ -1246,6 +1267,27 @@ mod tests {
             ]
         );
         assert!(matches!(&res.ln.0[1], TextComponent::Web { .. }));
+    }
+
+    /// The time must not grow with the square of the number of runs (minutes for this text)
+    #[test]
+    fn t_attributed_many_runs() {
+        const RUNS: usize = 100_000;
+
+        let style_runs = (0..RUNS)
+            .map(|i| format!(r#"{{"startIndex":{},"length":1,"italic":true}}"#, i * 2))
+            .collect::<Vec<_>>()
+            .join(",");
+        let test_json = format!(
+            r#"{{"ln":{{"content":"{}","styleRuns":[{style_runs}]}}}}"#,
+            "ab".repeat(RUNS)
+        );
+
+        let start = Instant::now();
+        let res = serde_json::from_str::<SAttributed>(&test_json).unwrap();
+        let elapsed = start.elapsed();
+        assert_eq!(res.ln.0.len(), RUNS * 2);
+        assert!(elapsed < Duration::from_secs(20), "took {elapsed:?}");
     }
 
     #[test]
