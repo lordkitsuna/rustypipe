@@ -9,7 +9,7 @@ use rustypipe::client::{ClientType, RustyPipe};
 use rustypipe::model::{AudioCodec, UrlTarget};
 use rustypipe::param::StreamFilter;
 use rustypipe_downloader::{
-    DownloadError, DownloadQuery, DownloadVideo, Downloader, DownloaderBuilder,
+    DownloadError, DownloadQuery, DownloadResult, DownloadVideo, Downloader, DownloaderBuilder,
 };
 
 use crate::args::{DownloadArgs, DownloadTarget};
@@ -51,7 +51,7 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
 
     match url_target {
         UrlTarget::Video { id, .. } => {
-            download_video(&dl, &id, &target, cts.as_deref()).await;
+            download_video(&dl, &id, &target, cts.as_deref()).await?;
         }
         UrlTarget::Channel { id } => {
             target.assert_dir();
@@ -135,14 +135,23 @@ async fn download_video(
     id: &str,
     target: &DownloadTarget,
     client_types: Option<&[ClientType]>,
-) {
+) -> anyhow::Result<()> {
     let mut q = target.apply(dl.id(id));
     if let Some(client_types) = client_types {
         q = q.client_types(client_types);
     }
-    let res = q.download().await;
-    if let Err(e) = res {
-        tracing::error!("[{id}]: {e}")
+    check_download(id, q.download().await)
+}
+
+/// Turn a failed download into an error. An existing file is only reported.
+fn check_download(id: &str, res: Result<DownloadResult, DownloadError>) -> anyhow::Result<()> {
+    match res {
+        Ok(_) => Ok(()),
+        Err(e @ DownloadError::Exists(_)) => {
+            tracing::error!("[{id}]: {e}");
+            Ok(())
+        }
+        Err(e) => Err(anyhow::anyhow!("[{id}]: {e}")),
     }
 }
 
@@ -199,4 +208,17 @@ async fn download_videos(
         anyhow::bail!("{n_failed} downloads failed");
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+
+    #[test]
+    fn failed_download_is_an_error() {
+        check_download("id", Err(DownloadError::Source("no stream found".into()))).unwrap_err();
+        check_download("id", Err(DownloadError::Exists(PathBuf::from("a.mp4")))).unwrap();
+    }
 }

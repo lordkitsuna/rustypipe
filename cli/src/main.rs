@@ -54,7 +54,7 @@ impl Write for ProgWriter {
 #[tokio::main]
 async fn main() {
     if let Err(e) = Box::pin(run()).await {
-        println!("{} {}", "Error:".red().bold(), e);
+        anstream::eprintln!("{} {e:#}", "Error:".red().bold());
         process::exit(1);
     }
 }
