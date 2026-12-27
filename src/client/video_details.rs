@@ -628,7 +628,8 @@ fn map_comment(
         publish_date: timeago::parse_timeago_dt_or_warn(lang, &c.published_time_text, warnings),
         publish_date_txt: c.published_time_text,
         like_count: match c.vote_count {
-            Some(txt) => util::parse_numeric_or_warn(&txt, warnings),
+            // `1.2K` from 1000 likes on
+            Some(txt) => util::parse_large_numstr_or_warn(&txt, lang, warnings),
             None => Some(0),
         },
         reply_count: u32::try_from(c.reply_count).unwrap_or(u32::MAX),
@@ -897,6 +898,27 @@ mod tests {
         for comment in map_res.c.items {
             assert!(comment.replies.authenticated);
         }
+    }
+
+    /// Comments with many likes state a shortened number
+    #[test]
+    fn large_like_count_of_a_comment() {
+        let json_path = path!(*TESTFILES / "video_details" / "comments_top.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let comment = json
+            .pointer_mut(
+                "/onResponseReceivedEndpoints/1/reloadContinuationItemsCommand/continuationItems/0\
+                 /commentThreadRenderer/comment/commentRenderer",
+            )
+            .unwrap();
+        comment["voteCount"] = serde_json::json!({ "simpleText": "1.2K" });
+
+        let comments: response::VideoComments = serde_json::from_value(json).unwrap();
+        let map_res = comments.map_response(&MapRespCtx::test("")).unwrap();
+        assert_eq!(map_res.c.items[0].like_count, Some(1200));
+        assert!(map_res.warnings.is_empty(), "{:?}", map_res.warnings);
     }
 
     /// The next page and the replies are fetched by the visitor who got this page
