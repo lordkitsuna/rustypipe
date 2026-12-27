@@ -6,3 +6,6 @@
 rustypipe_reports
 rustypipe_cache*.json
 bg_snapshot.bin
+
+# Working notes of agent sessions
+/.agent-tmp/
