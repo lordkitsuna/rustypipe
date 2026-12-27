@@ -40,7 +40,14 @@ thiserror.workspace = true
 futures-util.workspace = true
 reqwest = { workspace = true, features = ["stream"] }
 rand.workspace = true
-tokio = { workspace = true, features = ["macros", "fs", "process"] }
+tokio = { workspace = true, features = [
+    "macros",
+    "fs",
+    "process",
+    "io-util",
+    "rt",
+    "time",
+] }
 indicatif = { workspace = true, optional = true }
 filenamify.workspace = true
 tracing.workspace = true

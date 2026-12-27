@@ -18,7 +18,7 @@ pub enum DownloadError {
     #[error("http error: {0}")]
     Http(#[source] reqwest::Error),
     /// 403 error trying to download video
-    #[error("YouTube returned 403 error; visitor_data={}", .visitor_data.as_deref().unwrap_or_default())]
+    #[error("YouTube returned 403 error to client {client_type:?}")]
     Forbidden {
         /// Client type used to fetch the failed stream
         client_type: ClientType,

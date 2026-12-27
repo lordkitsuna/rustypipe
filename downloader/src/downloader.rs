@@ -11,6 +11,7 @@ use rustypipe::model::traits::YtEntity;
 use rustypipe::model::TrackItem;
 use rustypipe::param::StreamFilter;
 
+use crate::dest::DownloadDest;
 use crate::query::DownloadQuery;
 use crate::reservation::ActivePaths;
 use crate::video::{DownloadVideo, DownloadVideoFormat};
