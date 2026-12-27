@@ -5,6 +5,7 @@ use std::sync::RwLock;
 
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
+use tokio::sync::Mutex as AsyncMutex;
 use tokio::sync::RwLock as AsyncRwLock;
 
 use crate::deobfuscate::DeobfData;
@@ -24,6 +25,8 @@ pub(super) struct CacheHolder {
     pub(super) deobf: AsyncRwLock<CacheEntry<DeobfData>>,
     pub(super) oauth_token: RwLock<Option<OauthToken>>,
     pub(super) auth_cookie: RwLock<Option<AuthCookie>>,
+    /// Held while the cache is written to the storage
+    pub(super) storing: AsyncMutex<()>,
 }
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize)]
@@ -213,6 +216,9 @@ impl RustyPipe {
 
     /// Write the current cache data to the storage backend.
     pub(super) async fn store_cache(&self) {
+        // One at a time, from reading the data to writing it: otherwise an older
+        // state could be written last, or two writes mix in one file.
+        let _storing = self.inner.cache.storing.lock().await;
         let mut cache_clients = HashMap::new();
         for (c, lk) in &self.inner.cache.clients {
             let v = lk.read().await.clone();

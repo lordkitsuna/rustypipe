@@ -1,9 +1,15 @@
 //! Offline tests of the requests the client builds, and live ones of what it extracts
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
 use reqwest::Request;
 use rstest::rstest;
 use time::OffsetDateTime;
 
+use crate::cache::CacheStorage;
 use crate::error::{AuthError, Error};
 
 use super::client_cache::{CacheEntry, ClientData};
@@ -348,6 +354,48 @@ async fn client_wide_cookie_still_works_without_a_per_call_cookie() {
         .build()
         .unwrap();
     assert!(cookies(&req).contains(&GLOBAL_COOKIE));
+}
+
+/// A storage that notices when two writes overlap
+#[derive(Default)]
+struct SlowStorage {
+    writing: AtomicBool,
+    overlapped: Arc<AtomicBool>,
+}
+
+impl CacheStorage for SlowStorage {
+    fn write(&self, _data: &str) {
+        if self.writing.swap(true, Ordering::SeqCst) {
+            self.overlapped.store(true, Ordering::SeqCst);
+        }
+        thread::sleep(Duration::from_millis(100));
+        self.writing.store(false, Ordering::SeqCst);
+    }
+
+    fn read(&self) -> Option<String> {
+        None
+    }
+}
+
+#[test]
+fn the_cache_is_stored_by_one_task_at_a_time() {
+    let storage = SlowStorage::default();
+    let overlapped = Arc::clone(&storage.overlapped);
+    let rp = RustyPipe::builder()
+        .storage(Box::new(storage))
+        .no_botguard()
+        .build()
+        .unwrap();
+    let threads: Vec<_> = (0..3)
+        .map(|_| {
+            let rp = rp.clone();
+            thread::spawn(move || tokio_test::block_on(rp.store_cache()))
+        })
+        .collect();
+    for thread in threads {
+        thread.join().unwrap();
+    }
+    assert!(!overlapped.load(Ordering::SeqCst), "two writes overlapped");
 }
 
 /// A refresh that ends after a logout or a new login must not bring the old

@@ -8,6 +8,7 @@ use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use reqwest::ClientBuilder;
+use tokio::sync::Mutex as AsyncMutex;
 use tokio::sync::RwLock as AsyncRwLock;
 
 use crate::cache::{CacheStorage, FileStorage, DEFAULT_CACHE_FILE};
@@ -182,6 +183,7 @@ impl RustyPipeBuilder {
                     deobf: AsyncRwLock::new(cdata.deobf),
                     oauth_token: RwLock::new(cdata.oauth_token),
                     auth_cookie: RwLock::new(cdata.auth_cookie),
+                    storing: AsyncMutex::new(()),
                 },
                 default_opts: self.default_opts,
                 user_agent,
