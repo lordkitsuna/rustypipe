@@ -3,8 +3,10 @@
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use regex::Regex;
 use reqwest::Client;
@@ -20,6 +22,9 @@ use crate::util;
 /// The evaluated solver of one player version
 pub struct Deobfuscator {
     ctx: Context,
+    timer: Arc<RunTimer>,
+    /// Longest run of one signature or `n` transform
+    call_limit: Duration,
 }
 
 /// The evaluated solver of the current player, shared by every player request. Evaluating the 4+ MB preprocessed
@@ -151,9 +156,10 @@ impl Deobfuscator {
 
     /// Instantiate a new deobfuscator with the given data
     pub fn new(data: &DeobfData) -> Result<Self, DeobfError> {
-        let rt = Runtime::new()?;
+        let (rt, timer) = limited_runtime()?;
         let ctx = Context::full(&rt)?;
         ctx.with(|ctx| {
+            timer.start(EVALUATE_TIME_LIMIT);
             let mut opts = EvalOptions::default();
             opts.strict = false;
             ctx.eval_with_options::<(), _>(data.sig_fn.as_bytes(), opts)?;
@@ -161,7 +167,11 @@ impl Deobfuscator {
             opts.strict = false;
             ctx.eval_with_options::<(), _>(data.nsig_fn.as_bytes(), opts)
         })?;
-        Ok(Self { ctx })
+        Ok(Self {
+            ctx,
+            timer,
+            call_limit: CALL_TIME_LIMIT,
+        })
     }
 
     /// Deobfuscate the `s` parameter from the `signature_cipher` field
@@ -180,7 +190,12 @@ impl Deobfuscator {
 
     /// The arguments and results are parts of signed URLs: never log them.
     fn call(&self, fn_name: &str, arg: &str) -> Result<String, rquickjs::Error> {
-        self.ctx.with(|ctx| call_fn(&ctx, fn_name, arg))
+        self.ctx.with(|ctx| {
+            // Started once this call has the engine for itself, so that
+            // waiting for another call does not count.
+            self.timer.start(self.call_limit);
+            call_fn(&ctx, fn_name, arg)
+        })
     }
 }
 
@@ -196,6 +211,55 @@ const EJS_MAX_STACK_BYTES: usize = 16 * 1024 * 1024;
 /// Native stack of the thread that runs the solver (must exceed the
 /// QuickJS budget above).
 const EJS_THREAD_STACK_BYTES: usize = 32 * 1024 * 1024;
+/// Memory limit of each engine. The solver holds the syntax tree of the whole
+/// player; the limit is far above that and only stops a runaway script.
+const MAX_MEMORY_BYTES: usize = 2 * 1024 * 1024 * 1024;
+/// Longest run of the solver (normally a few seconds)
+const SOLVE_TIME_LIMIT: Duration = Duration::from_secs(120);
+/// Longest evaluation of a preprocessed player (normally under a second)
+const EVALUATE_TIME_LIMIT: Duration = Duration::from_secs(30);
+/// Longest run of one signature or `n` transform (normally milliseconds)
+const CALL_TIME_LIMIT: Duration = Duration::from_secs(5);
+
+/// The deadline of the script an engine is running. The engine asks for it
+/// regularly and throws an exception once it has passed.
+struct RunTimer {
+    created: Instant,
+    /// Milliseconds after `created`
+    deadline: AtomicU64,
+}
+
+impl RunTimer {
+    /// Allow the script that is started next to run for `limit`
+    fn start(&self, limit: Duration) {
+        let deadline = self.created.elapsed().saturating_add(limit);
+        self.deadline
+            .store(whole_milliseconds(deadline), Ordering::Relaxed);
+    }
+
+    fn is_expired(&self) -> bool {
+        whole_milliseconds(self.created.elapsed()) > self.deadline.load(Ordering::Relaxed)
+    }
+}
+
+fn whole_milliseconds(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+}
+
+/// An engine with a memory limit, and the timer that limits its scripts. No
+/// script runs before [`RunTimer::start`] is called.
+fn limited_runtime() -> Result<(Runtime, Arc<RunTimer>), rquickjs::Error> {
+    let rt = Runtime::new()?;
+    rt.set_memory_limit(MAX_MEMORY_BYTES);
+    let timer = Arc::new(RunTimer {
+        created: Instant::now(),
+        deadline: AtomicU64::new(0),
+    });
+    let handler_timer = Arc::clone(&timer);
+    rt.set_interrupt_handler(Some(Box::new(move || handler_timer.is_expired())));
+    Ok((rt, timer))
+}
+
 /// QuickJS lacks `structuredClone`, which the solver uses on its own AST
 /// templates (plain objects, arrays, primitives, regexes).
 const EJS_PRELUDE: &str = r#"
@@ -226,10 +290,11 @@ fn ejs_preprocess(player_js: &str) -> Result<String, DeobfError> {
 }
 
 fn ejs_preprocess_on_this_thread(player_js: &str) -> Result<String, DeobfError> {
-    let rt = Runtime::new()?;
+    let (rt, timer) = limited_runtime()?;
     rt.set_max_stack_size(EJS_MAX_STACK_BYTES);
     let ctx = Context::full(&rt)?;
     ctx.with(|ctx| {
+        timer.start(SOLVE_TIME_LIMIT);
         let run = || -> rquickjs::Result<Object> {
             ctx.eval::<(), _>(EJS_LIB)?;
             ctx.eval::<(), _>(EJS_PRELUDE)?;
@@ -359,6 +424,26 @@ mod tests {
         assert!(
             Deobfuscator::new(&plain).is_ok(),
             "code that defines only `deobf_sig` evaluates"
+        );
+    }
+
+    #[test]
+    fn t_endless_script_is_stopped() {
+        let data = DeobfData {
+            sig_fn: ejs_wrapper("_result.sig=(a)=>{while(true){}};_result.n=(a)=>'x'+a.slice(1);"),
+            ..DeobfData::default()
+        };
+        let mut deobf = Deobfuscator::new(&data).unwrap();
+        deobf.call_limit = Duration::from_millis(50);
+        assert!(
+            deobf.deobfuscate_sig("abc").is_err(),
+            "the endless signature function is interrupted"
+        );
+        deobf.call_limit = CALL_TIME_LIMIT;
+        assert_eq!(
+            deobf.deobfuscate_nsig("abc").unwrap(),
+            "xbc",
+            "the engine still works after an interruption"
         );
     }
 
