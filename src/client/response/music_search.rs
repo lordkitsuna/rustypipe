@@ -30,7 +30,10 @@ pub(crate) struct Contents {
     pub tabbed_search_results_renderer: ContentsRenderer<Tab<SectionList<ItemSection>>>,
 }
 
-#[allow(clippy::enum_variant_names)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the variants are named after YouTube's renderers"
+)]
 #[serde_as]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

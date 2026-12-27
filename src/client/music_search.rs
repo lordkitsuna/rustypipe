@@ -168,23 +168,26 @@ impl<T: FromYtItem> MapResponse<MusicSearchResult<T>> for response::MusicSearch 
         let mut ctoken = None;
         let mut mapper = MusicListMapper::new(ctx.lang);
 
-        sections.into_iter().for_each(|section| match section {
-            response::music_search::ItemSection::MusicShelfRenderer(shelf) => {
-                mapper.map_response(shelf.contents);
-                if let Some(cont) = shelf.continuations.into_iter().next() {
-                    ctoken = Some(cont.next_continuation_data.continuation);
+        for section in sections {
+            match section {
+                response::music_search::ItemSection::MusicShelfRenderer(shelf) => {
+                    mapper.map_response(shelf.contents);
+                    if let Some(cont) = shelf.continuations.into_iter().next() {
+                        ctoken = Some(cont.next_continuation_data.continuation);
+                    }
                 }
-            }
-            response::music_search::ItemSection::MusicCardShelfRenderer(card) => {
-                mapper.map_card(card);
-            }
-            response::music_search::ItemSection::ItemSectionRenderer { contents } => {
-                if let Some(corrected) = contents.into_iter().next() {
-                    corrected_query = Some(corrected.showing_results_for_renderer.corrected_query);
+                response::music_search::ItemSection::MusicCardShelfRenderer(card) => {
+                    mapper.map_card(card);
                 }
+                response::music_search::ItemSection::ItemSectionRenderer { contents } => {
+                    if let Some(corrected) = contents.into_iter().next() {
+                        corrected_query =
+                            Some(corrected.showing_results_for_renderer.corrected_query);
+                    }
+                }
+                response::music_search::ItemSection::None => {}
             }
-            response::music_search::ItemSection::None => {}
-        });
+        }
 
         let ctoken = ctoken.or(mapper.ctoken.clone());
         let map_res = mapper.conv_items();

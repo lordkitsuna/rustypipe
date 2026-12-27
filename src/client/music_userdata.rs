@@ -164,9 +164,7 @@ impl MapResponse<Paginator<HistoryItem<TrackItem>>> for response::MusicHistory {
         let mut map_res = MapResult::default();
 
         for shelf in contents.contents {
-            let shelf = if let response::music_item::ItemSection::MusicShelfRenderer(s) = shelf {
-                s
-            } else {
+            let response::music_item::ItemSection::MusicShelfRenderer(shelf) = shelf else {
                 continue;
             };
             let mut mapper = MusicListMapper::new(ctx.lang);

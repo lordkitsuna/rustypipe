@@ -150,18 +150,8 @@ fn map_artist_page(
     ctx: &MapRespCtx<'_>,
     skip_extendables: bool,
 ) -> Result<MapResult<(MusicArtist, bool)>, ExtractionError> {
-    let contents = match res.contents {
-        Some(c) => c,
-        None => {
-            if res.microformat.microformat_data_renderer.noindex {
-                return Err(ExtractionError::NotFound {
-                    id: ctx.id.to_owned(),
-                    msg: "no contents".into(),
-                });
-            } else {
-                return Err(ExtractionError::InvalidData("no contents".into()));
-            }
-        }
+    let Some(contents) = res.contents else {
+        return Err(res.microformat.missing_contents_error(ctx.id));
     };
 
     let header = res
@@ -282,8 +272,10 @@ fn map_artist_page(
 
     let mut mapped = mapper.group_items();
 
-    static WIKIPEDIA_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"\(?https://[a-z\d-]+\.wikipedia.org/wiki/[^\s]+").unwrap());
+    static WIKIPEDIA_REGEX: Lazy<Regex> = Lazy::new(|| {
+        Regex::new(r"\(?https://[a-z\d-]+\.wikipedia.org/wiki/[^\s]+")
+            .expect("the pattern is a valid constant")
+    });
     let wikipedia_url = header.description.as_deref().and_then(|h| {
         WIKIPEDIA_REGEX.captures(h).and_then(|c| c.get(0)).map(|m| {
             let m = m.as_str();

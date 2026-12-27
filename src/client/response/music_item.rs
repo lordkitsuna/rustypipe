@@ -2,6 +2,7 @@ use serde::Deserialize;
 use serde_with::rust::deserialize_ignore_any;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
+use crate::error::ExtractionError;
 use crate::model::traits::FromYtItem;
 use crate::model::{
     self, AlbumId, AlbumItem, AlbumType, ArtistId, ArtistItem, ChannelId, MusicItem, MusicItemType,
@@ -87,7 +88,10 @@ pub(crate) struct MusicCardShelf {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[allow(clippy::enum_variant_names)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the variants are named after YouTube's renderers"
+)]
 pub(crate) enum MusicResponseItem {
     MusicResponsiveListItemRenderer(ListMusicItem),
     MusicTwoRowItemRenderer(CoverMusicItem),
@@ -378,7 +382,10 @@ pub(crate) struct MusicContinuation {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[allow(clippy::enum_variant_names)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the variants are named after YouTube's JSON keys"
+)]
 pub(crate) enum ContinuationContents {
     #[serde(alias = "musicPlaylistShelfContinuation")]
     MusicShelfContinuation(MusicShelf),
@@ -480,6 +487,22 @@ pub(crate) struct MicroformatData {
     pub url_canonical: Option<String>,
     #[serde(default)]
     pub noindex: bool,
+}
+
+impl MusicMicroformat {
+    /// Get the error for a page without contents
+    ///
+    /// Pages that do not exist are marked as `noindex`.
+    pub fn missing_contents_error(&self, id: &str) -> ExtractionError {
+        if self.microformat_data_renderer.noindex {
+            ExtractionError::NotFound {
+                id: id.to_owned(),
+                msg: "no contents".into(),
+            }
+        } else {
+            ExtractionError::InvalidData("no contents".into())
+        }
+    }
 }
 
 /*
@@ -593,13 +616,12 @@ impl MusicListMapper {
     ) -> Option<MusicItemType> {
         let mut etype = None;
         self.warnings.append(&mut res.warnings);
-        res.c.into_iter().for_each(|item| {
-            if let Some(et) = self.add_response_item(item) {
-                if etype.is_none() {
-                    etype = Some(et);
-                }
+        for item in res.c {
+            let item_type = self.add_response_item(item);
+            if etype.is_none() {
+                etype = item_type;
             }
-        });
+        }
         etype
     }
 
