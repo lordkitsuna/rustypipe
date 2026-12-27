@@ -89,11 +89,7 @@ impl RustyPipeQuery {
                     .extend_limit(&self, album.track_count.into())
                     .await?;
 
-                insert_omitted_tracks(
-                    &mut album.tracks,
-                    &playlist.tracks.items,
-                    album.track_count,
-                );
+                insert_omitted_tracks(&mut album.tracks, &playlist.tracks.items, album.track_count);
                 restore_replaced_tracks(&mut album.tracks, &playlist.tracks.items);
                 append_missing_tracks(&mut album.tracks, playlist.tracks.items);
             }
