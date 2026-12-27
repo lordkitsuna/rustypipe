@@ -1,0 +1,441 @@
+//! A single download, from fetching the player to the finished file
+
+use std::borrow::Cow;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+#[cfg(feature = "indicatif")]
+use indicatif::{ProgressBar, ProgressStyle};
+use reqwest::StatusCode;
+use rustypipe::client::ClientType;
+use rustypipe::model::traits::FileFormat;
+use rustypipe::model::{AudioCodec, VideoPlayer};
+use rustypipe::param::StreamFilter;
+use tokio::fs;
+
+use crate::convert;
+use crate::dest::DownloadDest;
+use crate::downloader::Downloader;
+use crate::error::{DownloadError, Result};
+use crate::transfer::{StreamDownload, Transfer};
+use crate::video::{DownloadVideo, DownloadVideoFormat};
+
+/// Download query
+pub struct DownloadQuery {
+    /// RustyPipe Downloader
+    pub(crate) dl: Downloader,
+    /// Video to download
+    pub(crate) video: DownloadVideo,
+    /// Destination
+    pub(crate) dest: DownloadDest,
+    /// Progress bar
+    #[cfg(feature = "indicatif")]
+    pub(crate) progress: Option<ProgressBar>,
+    /// Stream filter
+    pub(crate) filter: Option<StreamFilter>,
+    /// Target video format
+    pub(crate) video_format: Option<DownloadVideoFormat>,
+    /// Client types for fetching videos
+    pub(crate) client_types: Option<Vec<ClientType>>,
+}
+
+/// Output data from downloading a video
+pub struct DownloadResult {
+    /// Download destination path
+    pub dest: PathBuf,
+    /// Fetched video player data
+    pub player_data: VideoPlayer,
+}
+
+impl DownloadQuery {
+    /// Update the video format from the given path extension
+    ///
+    /// The video format is not updated if it was already manually set
+    fn update_video_format(&mut self, path: &Path) {
+        if self.video_format.is_none() {
+            self.video_format = path
+                .extension()
+                .and_then(|ext| ext.to_str())
+                .and_then(DownloadVideoFormat::from_extension);
+        }
+    }
+
+    /// Download to the given file
+    ///
+    /// Note that the file extension may be changed to fit the requested video/audio format.
+    /// Refer to the [`DownloadResult`] to get the actual path after downloading.
+    #[must_use]
+    pub fn to_file<P: Into<PathBuf>>(mut self, file: P) -> Self {
+        let file = file.into();
+        self.update_video_format(&file);
+        self.dest = DownloadDest::File(file);
+        self
+    }
+
+    /// Download to the given directory
+    ///
+    /// The filename is created by this template: `{track} {title} [{id}]`.
+    ///
+    /// You can use a custom filename template using [`DownloadQuery::to_template`]
+    #[must_use]
+    pub fn to_dir<P: Into<PathBuf>>(mut self, dir: P) -> Self {
+        self.dest = DownloadDest::Dir(dir.into());
+        self
+    }
+
+    /// Download to a path determined by a template
+    ///
+    /// Templates are paths that may contain variables for video metadata.
+    ///
+    /// ## Variables
+    /// - `{id}` Video ID
+    /// - `{title}` Video title
+    /// - `{channel}` Channel name
+    /// - `{channel_id}` Channel ID
+    /// - `{album}` Album
+    /// - `{album_id}` Album ID
+    /// - `{track}` Track number
+    ///
+    /// Whitespace between template variables is automatically removed if a variable
+    /// contains no data (e.g. `{track} {name}` is equal to `{name}` if a video without
+    /// track number is downloaded).
+    ///
+    /// Note that the file extension may be changed to fit the requested video/audio format.
+    /// Refer to the [`DownloadResult`] to get the actual path after downloading.
+    #[must_use]
+    pub fn to_template<P: Into<PathBuf>>(mut self, tmpl: P) -> Self {
+        let tmpl = tmpl.into();
+        self.update_video_format(&tmpl);
+        self.dest = DownloadDest::Template(tmpl);
+        self
+    }
+
+    /// Show the progress of this download using a Indicatif [`ProgressBar`]
+    #[cfg(feature = "indicatif")]
+    #[cfg_attr(docsrs, doc(cfg(feature = "indicatif")))]
+    #[must_use]
+    pub fn progress_bar(mut self, progress: ProgressBar) -> Self {
+        self.progress = Some(progress);
+        self
+    }
+
+    /// Set a [`StreamFilter`] for choosing a stream to be downloaded
+    #[must_use]
+    pub fn stream_filter(mut self, filter: StreamFilter) -> Self {
+        self.filter = Some(filter);
+        self
+    }
+
+    /// Set the [`DownloadVideoFormat`] of downloaded videos
+    #[must_use]
+    pub fn video_format(mut self, video_format: DownloadVideoFormat) -> Self {
+        self.video_format = Some(video_format);
+        self
+    }
+
+    /// Set the [`ClientType`] used to fetch the YT player
+    #[must_use]
+    pub fn client_type(mut self, client_type: ClientType) -> Self {
+        self.client_types = Some(vec![client_type]);
+        self
+    }
+
+    /// Set a list of client types used to fetch the YT player
+    ///
+    /// The clients are used in the given order. If a client cannot fetch the requested video,
+    /// an attempt is made with the next one.
+    #[must_use]
+    pub fn client_types<T: Into<Vec<ClientType>>>(mut self, client_types: T) -> Self {
+        self.client_types = Some(client_types.into());
+        self
+    }
+
+    /// Download the video
+    ///
+    /// If no download path is set, the video is downloaded to the current directory
+    /// with a filename created by this template: `{track} {title} [{id}]`.
+    #[tracing::instrument(skip(self), level="error", fields(id = self.video.id))]
+    pub async fn download(&self) -> Result<DownloadResult> {
+        // Progress bar
+        #[cfg(feature = "indicatif")]
+        let pb = match &self.progress {
+            Some(progress) => Some(progress.clone()),
+            None => self.dl.i.multi.clone().map(|m| {
+                let pb = ProgressBar::new(1);
+                pb.set_style(self.dl.i.progress_style.clone());
+                m.add(pb)
+            }),
+        };
+
+        let mut failed_client = None;
+        let mut n = 0;
+        loop {
+            let err = match self
+                .download_attempt(
+                    failed_client,
+                    #[cfg(feature = "indicatif")]
+                    n,
+                    #[cfg(feature = "indicatif")]
+                    pb.as_ref(),
+                )
+                .await
+            {
+                Ok(res) => return Ok(res),
+                Err(e) => e,
+            };
+
+            match &err {
+                DownloadError::Forbidden { client_type, .. } => failed_client = Some(*client_type),
+                DownloadError::Http(e) if e.is_timeout() => {}
+                _ => return Err(err),
+            }
+            if n >= self.dl.i.n_retries {
+                return Err(err);
+            }
+
+            n += 1;
+            tracing::warn!("Retry attempt #{}. Error: {}", n, err);
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    }
+
+    async fn download_attempt(
+        &self,
+        failed_client: Option<ClientType>,
+        #[cfg(feature = "indicatif")] n: u32,
+        #[cfg(feature = "indicatif")] pb: Option<&ProgressBar>,
+    ) -> Result<DownloadResult> {
+        let filter = self.filter.as_ref().unwrap_or(&self.dl.i.filter);
+        let video_format = self.video_format.unwrap_or(self.dl.i.video_format);
+
+        if self.dl.i.path_precheck {
+            self.check_existing(filter, video_format)?;
+        }
+
+        #[cfg(feature = "indicatif")]
+        let attempt_suffix = if n > 0 {
+            format!(" (retry #{n})")
+        } else {
+            String::new()
+        };
+        #[cfg(feature = "indicatif")]
+        if let Some(pb) = pb {
+            if let Some(n) = &self.video.name {
+                pb.set_message(format!("Fetching player data for {n}{attempt_suffix}"));
+            } else {
+                pb.set_message(format!("Fetching player data{attempt_suffix}"));
+            }
+        }
+
+        let q = self.dl.i.rp.query();
+
+        let client_types = client_order(
+            self.client_types
+                .as_deref()
+                .or(self.dl.i.client_types.as_deref())
+                .unwrap_or(q.player_client_order()),
+            failed_client,
+        );
+        let player_data = q.player_from_clients(&self.video.id, &client_types).await?;
+        let user_agent = q.user_agent(player_data.client_type);
+
+        // Select streams to download
+        let (video, audio) = player_data.select_video_audio_stream(filter);
+
+        let extension = match (video, audio.map(|a| a.codec)) {
+            (Some(_), _) => video_format.extension(),
+            (None, Some(AudioCodec::Mp4a)) => "m4a",
+            (None, Some(AudioCodec::Opus)) => "opus",
+            (None, Some(AudioCodec::Ac3)) => "ac3",
+            (None, Some(AudioCodec::Ec3)) => "eac3",
+            (None, Some(_)) => return Err(DownloadError::Source("unknown audio codec".into())),
+            (None, None) => {
+                let reason = if player_data.drm.is_some() {
+                    "video is DRM-protected"
+                } else {
+                    "no stream found"
+                };
+                return Err(DownloadError::Source(reason.into()));
+            }
+        };
+
+        let (name, details) = match &player_data.details.name {
+            Some(n) => (n.to_owned(), None),
+            None => {
+                let details = self.dl.i.rp.query().video_details(&self.video.id).await?;
+                (details.name.to_owned(), Some(details))
+            }
+        };
+
+        let pv = DownloadVideo {
+            id: player_data.details.id.to_owned(),
+            name: Some(name.to_owned()),
+            channel_id: Some(player_data.details.channel_id.to_owned()),
+            channel_name: player_data
+                .details
+                .channel_name
+                .clone()
+                .or(details.as_ref().map(|d| d.channel.name.to_owned())),
+            album_id: self.video.album_id.to_owned(),
+            album_name: self.video.album_name.to_owned(),
+            track_nr: self.video.track_nr,
+        };
+        let output_path = self.dest.output_path(&pv, extension);
+
+        // A playlist can contain a video twice. Both downloads would append to the same
+        // temporary files, whose names differ from this one only in the extension.
+        let reservation = self.dl.i.active.reserve(output_path.with_extension(""));
+        if reservation.is_none() || output_path.exists() {
+            return Err(DownloadError::Exists(output_path));
+        }
+        if let Some(parent) = output_path.parent() {
+            fs::create_dir_all(parent).await?;
+        }
+
+        // The itag keeps a retry that gets another stream from resuming the wrong file
+        let mut downloads: Vec<StreamDownload> = Vec::new();
+
+        if let Some(v) = video {
+            downloads.push(StreamDownload {
+                file: output_path.with_extension(format!(
+                    "video{}{}",
+                    v.itag,
+                    v.format.extension()
+                )),
+                url: v.url.clone(),
+            });
+        }
+        if let Some(a) = audio {
+            downloads.push(StreamDownload {
+                file: output_path.with_extension(format!(
+                    "audio{}{}",
+                    a.itag,
+                    a.format.extension()
+                )),
+                url: a.url.clone(),
+            });
+        }
+
+        #[cfg(feature = "indicatif")]
+        if let Some(pb) = pb {
+            pb.set_message(format!("Downloading {name}{attempt_suffix}"));
+        }
+        Transfer {
+            http: &self.dl.i.http,
+            user_agent: &user_agent,
+            #[cfg(feature = "indicatif")]
+            progress: pb,
+        }
+        .download_streams(&downloads)
+        .await
+        .map_err(|e| {
+            if let DownloadError::Http(e) = &e {
+                if e.status() == Some(StatusCode::FORBIDDEN) {
+                    // 403 errors may occur due to bad visitor data IDs
+                    if let Some(vd) = &player_data.visitor_data {
+                        q.remove_visitor_data(vd);
+                    }
+                    return DownloadError::Forbidden {
+                        client_type: player_data.client_type,
+                        visitor_data: player_data.visitor_data.clone(),
+                    };
+                }
+            }
+            e
+        })?;
+
+        #[cfg(feature = "indicatif")]
+        if let Some(pb) = pb {
+            pb.set_message(format!("Converting {name}"));
+            pb.set_style(
+                ProgressStyle::with_template("{msg}\n{spinner:.green} [{elapsed_precise}]")
+                    .expect("the template is a valid constant"),
+            );
+            pb.enable_steady_tick(Duration::from_millis(500));
+        }
+
+        // The output gets its name when it is complete. An unfinished one would count as
+        // already downloaded the next time.
+        let unfinished_path = output_path.with_extension(format!("part.{extension}"));
+        let finished = async {
+            convert::convert_streams(&downloads, &unfinished_path, &self.dl.i.ffmpeg, &name)
+                .await?;
+
+            #[cfg(feature = "audiotag")]
+            if self.dl.i.audio_tag && video.is_none() && matches!(extension, "m4a" | "opus") {
+                self.tag_audio_file(
+                    &unfinished_path,
+                    details,
+                    &player_data.details,
+                    self.video.track_nr,
+                )
+                .await?;
+            }
+
+            fs::rename(&unfinished_path, &output_path).await?;
+            Ok::<(), DownloadError>(())
+        }
+        .await;
+
+        #[cfg(feature = "indicatif")]
+        if let Some(pb) = pb {
+            pb.disable_steady_tick();
+        }
+        if let Err(e) = finished {
+            // The next attempt overwrites the file if it cannot be removed
+            _ = fs::remove_file(&unfinished_path).await;
+            return Err(e);
+        }
+
+        // Delete original files
+        for d in &downloads {
+            if let Err(e) = fs::remove_file(&d.file).await {
+                tracing::warn!("could not remove {}: {e}", d.file.display());
+            }
+        }
+
+        #[cfg(feature = "indicatif")]
+        if let Some(pb) = pb {
+            pb.finish_and_clear();
+        }
+        Ok(DownloadResult {
+            dest: output_path,
+            player_data,
+        })
+    }
+
+    /// Fail if the destination predicted from the known metadata exists
+    fn check_existing(
+        &self,
+        filter: &StreamFilter,
+        video_format: DownloadVideoFormat,
+    ) -> Result<()> {
+        if self.video.name.is_none() {
+            return Ok(());
+        }
+        let extensions = if filter.is_video_none() {
+            vec!["m4a", "opus"]
+        } else {
+            vec![video_format.extension()]
+        };
+        for extension in extensions {
+            let path = self.dest.output_path(&self.video, extension);
+            if path.is_file() {
+                return Err(DownloadError::Exists(path));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Order of the clients for the next attempt: after a failure, start with the one that
+/// follows the failed client
+fn client_order(clients: &[ClientType], failed: Option<ClientType>) -> Cow<'_, [ClientType]> {
+    let mut order = Cow::Borrowed(clients);
+    if let Some(pos) = failed.and_then(|failed| clients.iter().position(|c| *c == failed)) {
+        if pos + 1 < clients.len() {
+            order.to_mut().rotate_left(pos + 1);
+        }
+    }
+    order
+}

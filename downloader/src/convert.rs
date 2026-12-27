@@ -1,0 +1,96 @@
+//! Joining and remuxing the downloaded streams with ffmpeg
+
+use std::ffi::OsString;
+use std::path::Path;
+use std::process::Stdio;
+use std::time::Duration;
+
+use tokio::process::Command;
+use tokio::time;
+
+use crate::error::{DownloadError, Result};
+use crate::transfer::StreamDownload;
+
+/// Limit for one ffmpeg run. Streams are copied and not encoded, so even a very long video
+/// on a slow disk stays far below it.
+const FFMPEG_TIMEOUT: Duration = Duration::from_secs(3600);
+
+/// Join the downloaded streams into the output file, which is overwritten if it exists
+pub(crate) async fn convert_streams(
+    downloads: &[StreamDownload],
+    output: &Path,
+    ffmpeg: &str,
+    title: &str,
+) -> Result<()> {
+    let mut command = Command::new(ffmpeg);
+    command
+        .args(ffmpeg_args(downloads, output, title))
+        .stdin(Stdio::null())
+        .kill_on_drop(true);
+    let res = time::timeout(FFMPEG_TIMEOUT, command.output())
+        .await
+        .map_err(|_| DownloadError::Ffmpeg("timed out".into()))??;
+
+    if !res.status.success() {
+        return Err(DownloadError::Ffmpeg(
+            format!("ffmpeg error: {}", String::from_utf8_lossy(&res.stderr)).into(),
+        ));
+    }
+    Ok(())
+}
+
+fn ffmpeg_args(downloads: &[StreamDownload], output: &Path, title: &str) -> Vec<OsString> {
+    // Only errors: ffmpeg's output is kept in memory
+    let mut args: Vec<OsString> = ["-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
+        .map(OsString::from)
+        .to_vec();
+    let mut mapping_args: Vec<OsString> = vec![];
+
+    for (i, d) in downloads.iter().enumerate() {
+        args.push("-i".into());
+        args.push(file_url(&d.file));
+
+        mapping_args.push("-map".into());
+        mapping_args.push(i.to_string().into());
+    }
+
+    args.append(&mut mapping_args);
+
+    args.push("-c".into());
+    args.push("copy".into());
+
+    args.push("-metadata".into());
+    args.push(format!("title={title}").into());
+
+    args.push(file_url(output));
+    args
+}
+
+/// Mark a path as a file, since ffmpeg takes a leading `-` for an option and `name:` for a
+/// protocol
+fn file_url(path: &Path) -> OsString {
+    let mut url = OsString::from("file:");
+    url.push(path);
+    url
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+
+    use super::*;
+
+    #[test]
+    fn title_is_no_option() {
+        let downloads = [StreamDownload {
+            file: PathBuf::from("-5 degrees.audio251.webm"),
+            url: String::new(),
+        }];
+        let args = ffmpeg_args(&downloads, Path::new("-5 degrees.opus"), "-5 degrees");
+        assert!(
+            args.contains(&"file:-5 degrees.audio251.webm".into()),
+            "got {args:?}"
+        );
+        assert_eq!(args.last(), Some(&"file:-5 degrees.opus".into()));
+    }
+}

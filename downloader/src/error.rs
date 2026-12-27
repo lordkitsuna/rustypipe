@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 use rustypipe::client::ClientType;
 
+pub(crate) type Result<T> = core::result::Result<T, DownloadError>;
+
 /// Error from the video downloader
 #[derive(thiserror::Error, Debug)]
 #[non_exhaustive]
@@ -11,8 +13,10 @@ pub enum DownloadError {
     #[error("{0}")]
     RustyPipe(#[from] rustypipe::error::Error),
     /// Error from the HTTP client
+    ///
+    /// The error holds no URL, since stream URLs are signed.
     #[error("http error: {0}")]
-    Http(#[from] reqwest::Error),
+    Http(#[source] reqwest::Error),
     /// 403 error trying to download video
     #[error("YouTube returned 403 error; visitor_data={}", .visitor_data.as_deref().unwrap_or_default())]
     Forbidden {
@@ -33,7 +37,7 @@ pub enum DownloadError {
     /// Video could not be downloaded because of invalid player data
     #[error("source error: {0}")]
     Source(Cow<'static, str>),
-    /// Download target already exists
+    /// Download target already exists or is being written by another download
     #[error("file {0} already exists")]
     Exists(PathBuf),
     #[cfg(feature = "audiotag")]
@@ -43,6 +47,12 @@ pub enum DownloadError {
     /// Other error
     #[error("error: {0}")]
     Other(Cow<'static, str>),
+}
+
+impl From<reqwest::Error> for DownloadError {
+    fn from(value: reqwest::Error) -> Self {
+        Self::Http(value.without_url())
+    }
 }
 
 #[cfg(feature = "audiotag")]
@@ -56,5 +66,25 @@ impl From<lofty::error::LoftyError> for DownloadError {
 impl From<image::ImageError> for DownloadError {
     fn from(value: image::ImageError) -> Self {
         Self::AudioTag(value.to_string().into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn http_error_hides_signed_url() {
+        // Nothing listens on port 1
+        let error = reqwest::Client::new()
+            .get("http://127.0.0.1:1/videoplayback?sig=secret")
+            .send()
+            .await
+            .unwrap_err();
+        assert!(error.url().is_some(), "the original error has the URL");
+
+        let error = DownloadError::from(error);
+        let text = format!("{error} {error:?}");
+        assert!(!text.contains("secret"), "got {text}");
     }
 }

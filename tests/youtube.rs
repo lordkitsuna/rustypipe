@@ -230,7 +230,6 @@ async fn check_video_stream(s: impl YtStream) {
 )]
 #[tokio::test]
 #[ignore = "talks to YouTube"]
-#[allow(clippy::too_many_arguments)]
 async fn get_player_videos(
     #[case] id: &str,
     #[case] name: &str,
@@ -1127,7 +1126,7 @@ async fn channel_order_popular(
         while let (Some(v), Some(next_v)) = (popular_items.next(), popular_items.peek()) {
             let vc = v.view_count.expect("views");
             assert_gte(
-                vc + (vc as f64 * 0.05) as u64,
+                vc + vc / 20,
                 next_v.view_count.expect("views"),
                 "most popular view count",
             );
@@ -3058,7 +3057,7 @@ fn assert_frameset(frameset: &Frameset) {
     assert_gte(frameset.frames_per_page_x, 3, "frames per page x");
     assert_gte(frameset.frames_per_page_y, 3, "frames per page y");
 
-    let n = frameset.urls().count() as u32;
+    let n = u32::try_from(frameset.urls().count()).expect("page count fits into u32");
     assert_eq!(n, frameset.page_count);
 }
 
@@ -3074,9 +3073,9 @@ fn check_duplicates<T: Clone + Into<VideoId>>(items: &[T]) {
 /// This is just a static check to make sure all RustyPipe futures can be sent
 /// between threads safely.
 /// Otherwise this may cause issues when integrating RustyPipe into async projects.
-#[allow(unused)]
+#[expect(dead_code, reason = "only compiled, never run")]
 async fn all_send_and_sync() {
-    fn send_and_sync<T: Send + Sync>(t: T) {}
+    fn send_and_sync<T: Send + Sync>(_t: T) {}
 
     let rp = RustyPipe::new();
     send_and_sync(&rp);
