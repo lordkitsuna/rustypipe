@@ -420,31 +420,14 @@ impl<'de> Deserialize<'de> for TextComponents {
 }
 
 /// Prepare the text between two runs: no leading zero-width space, but a space after a link
-fn process_txt_before(components: &[TextComponent], txt_before: Cow<'_, str>) -> String {
+/// which lost its own when it was trimmed
+fn process_txt_before(link_lost_space: bool, txt_before: Cow<'_, str>) -> String {
     // YouTube sometimes inserts zero-width spaces at the start of comments
     let txt_before = match txt_before.strip_prefix('\u{200b}') {
         Some(t) => Cow::Borrowed(t),
         None => txt_before,
     };
-    // Ensure that text after link components always begins with a space
-    if !txt_before
-        .chars()
-        .next()
-        .map(|c| c.is_whitespace())
-        .unwrap_or_default()
-        && components
-            .last()
-            .map(|c| {
-                !matches!(c, TextComponent::Text { .. })
-                    && !c
-                        .as_str()
-                        .chars()
-                        .last()
-                        .map(|c| c.is_whitespace())
-                        .unwrap_or_default()
-            })
-            .unwrap_or_default()
-    {
+    if link_lost_space && !txt_before.starts_with(char::is_whitespace) {
         format!(" {txt_before}")
     } else {
         txt_before.into_owned()
@@ -529,6 +512,7 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
             .map(Verification::from)
             .unwrap_or_default();
         let mut components: Vec<TextComponent> = Vec::with_capacity(runs.len() + 1);
+        let mut link_lost_space = false;
 
         for run in runs {
             let txt_before = take_chars(run.start_index);
@@ -540,7 +524,7 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
             let txt_before = if has_space {
                 txt_before
             } else {
-                process_txt_before(&components, txt_before.into())
+                process_txt_before(link_lost_space, txt_before.into())
             };
 
             if !txt_before.is_empty() {
@@ -548,17 +532,22 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
             }
             components.push(match run.content {
                 AttributedTextRunContent::Link(link, label) => {
+                    link_lost_space = txt_run.ends_with(char::is_whitespace);
                     map_link(&txt_run, link, label.as_deref(), verification)
                 }
                 AttributedTextRunContent::Style(style) => {
+                    link_lost_space = false;
                     map_text_component(txt_run, style, None, verification)
                 }
             })
         }
 
-        let end = process_txt_before(&components, chars.as_str().into());
+        let end = chars.as_str();
         if !end.is_empty() {
-            components.push(TextComponent::new(end));
+            let end = process_txt_before(link_lost_space, end.into());
+            if !end.is_empty() {
+                components.push(TextComponent::new(end));
+            }
         }
 
         Ok(TextComponents(components))
@@ -1267,6 +1256,34 @@ mod tests {
             ]
         );
         assert!(matches!(&res.ln.0[1], TextComponent::Web { .. }));
+    }
+
+    /// Text next to a link is not changed; only a space trimmed off the link comes back
+    #[test]
+    fn t_attributed_text_after_link() {
+        let link = |start: usize, length: usize| {
+            format!(
+                r#"{{
+                    "startIndex": {start},
+                    "length": {length},
+                    "onTap": {{ "innertubeCommand": {{ "urlEndpoint": {{ "url": "https://example.com/" }} }} }}
+                }}"#
+            )
+        };
+        for (content, links, expect) in [
+            ("(link)", vec![link(1, 4)], "(link)"),
+            ("see link", vec![link(4, 4)], "see link"),
+            ("one, two", vec![link(0, 3)], "one, two"),
+            ("#a#b", vec![link(0, 2), link(2, 2)], "#a#b"),
+            ("name\u{a0}said", vec![link(0, 5)], "name said"),
+        ] {
+            let test_json = format!(
+                r#"{{"ln":{{"content":"{content}","commandRuns":[{}]}}}}"#,
+                links.join(",")
+            );
+            let res = serde_json::from_str::<SAttributed>(&test_json).unwrap();
+            assert_eq!(res.ln.to_string(), expect, "{:?}", res.ln);
+        }
     }
 
     /// The time must not grow with the square of the number of runs (minutes for this text)
