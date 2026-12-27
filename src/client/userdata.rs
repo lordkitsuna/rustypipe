@@ -57,7 +57,8 @@ impl RustyPipeQuery {
             .execute_request_ctx::<response::Continuation, _, _>(
                 ClientType::Desktop,
                 "history_continuation",
-                ctoken,
+                // The token is a secret, and the ID goes into logs and errors
+                "",
                 "browse",
                 &request_body,
                 MapRespOptions {

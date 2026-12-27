@@ -52,7 +52,8 @@ impl RustyPipeQuery {
             .execute_request_ctx::<response::MusicContinuation, _, _>(
                 ClientType::DesktopMusic,
                 "music_history_continuation",
-                ctoken,
+                // The token is a secret, and the ID goes into logs and errors
+                "",
                 "browse",
                 &request_body,
                 MapRespOptions {

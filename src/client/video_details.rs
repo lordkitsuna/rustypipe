@@ -66,7 +66,8 @@ impl RustyPipeQuery {
         self.execute_request::<response::VideoComments, _, _>(
             ClientType::Desktop,
             "video_comments",
-            ctoken,
+            // The token is a secret, and the ID goes into logs and errors
+            "",
             "next",
             &request_body,
         )

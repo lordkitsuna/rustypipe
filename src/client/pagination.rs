@@ -36,7 +36,8 @@ impl RustyPipeQuery {
                 .execute_request_ctx::<response::MusicContinuation, Paginator<MusicItem>, _>(
                     ClientType::DesktopMusic,
                     "music_continuation",
-                    ctoken,
+                    // The token is a secret, and the ID goes into logs and errors
+                    "",
                     endpoint.as_str(),
                     &request_body,
                     MapRespOptions {
@@ -56,7 +57,8 @@ impl RustyPipeQuery {
                 .execute_request_ctx::<response::Continuation, Paginator<YouTubeItem>, _>(
                     ClientType::Desktop,
                     "continuation",
-                    ctoken,
+                    // The token is a secret, and the ID goes into logs and errors
+                    "",
                     endpoint.as_str(),
                     &request_body,
                     MapRespOptions {
@@ -480,9 +482,12 @@ mod tests {
     use std::path::PathBuf;
 
     use path_macro::path;
+    use reqwest::{Client, Proxy};
     use rstest::rstest;
+    use tracing_test::traced_test;
 
     use super::*;
+    use crate::client::RustyPipe;
     use crate::model::{
         AlbumItem, ArtistItem, ChannelItem, MusicPlaylistItem, PlaylistItem, TrackItem, VideoItem,
     };
@@ -662,6 +667,44 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_{name}"), paginator);
+    }
+
+    /// The proxy refuses every connection, so nothing leaves this machine
+    #[tokio::test]
+    #[traced_test]
+    async fn logs_name_no_continuation_token() {
+        let proxy = Proxy::all("http://127.0.0.1:1").unwrap();
+        let query = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .n_http_retries(0)
+            .build_with_client(Client::builder().proxy(proxy))
+            .unwrap()
+            .query()
+            .visitor_data("visitor");
+
+        for endpoint in [
+            ContinuationEndpoint::Browse,
+            ContinuationEndpoint::MusicBrowse,
+        ] {
+            let res = query
+                .continuation::<VideoItem, _>("SECRET", endpoint, None)
+                .await;
+            assert!(res.is_err());
+        }
+        assert!(query.video_comments("SECRET", None).await.is_err());
+        #[cfg(feature = "userdata")]
+        {
+            assert!(query.history_continuation("SECRET", None).await.is_err());
+            assert!(query
+                .music_history_continuation("SECRET", None)
+                .await
+                .is_err());
+        }
+
+        assert!(logs_contain("getting continuation()"));
+        assert!(!logs_contain("SECRET"));
     }
 
     #[test]
