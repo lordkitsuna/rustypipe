@@ -204,7 +204,10 @@ impl MapResponse<Playlist> for response::Playlist {
                 }
             };
 
-        let n_videos = if mapper.ctoken.is_some() || mapper.items.is_empty() {
+        let n_videos = if mapper.items.is_empty() && !n_videos_txt.contains(char::is_numeric) {
+            // "No videos"
+            0
+        } else if mapper.ctoken.is_some() || mapper.items.is_empty() {
             util::parse_numeric(&n_videos_txt)
                 .map_err(|_| ExtractionError::InvalidData("no video count".into()))?
         } else {

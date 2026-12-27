@@ -983,7 +983,11 @@ impl<T> YouTubeListMapper<T> {
                     short_description: None,
                 }))
             }
-            LockupContentType::Unknown => None,
+            LockupContentType::Unknown => {
+                self.warnings
+                    .push(format!("item {} has an unknown type", lockup.content_id));
+                None
+            }
         }
     }
 }

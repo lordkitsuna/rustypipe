@@ -456,8 +456,14 @@ fn map_channel(
                 // channel handle - subscriber count - video count
                 let md_rows = hdata.metadata.content_metadata_view_model.into_text_rows();
                 let (sub_part, vc_part) = if md_rows.len() > 1 {
-                    let mp = &md_rows[1].metadata_parts;
-                    (mp.first(), mp.get(1))
+                    match md_rows[1].metadata_parts.as_slice() {
+                        // Hidden subscriber count. The word is the same in many languages,
+                        // in others the number is still taken for the subscribers.
+                        [only] if only.as_str().to_lowercase().contains("video") => {
+                            (None, Some(only))
+                        }
+                        parts => (parts.first(), parts.get(1)),
+                    }
                 } else {
                     (
                         md_rows.first().and_then(|md| md.metadata_parts.get(1)),

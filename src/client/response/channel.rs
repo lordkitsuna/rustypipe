@@ -16,8 +16,8 @@ use crate::serializer::MapResult;
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Channel {
-    #[serde(default)]
-    #[serde_as(as = "DefaultOnError")]
+    /// Absent if the channel does not exist. A header that cannot be read is an error,
+    /// not a missing channel.
     pub header: Option<Header>,
     pub contents: Option<Contents>,
     pub metadata: Option<Metadata>,

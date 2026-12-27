@@ -105,6 +105,10 @@ impl MapResponse<MusicCharts> for response::MusicCharts {
                         mapper_trending.map_response(shelf.contents);
                         trending_playlist_id = Some(id);
                     }
+                    // Any more shelves: their artists and playlists
+                    else {
+                        mapper_other.map_response(shelf.contents);
+                    }
                 }
                 // Other sections (artists, playlists)
                 _ => {
