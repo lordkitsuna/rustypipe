@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex, RwLock};
 use once_cell::sync::Lazy;
 use rand::Rng;
 use regex::Regex;
-use reqwest::{header, Client};
+use reqwest::{header, Client, Response};
 use time::{Duration, OffsetDateTime};
 use tokio::sync::{Mutex as AsyncMutex, OnceCell};
 use tokio::task::JoinHandle;
@@ -122,7 +122,11 @@ impl VisitorDataCache {
             .header(header::COOKIE, CONSENT_COOKIE)
             .send()
             .await?;
+        Self::read_visitor_data(resp).await
+    }
 
+    /// The visitor data ID in the answer of the home page
+    async fn read_visitor_data(resp: Response) -> Result<String, Error> {
         let vdata = resp
             .headers()
             .get_all(header::SET_COOKIE)
@@ -152,9 +156,10 @@ impl VisitorDataCache {
                         ),
                     ))
                 } else {
-                    Err(Error::Extraction(ExtractionError::InvalidData(
-                        format!("Could not get visitor data, status: {}", resp.status()).into(),
-                    )))
+                    Err(Error::HttpStatus(
+                        resp.status().as_u16(),
+                        "could not get visitor data".into(),
+                    ))
                 }
             }
         }
@@ -299,6 +304,9 @@ impl VisitorDataCache {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
     use std::time::Duration as StdDuration;
 
     use crate::client::DEFAULT_UA;
@@ -312,6 +320,28 @@ mod tests {
             po_token: "pot".to_owned(),
             valid_until,
         }
+    }
+
+    /// Callers have to notice that YouTube limits them
+    #[tokio::test]
+    async fn a_refusal_keeps_its_status() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let read = stream.read(&mut [0; 4096]).unwrap();
+            assert_ne!(read, 0, "a request was sent");
+            let answer = "HTTP/1.1 429 Too Many Requests\r\nContent-Length: 0\r\n\r\n";
+            stream.write_all(answer.as_bytes()).unwrap();
+        });
+        let client = Client::builder().no_proxy().build().unwrap();
+        let response = client.get(url).send().await.unwrap();
+        server.join().unwrap();
+
+        let error = VisitorDataCache::read_visitor_data(response)
+            .await
+            .unwrap_err();
+        assert!(matches!(error, Error::HttpStatus(429, _)), "{error:?}");
     }
 
     #[tokio::test]
