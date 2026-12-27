@@ -220,13 +220,16 @@ async fn download_videos(
             }
 
             async move {
-                if let Err(e) = q.download().await {
-                    if !matches!(e, DownloadError::Exists(_)) {
+                match q.download().await {
+                    Ok(_) => main.inc(1),
+                    // Usually from an earlier run, but another video can have the same name
+                    Err(e @ DownloadError::Exists(_)) => {
+                        tracing::info!("[{id}]: skipped, {e}");
+                    }
+                    Err(e) => {
                         tracing::error!("[{id}]: {e}");
                         n_failed.fetch_add(1, Ordering::Relaxed);
                     }
-                } else {
-                    main.inc(1);
                 }
             }
         })
@@ -241,11 +244,80 @@ async fn download_videos(
 
 #[cfg(test)]
 mod tests {
+    use std::fs;
+    use std::io::{self, Write};
     use std::path::PathBuf;
+    use std::sync::Mutex;
 
-    use rustypipe::model::VideoPlayer;
+    use rustypipe::model::{UserItem, VideoPlayer};
 
     use super::*;
+
+    #[derive(Clone, Default)]
+    struct Log(Arc<Mutex<Vec<u8>>>);
+
+    impl Write for Log {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            self.0.lock().unwrap().write(buf)
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn skipped_videos_are_named() {
+        let dir = std::env::temp_dir().join(format!("rustypipe-cli-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("Intro.mp4"), "").unwrap();
+
+        let rp = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .build()
+            .unwrap();
+        let dl = DownloaderBuilder::new()
+            .rustypipe(&rp)
+            .path_precheck()
+            .build();
+        // Any entity will do, it is not fetched
+        let video = DownloadVideo::from_entity(&UserItem {
+            id: "5en96GIijXk".to_owned(),
+            name: "Intro".to_owned(),
+            handle: None,
+            avatar: Vec::new(),
+        });
+        let target = DownloadTarget {
+            output: None,
+            output_file: None,
+            template: Some(format!("{}/{{title}}", dir.display())),
+        };
+
+        let log = Log::default();
+        let writer = log.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .with_ansi(false)
+            .with_writer(move || writer.clone())
+            .finish();
+        let guard = tracing::subscriber::set_default(subscriber);
+        let result = download_videos(
+            &dl,
+            vec![video],
+            &target,
+            NonZeroUsize::MIN,
+            None,
+            MultiProgress::new(),
+        )
+        .await;
+        drop(guard);
+        fs::remove_dir_all(&dir).unwrap();
+
+        result.unwrap();
+        let log = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+        assert!(log.contains("[5en96GIijXk]: skipped"), "got {log}");
+    }
 
     #[test]
     fn audio_downloads_can_be_tagged() {
@@ -254,7 +326,7 @@ mod tests {
             env!("CARGO_MANIFEST_DIR"),
             "/../testfiles/player_model/surround.json"
         );
-        let json = std::fs::read_to_string(path).unwrap();
+        let json = fs::read_to_string(path).unwrap();
         let player = serde_json::from_str::<VideoPlayer>(&json).unwrap();
 
         for (resolution, audio) in [(None, true), (Some(720), true), (Some(0), false)] {
