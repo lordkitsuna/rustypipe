@@ -13,6 +13,10 @@ where the crate was called "rustpiped" at first.
 
 ## New in the fork
 
+- **Upstream's later commits** (after 0.11.4) are merged: subscriber and video
+  counts, albums with unavailable tracks (`TrackItem.unavailable`), an error
+  instead of a panic when visitor data cannot be fetched. Upstream's untagged
+  `MetadataPart` replaces patch 15, which fixed the same fault.
 - **Gzipped request bodies**: desktop WEB requests send `content-encoding: gzip`
   and a gzipped JSON body like the browser's. This completes patches 21 and 23,
   whose texts below still name it as missing.
