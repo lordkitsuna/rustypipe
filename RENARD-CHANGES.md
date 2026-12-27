@@ -68,6 +68,41 @@ differently:
 - **cli**: a failed download exits with a failure code, and errors go to stderr.
 - **`quick-xml` 0.43** fixes RUSTSEC-2026-0194 and RUSTSEC-2026-0195.
 
+### Faults found by the audit and the live tests, fixed 2026-12-27
+
+- **Logins are kept apart**: each has a visitor ID of its own while the client runs. All
+  logins and anonymous requests drew from one pool before. Checking a cookie and signed-in
+  YouTube Music requests name the same browser as other requests with that cookie. Mobile
+  requests have the right origin, and no request has two `Cookie` headers. Later pages of a
+  signed-in channel or search are signed in too.
+- **Age-restricted videos**: `player_from_clients` asks the client that wanted a login again
+  with the login. "The page needs to be reloaded", which the TV client gets for most videos
+  without a login, leads to the next client.
+- **Nothing waits for a fetch**: storing a logout, or requests while a client version is
+  fetched. API requests are repeated after a timeout, and `n_http_retries(0)` means none.
+- **Limits**: answers up to 64 MiB, a report folder up to 1000 files or 512 MiB (nothing is
+  deleted), 5 seconds for the version of rustypipe-botguard, which is no longer looked for in
+  the working directory.
+- **Links**: only http(s) links are clickable in `to_html` and `to_markdown`. Visitor data and
+  continuation tokens are left out of `Debug` output of the models.
+- **Channels**: sorting of videos, Shorts and live streams works with YouTube's present
+  tokens. A header that cannot be read is an error of its own.
+- **Lists**: shows, courses and albums are playlists; private videos give no warning, unknown
+  kinds of items do. Playlists without videos have 0, and keep their count on later pages.
+- **Texts**: links and styles that overlap; start times such as `1m30s` in links.
+- **Video details**: number of comments from its new place.
+- **YouTube Music**: all results of the main search with artists and views, more shelves of the
+  charts, and the history's next page from the right client (not tried with a login yet). The
+  `subscriber_count` of artists in lists is the monthly audience, which YouTube states instead.
+- **Request bodies**: `videoId` and other names in camel case in the last three that were not.
+- **Downloader**: goes on after a broken connection. **cli**: `--report-dir` works together
+  with `--report`; feeds as NewPipe or OPML files are an error.
+- The crate `ress` is gone.
+
+Known: YouTube removed the trending page, so `trending()` only returns an error. Mobile and
+desktop clients get SABR without stream URLs. The iOS client gets live streams over SABR only,
+and without a PO token its stream URLs do not serve a whole file.
+
 `notes/PAGE_FIELDS.md` lists which fields of the page's requests are sent and
 which are not.
 
