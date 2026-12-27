@@ -17,6 +17,7 @@ use super::response::{self, IconType};
 use super::{ClientType, MapRespCtx, MapResponse, QContinuation, RustyPipeQuery};
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct QVideo<'a> {
     /// YouTube video ID
     video_id: &'a str,

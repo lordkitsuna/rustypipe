@@ -13,6 +13,7 @@ use super::response::music_item::{map_queue_item, MusicListMapper};
 use super::{ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery};
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct QMusicDetails<'a> {
     video_id: &'a str,
     enable_persistent_playlist_panel: bool,
@@ -21,6 +22,7 @@ struct QMusicDetails<'a> {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct QRadio<'a> {
     playlist_id: &'a str,
     params: &'a str,
