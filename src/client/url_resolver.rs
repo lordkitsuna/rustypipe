@@ -242,7 +242,7 @@ impl RustyPipeQuery {
             self.resolve_url(s, resolve_albums).await
         }
         // URL without protocol
-        else if s.contains('/') && s.contains('.') {
+        else if is_url_without_protocol(s) {
             self.resolve_url(&format!("https://{s}"), resolve_albums)
                 .await
         }
@@ -308,6 +308,13 @@ impl RustyPipeQuery {
         )
         .await
     }
+}
+
+/// Whether `s` is a URL that lacks its protocol, and not a handle with a dot such as
+/// `/@some.handle` or `@some.handle/videos`
+fn is_url_without_protocol(s: &str) -> bool {
+    let is_handle = s.trim_start_matches('/').starts_with('@');
+    s.contains('/') && s.contains('.') && !is_handle
 }
 
 /// The video ID of links such as `/shorts/<id>`, `/live/<id>` and `/embed/<id>`
@@ -411,6 +418,16 @@ mod tests {
             let target = client.query().resolve_string(link, true).await.unwrap();
             let id = id.to_owned();
             assert_eq!(target, UrlTarget::Video { id, start_time }, "{link}");
+        }
+    }
+
+    #[test]
+    fn handles_with_a_dot_are_not_urls() {
+        for handle in ["/@some.handle", "@some.handle/videos", "@some.handle"] {
+            assert!(!is_url_without_protocol(handle), "{handle}");
+        }
+        for url in ["youtu.be/dQw4w9WgXcQ", "www.youtube.com/@some.handle"] {
+            assert!(is_url_without_protocol(url), "{url}");
         }
     }
 
