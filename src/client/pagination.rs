@@ -77,28 +77,28 @@ fn map_yt_paginator<T: FromYtItem>(
     p: Paginator<YouTubeItem>,
     endpoint: ContinuationEndpoint,
 ) -> Paginator<T> {
-    Paginator {
-        count: p.count,
-        items: p.items.into_iter().filter_map(T::from_yt_item).collect(),
-        ctoken: p.ctoken,
-        visitor_data: p.visitor_data,
+    Paginator::new_ext(
+        p.count,
+        p.items.into_iter().filter_map(T::from_yt_item).collect(),
+        p.ctoken,
+        p.visitor_data,
         endpoint,
-        authenticated: p.authenticated,
-    }
+        p.authenticated,
+    )
 }
 
 fn map_ytm_paginator<T: FromYtItem>(
     p: Paginator<MusicItem>,
     endpoint: ContinuationEndpoint,
 ) -> Paginator<T> {
-    Paginator {
-        count: p.count,
-        items: p.items.into_iter().filter_map(T::from_ytm_item).collect(),
-        ctoken: p.ctoken,
-        visitor_data: p.visitor_data,
+    Paginator::new_ext(
+        p.count,
+        p.items.into_iter().filter_map(T::from_ytm_item).collect(),
+        p.ctoken,
+        p.visitor_data,
         endpoint,
-        authenticated: p.authenticated,
-    }
+        p.authenticated,
+    )
 }
 
 fn continuation_items(response: response::Continuation) -> MapResult<Vec<YouTubeListItem>> {
@@ -704,6 +704,27 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_{name}"), paginator);
+    }
+
+    /// The number of items of the last page does not include other kinds
+    #[test]
+    fn count_of_the_last_page() {
+        let json_path = path!(*TESTFILES / "channel" / "channel_playlists_cont.json");
+        let json_file = File::open(json_path).unwrap();
+        let items: response::Continuation =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let map_res: MapResult<Paginator<YouTubeItem>> =
+            items.map_response(&MapRespCtx::test("")).unwrap();
+        let page = Paginator {
+            ctoken: None,
+            count: Some(30),
+            ..map_res.c
+        };
+        assert_eq!(page.items.len(), 30);
+
+        let videos: Paginator<VideoItem> = map_yt_paginator(page, ContinuationEndpoint::Browse);
+        assert!(videos.items.is_empty());
+        assert_eq!(videos.count, Some(0));
     }
 
     /// An answer that cannot be read is not the end of the list
