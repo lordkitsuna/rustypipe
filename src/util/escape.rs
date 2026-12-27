@@ -62,11 +62,20 @@ pub fn escape_markdown_append(input: &str, buf: &mut String) {
             '>' => buf.push_str("&gt;"),
             '\n' => buf.push_str("<br>"),
             '*' | '#' | '(' | ')' | '[' | ']' | '_' | '`' | '~' | '$' | '^' | '=' | ':' | '+'
-            | '\\' => {
+            | '&' | '\\' => {
                 buf.push('\\');
                 buf.push(c);
             }
             _ => buf.push(c),
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn escape_markdown_keeps_entities_as_text() {
+        assert_eq!(super::escape_markdown("&lt; R&B"), r"\&lt; R\&B");
+        assert_eq!(super::escape_markdown("<"), "&lt;");
     }
 }
