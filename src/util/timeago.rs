@@ -450,7 +450,7 @@ fn split_duration_txt(txt: &str, start_word: bool) -> Vec<DurationTxtSegment> {
                 seg = DurationTxtSegment::default();
             }
             if !matches!(c, '.' | ',') {
-                c.to_lowercase().for_each(|c| seg.word.push(c));
+                seg.word.extend(c.to_lowercase());
             }
             state = 2;
         }

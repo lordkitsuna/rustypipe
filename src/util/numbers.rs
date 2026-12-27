@@ -128,7 +128,7 @@ where
             c,
             '\u{200b}' | '\u{202b}' | '\u{202c}' | '\u{202e}' | '\u{200e}' | '\u{200f}' | '.' | ','
         ) {
-            c.to_lowercase().for_each(|c| filtered.push(c));
+            filtered.extend(c.to_lowercase());
             last_number = false;
         }
     }
