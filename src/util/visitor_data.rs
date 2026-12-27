@@ -216,19 +216,30 @@ impl VisitorDataCache {
     }
 
     /// Fetch a new visitor data ID for a login and use it from now on
+    ///
+    /// If this fails, the login keeps the ID it has.
     pub async fn new_for_login(&self, login: &str) -> Result<String, Error> {
-        self.inner.logins.lock().expect(LOCK_MSG).remove(login);
-        self.get_for_login(login).await
+        let vd = Self::fetch_visitor_data(&self.inner.http).await?;
+        let cell = OnceCell::new_with(Some(vd.clone()));
+        let mut logins = self.inner.logins.lock().expect(LOCK_MSG);
+        Self::make_room_for_login(&mut logins, login);
+        logins.insert(login.to_owned(), Arc::new(cell));
+        Ok(vd)
     }
 
     fn login_cell(&self, login: &str) -> Arc<OnceCell<String>> {
         let mut logins = self.inner.logins.lock().expect(LOCK_MSG);
+        Self::make_room_for_login(&mut logins, login);
+        Arc::clone(logins.entry(login.to_owned()).or_default())
+    }
+
+    /// Forget another login if there are too many to add this one
+    fn make_room_for_login(logins: &mut HashMap<String, Arc<OnceCell<String>>>, login: &str) {
         if logins.len() >= MAX_LOGINS && !logins.contains_key(login) {
             if let Some(other) = logins.keys().next().cloned() {
                 logins.remove(&other);
             }
         }
-        Arc::clone(logins.entry(login.to_owned()).or_default())
     }
 
     /// Fetch a new visitor data ID in the background, unless this is already happening
@@ -309,6 +320,8 @@ mod tests {
     use std::thread;
     use std::time::Duration as StdDuration;
 
+    use reqwest::Proxy;
+
     use crate::client::DEFAULT_UA;
 
     use super::*;
@@ -358,6 +371,17 @@ mod tests {
         cache.remove("of a");
         assert_eq!(cache.login_cell("a").get(), None);
         assert_eq!(cache.get_for_login("b").await.unwrap(), "of b");
+    }
+
+    /// Nothing listens on port 1 of this machine, so the request fails at once
+    #[tokio::test]
+    async fn a_login_keeps_its_visitor_if_no_new_one_can_be_fetched() {
+        let proxy = Proxy::all("http://127.0.0.1:1").unwrap();
+        let client = Client::builder().proxy(proxy).build().unwrap();
+        let cache = VisitorDataCache::new(client, 50, 20);
+        cache.login_cell("a").set("of a".to_owned()).unwrap();
+        cache.new_for_login("a").await.unwrap_err();
+        assert_eq!(cache.get_for_login("a").await.unwrap(), "of a");
     }
 
     #[test]
