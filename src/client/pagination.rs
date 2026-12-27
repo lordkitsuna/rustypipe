@@ -19,7 +19,7 @@ use super::{
 
 impl RustyPipeQuery {
     /// Get more YouTube items from the given continuation token and endpoint
-    #[tracing::instrument(skip(self), level = "error")]
+    #[tracing::instrument(skip(self, ctoken, visitor_data), level = "error")]
     pub async fn continuation<T: FromYtItem, S: AsRef<str> + Debug>(
         &self,
         ctoken: S,
@@ -367,6 +367,18 @@ impl Paginator<HistoryItem<TrackItem>> {
     }
 }
 
+/// The token to go on with after a page
+///
+/// An empty page that names its own token again would be fetched for ever, so
+/// it ends the list.
+pub(super) fn following_ctoken(
+    current: Option<&str>,
+    following: Option<String>,
+    page_is_empty: bool,
+) -> Option<String> {
+    following.filter(|token| !(page_is_empty && current == Some(token.as_str())))
+}
+
 /// Implement the methods that repeat `next` for one of its implementations
 macro_rules! paginator {
     ($entity_type:ty $(, $generic:ident: $bound:ident)?) => {
@@ -381,8 +393,12 @@ macro_rules! paginator {
                 match self.next(query).await {
                     Ok(Some(paginator)) => {
                         let mut items = paginator.items;
+                        self.ctoken = following_ctoken(
+                            self.ctoken.as_deref(),
+                            paginator.ctoken,
+                            items.is_empty(),
+                        );
                         self.items.append(&mut items);
-                        self.ctoken = paginator.ctoken;
                         if paginator.visitor_data.is_some() {
                             self.visitor_data = paginator.visitor_data;
                         }
@@ -647,6 +663,16 @@ mod tests {
         );
         insta::assert_ron_snapshot!(format!("map_{name}"), paginator);
     }
+
+    #[test]
+    fn an_empty_page_that_repeats_its_token_ends_the_list() {
+        let same = || Some("a".to_owned());
+        assert_eq!(following_ctoken(Some("a"), same(), true), None);
+        assert_eq!(following_ctoken(Some("a"), same(), false), same());
+        assert_eq!(following_ctoken(Some("b"), same(), true), same());
+        assert_eq!(following_ctoken(Some("a"), None, true), None);
+    }
+
     /// A page of the history keeps the warnings of its skipped sections and
     /// finds both forms of the continuation item
     #[cfg(feature = "userdata")]

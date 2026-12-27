@@ -15,6 +15,7 @@ use crate::param::{AlbumFilter, AlbumOrder};
 use crate::serializer::MapResult;
 use crate::util::{self, ProtoBuilder};
 
+use super::pagination::following_ctoken;
 use super::response;
 use super::response::music_item::MusicListMapper;
 use super::response::url_endpoint::PageType;
@@ -119,7 +120,7 @@ impl RustyPipeQuery {
             if resp.items.is_empty() {
                 tracing::warn!("artist albums [{artist_id}] empty continuation");
             }
-            ctoken = resp.ctoken;
+            ctoken = following_ctoken(Some(tkn), resp.ctoken, resp.items.is_empty());
             albums.extend(resp.items.into_iter().filter_map(AlbumItem::from_ytm_item));
         }
         Ok(albums)

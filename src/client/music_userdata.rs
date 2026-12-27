@@ -36,7 +36,7 @@ impl RustyPipeQuery {
     }
 
     /// Get more YouTube Music history items from the given continuation token
-    #[tracing::instrument(skip(self), level = "error")]
+    #[tracing::instrument(skip(self, ctoken, visitor_data), level = "error")]
     pub async fn music_history_continuation<S: AsRef<str> + Debug>(
         &self,
         ctoken: S,

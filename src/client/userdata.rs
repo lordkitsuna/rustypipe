@@ -41,7 +41,7 @@ impl RustyPipeQuery {
     }
 
     /// Get more YouTube history items from the given continuation token
-    #[tracing::instrument(skip(self), level = "error")]
+    #[tracing::instrument(skip(self, ctoken, visitor_data), level = "error")]
     pub async fn history_continuation<S: AsRef<str> + Debug>(
         &self,
         ctoken: S,

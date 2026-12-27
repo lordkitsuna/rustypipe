@@ -50,7 +50,8 @@ where
                         GoodOrError::<T>::Good(value) => {
                             values.push(value);
                         }
-                        GoodOrError::<T>::Error(value) => {
+                        GoodOrError::<T>::Error(mut value) => {
+                            redact_signed(&mut value);
                             warnings.push(format!(
                                 "error deserializing item: {}",
                                 serde_json::to_string(&value).unwrap_or_default()
@@ -66,6 +67,20 @@ where
         }
 
         deserializer.deserialize_seq(SeqVisitor(PhantomData::<T>))
+    }
+}
+
+/// Blank the signed URLs and ciphers of an item, since warnings end up in logs
+fn redact_signed(value: &mut serde_json::Value) {
+    match value {
+        serde_json::Value::String(text) => {
+            if text.contains("googlevideo.com") || text.contains("signature=") {
+                "[redacted]".clone_into(text);
+            }
+        }
+        serde_json::Value::Array(items) => items.iter_mut().for_each(redact_signed),
+        serde_json::Value::Object(fields) => fields.values_mut().for_each(redact_signed),
+        _ => {}
     }
 }
 
@@ -187,5 +202,17 @@ mod tests {
             "error deserializing item: {\"namra\":\"i4\"}",
         ]
         "###);
+    }
+
+    #[test]
+    fn warnings_do_not_quote_signed_urls() {
+        let res = serde_json::from_str::<SLog>(
+            r#"{"items": [{"itag": 18, "url": ["https://r1.googlevideo.com/videoplayback?sig=abc"]}]}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            res.items.warnings,
+            [r#"error deserializing item: {"itag":18,"url":["[redacted]"]}"#]
+        );
     }
 }
