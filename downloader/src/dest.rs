@@ -73,13 +73,13 @@ fn video_filename(v: &DownloadVideo) -> String {
 /// Build a file name from one path component of a template
 fn render_template_part(part: &str, v: &DownloadVideo) -> String {
     let title = v.name.as_deref();
-    let mut name = filenamify::filenamify(fill_variables(part, v, title));
+    let mut name = filenamify::filenamify(&fill_variables(part, v, title));
 
     // Shorten the title first: the ID, which usually follows it, tells the files apart
     let excess = name.len().saturating_sub(FILE_NAME_LIMIT);
     if let Some(title) = title.filter(|_| excess > 0) {
         let title = shorten(title, title.len().saturating_sub(excess)).trim_end();
-        name = filenamify::filenamify(fill_variables(part, v, Some(title)));
+        name = filenamify::filenamify(&fill_variables(part, v, Some(title)));
     }
 
     match shorten(&name, FILE_NAME_LIMIT).trim() {
@@ -96,7 +96,7 @@ fn fill_variables(part: &str, v: &DownloadVideo, title: Option<&str>) -> String 
         Lazy::new(|| Regex::new(r"\{(\w+)\}( *)").expect("the pattern is a valid constant"));
 
     let filled = VARIABLE.replace_all(part, |captures: &Captures| {
-        let value = match &captures[1] {
+        let value: Option<Cow<str>> = match &captures[1] {
             "id" => Some(Cow::from(&v.id)),
             "title" => title.map(Cow::from),
             "channel" => v.channel_name.as_deref().map(Cow::from),
