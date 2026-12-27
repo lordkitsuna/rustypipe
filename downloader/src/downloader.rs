@@ -15,6 +15,9 @@ use crate::query::DownloadQuery;
 use crate::reservation::ActivePaths;
 use crate::video::{DownloadVideo, DownloadVideoFormat};
 
+/// Longest time without any data from the server
+const NETWORK_TIMEOUT: Duration = Duration::from_secs(20);
+
 /// RustyPipe audio/video downloader
 ///
 /// The downloader uses an [`Arc`] internally, so if you are using the client
@@ -222,7 +225,9 @@ impl DownloaderBuilder {
     pub fn build(self) -> Downloader {
         self.build_with_client(
             Client::builder()
-                .timeout(Duration::from_secs(20))
+                .connect_timeout(NETWORK_TIMEOUT)
+                // Not a limit for the whole request: a chunk takes longer on slow connections
+                .read_timeout(NETWORK_TIMEOUT)
                 .build()
                 .expect("the TLS backend is available"),
         )
