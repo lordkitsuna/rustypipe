@@ -161,7 +161,7 @@ impl RustyPipe {
         match token_response {
             OauthTokenResponse::Ok(token) => {
                 let token = OauthToken::from_response(token, None)?;
-                self.inner.cache.set_oauth_token(Some(token));
+                self.inner.cache.set_oauth_token(token);
                 self.store_cache().await;
                 Ok(true)
             }
@@ -182,8 +182,10 @@ impl RustyPipe {
     /// and the session is still valid.
     pub async fn user_auth_check_login(&self) -> Result<(), Error> {
         if let Some(token) = self.inner.cache.oauth_token() {
-            let token = self.user_auth_refresh_token(&token.refresh_token).await?;
-            self.inner.cache.set_oauth_token(Some(token));
+            let new_token = self.user_auth_refresh_token(&token.refresh_token).await?;
+            self.inner
+                .cache
+                .replace_oauth_token(&token.refresh_token, Some(new_token));
             self.store_cache().await;
             Ok(())
         } else {
@@ -244,13 +246,14 @@ impl RustyPipe {
                 return Err(estatus.into());
             }
         }
-        self.user_auth_remove_token().await;
+        self.user_auth_remove_token(&cache_token.refresh_token)
+            .await;
         Ok(())
     }
 
-    /// Remove the stored OAuth token from the cache
-    async fn user_auth_remove_token(&self) {
-        self.inner.cache.set_oauth_token(None);
+    /// Remove the OAuth login with the given refresh token from the cache
+    async fn user_auth_remove_token(&self, refresh_token: &str) {
+        self.inner.cache.replace_oauth_token(refresh_token, None);
         self.store_cache().await;
     }
 
@@ -289,7 +292,7 @@ impl RustyPipe {
             } => {
                 // If the token is expired or revoked, remove it from the client
                 if error == "invalid_grant" {
-                    self.user_auth_remove_token().await;
+                    self.user_auth_remove_token(refresh_token).await;
                 }
                 Err(Error::Auth(AuthError::Refresh(format!(
                     "{error}: {error_description}"
@@ -302,10 +305,12 @@ impl RustyPipe {
     pub async fn user_auth_access_token(&self) -> Result<String, Error> {
         if let Some(token) = self.inner.cache.oauth_token() {
             if token.expires_at < (OffsetDateTime::now_utc() + Duration::from_secs(60)) {
-                let token = self.user_auth_refresh_token(&token.refresh_token).await?;
-                let access_token = token.access_token.clone();
+                let new_token = self.user_auth_refresh_token(&token.refresh_token).await?;
+                let access_token = new_token.access_token.clone();
 
-                self.inner.cache.set_oauth_token(Some(token));
+                self.inner
+                    .cache
+                    .replace_oauth_token(&token.refresh_token, Some(new_token));
                 self.store_cache().await;
 
                 Ok(access_token)

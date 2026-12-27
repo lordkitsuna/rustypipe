@@ -72,8 +72,22 @@ impl CacheHolder {
         self.oauth_token.read().expect(LOGIN_LOCK).is_some()
     }
 
-    pub(super) fn set_oauth_token(&self, token: Option<OauthToken>) {
-        *self.oauth_token.write().expect(LOGIN_LOCK) = token;
+    pub(super) fn set_oauth_token(&self, token: OauthToken) {
+        *self.oauth_token.write().expect(LOGIN_LOCK) = Some(token);
+    }
+
+    /// Replace the OAuth login that has the refresh token `refresh_token`.
+    ///
+    /// Does nothing if the user has logged out or in again since that token was
+    /// read: the answer to a request made with it is then out of date.
+    pub(super) fn replace_oauth_token(&self, refresh_token: &str, new: Option<OauthToken>) {
+        let mut current = self.oauth_token.write().expect(LOGIN_LOCK);
+        if current
+            .as_ref()
+            .is_some_and(|token| token.refresh_token == refresh_token)
+        {
+            *current = new;
+        }
     }
 
     /// A copy of the client-wide login cookie

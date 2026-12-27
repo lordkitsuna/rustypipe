@@ -350,6 +350,33 @@ async fn client_wide_cookie_still_works_without_a_per_call_cookie() {
     assert!(cookies(&req).contains(&GLOBAL_COOKIE));
 }
 
+/// A refresh that ends after a logout or a new login must not bring the old
+/// login back, nor remove the new one.
+#[tokio::test]
+async fn the_answer_to_an_old_login_does_not_replace_the_current_one() {
+    let rp = offline_client().await;
+    set_global_credentials(&rp);
+    let cache = &rp.inner.cache;
+    let token = |refresh_token: &str| OauthToken {
+        access_token: "refreshed".to_owned(),
+        refresh_token: refresh_token.to_owned(),
+        expires_at: OffsetDateTime::now_utc() + time::Duration::hours(1),
+    };
+    let current = || cache.oauth_token().map(|token| token.access_token);
+
+    cache.replace_oauth_token("another", Some(token("another")));
+    assert_eq!(current().as_deref(), Some("global-access"));
+    cache.replace_oauth_token("another", None);
+    assert_eq!(current().as_deref(), Some("global-access"));
+
+    cache.replace_oauth_token("global-refresh", Some(token("global-refresh")));
+    assert_eq!(current().as_deref(), Some("refreshed"));
+    cache.replace_oauth_token("global-refresh", None);
+    assert_eq!(current(), None);
+    cache.replace_oauth_token("global-refresh", Some(token("global-refresh")));
+    assert_eq!(current(), None, "logged out");
+}
+
 #[tokio::test]
 async fn per_call_cookie_is_not_cached_or_stored() {
     let rp = offline_client().await;
