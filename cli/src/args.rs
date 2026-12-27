@@ -69,7 +69,7 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
-    /// Download a video, playlist, album or channel
+    /// Download a video, playlist, album or the videos tab of a channel
     #[clap(alias = "dl")]
     Download(DownloadArgs),
     /// Extract video, playlist, album or channel data
@@ -88,7 +88,7 @@ pub enum Commands {
         /// Pretty-print output
         #[clap(long)]
         pretty: bool,
-        /// Limit the number of items to fetch
+        /// Fetch pages until there are this many items. The last page is not cut
         #[clap(short, long, default_value_t = 20)]
         limit: usize,
         /// Use YouTube Music
@@ -103,7 +103,7 @@ pub enum Commands {
         /// Pretty-print output
         #[clap(long)]
         pretty: bool,
-        /// Limit the number of items to fetch
+        /// Fetch pages until there are this many items. The last page is not cut
         #[clap(short, long, default_value_t = 20)]
         limit: usize,
     },
@@ -115,7 +115,7 @@ pub enum Commands {
         /// Pretty-print output
         #[clap(long)]
         pretty: bool,
-        /// Limit the number of items to fetch
+        /// Fetch pages until there are this many items. The last page is not cut
         #[clap(short, long, default_value_t = 20)]
         limit: usize,
     },
@@ -215,7 +215,7 @@ pub struct GetArgs {
     /// Pretty-print output
     #[clap(long)]
     pub pretty: bool,
-    /// Limit the number of items to fetch
+    /// Fetch pages until there are this many items. The last page is not cut
     #[clap(short, long, default_value_t = 20)]
     pub limit: usize,
     /// Channel tab
@@ -251,7 +251,7 @@ pub struct SearchArgs {
     /// Pretty-print output
     #[clap(long)]
     pub pretty: bool,
-    /// Limit the number of items to fetch
+    /// Fetch pages until there are this many items. The last page is not cut
     #[clap(short, long, default_value_t = 20)]
     pub limit: usize,
     /// Filter results by item type
@@ -282,7 +282,7 @@ pub struct HistoryArgs {
     /// Pretty-print output
     #[clap(long)]
     pub pretty: bool,
-    /// Limit the number of items to fetch
+    /// Fetch pages until there are this many items. The last page is not cut
     #[clap(short, long, default_value_t = 20)]
     pub limit: usize,
     /// Use YouTube Music
@@ -301,7 +301,7 @@ pub struct SubscriptionsArgs {
     /// Pretty-print output
     #[clap(long)]
     pub pretty: bool,
-    /// Limit the number of items to fetch
+    /// Fetch pages until there are this many items. The last page is not cut
     #[clap(short, long, default_value_t = 20)]
     pub limit: usize,
     /// Use YouTube Music
@@ -476,6 +476,8 @@ pub fn parse_country(country: &str) -> anyhow::Result<Country> {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use clap::CommandFactory;
 
     use super::*;
@@ -502,6 +504,55 @@ mod tests {
         for arguments in ["history --search a", "get a --music --lyrics"] {
             let arguments = ["rustypipe"].into_iter().chain(arguments.split(' '));
             Cli::try_parse_from(arguments).map(|_| ()).unwrap();
+        }
+    }
+
+    fn long_options(command: &clap::Command, options: &mut BTreeSet<String>) {
+        options.extend(
+            command
+                .get_arguments()
+                .filter_map(|argument| argument.get_long())
+                .map(str::to_owned),
+        );
+        for subcommand in command.get_subcommands() {
+            long_options(subcommand, options);
+        }
+    }
+
+    fn values<T: ValueEnum>() -> String {
+        let names = T::value_variants()
+            .iter()
+            .filter_map(ValueEnum::to_possible_value)
+            .map(|value| value.get_name().to_owned())
+            .collect::<Vec<_>>();
+        names.join(", ")
+    }
+
+    #[test]
+    fn readme_names_existing_options() {
+        let readme = include_str!("../README.md");
+
+        let mut options = BTreeSet::new();
+        long_options(&Cli::command(), &mut options);
+        // Needs the `timezone` feature
+        options.insert("tz".to_owned());
+        for part in readme.split("--").skip(1) {
+            let option = part
+                .chars()
+                .take_while(|c| c.is_ascii_lowercase() || *c == '-')
+                .collect::<String>();
+            assert!(
+                option.is_empty() || options.contains(&option),
+                "--{option} does not exist"
+            );
+        }
+
+        let text = readme.split_whitespace().collect::<Vec<_>>().join(" ");
+        for names in [values::<ClientTypeArg>(), values::<MusicSearchCategory>()] {
+            assert!(
+                text.contains(&format!("(options: {names}")),
+                "{names} is missing"
+            );
         }
     }
 

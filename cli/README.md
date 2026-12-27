@@ -18,7 +18,7 @@ running `cargo install rustypipe-cli`.
 
 To be able to access streams from web-based clients (Desktop, Mobile) you need to
 download [rustypipe-botguard](https://codeberg.org/ThetaDev/rustypipe-botguard/releases)
-and place the binary either in the PATH or the current working directory.
+and place the binary in the PATH, or give its location with `--botguard-bin`.
 
 For downloading videos you also need to have ffmpeg installed.
 
@@ -29,15 +29,16 @@ the associated metadata. It can fetch channels, playlists, albums and videos.
 
 **Usage:** `rustypipe get UC2TXq_t06Hjdr2g_KdKpHQg`
 
-- `-l`, `--limit` Limit the number of list items to fetch
+- `-l`, `--limit` Fetch pages until there are this many items (default: 20). The last
+  page is not cut, so there can be more
 - `-t`, `--tab` Channel tab (options: **videos**, shorts, live, playlists, info)
 - `-m, --music` Use the YouTube Music API
-- `--rss`Fetch the RSS feed of a channel
+- `--rss` Fetch the RSS feed of a channel
 - `--comments` Get comments (options: top, latest)
 - `--lyrics` Get the lyrics for YTM tracks
 - `--player` Get the player data instead of the video details when fetching videos
-- `-c`, `--client-type` YT clients used to fetch player data (options: desktop, tv,
-  tv-embed, android, ios; if multiple clients are specified, they are attempted in
+- `-c`, `--client-type` YT clients used to fetch player data (options: desktop,
+  mobile, tv, android, ios; repeat the option for multiple clients, they are attempted in
   order)
 
 ## `search`: Search YouTube
@@ -45,14 +46,16 @@ the associated metadata. It can fetch channels, playlists, albums and videos.
 With the search command you can search the entire YouTube platform or individual
 channels. YouTube Music search is also supported.
 
-Note that search filters are only supported when searching YouTube. They have no effect
-when searching YTM or individual channels.
+Note that the search filters (`--item-type`, `--length`, `--date`, `--order`) are only
+supported when searching YouTube. They have no effect when searching YTM or individual
+channels. `--limit` has no effect on the YTM category "all", which has a single page.
 
 **Usage:** `rustypipe search "query"`
 
 ### Options
 
-- `-l`, `--limit` Limit the number of list items to fetch
+- `-l`, `--limit` Fetch pages until there are this many items (default: 20). The last
+  page is not cut, so there can be more
 
 - `--item-type` Filter results by item type
 - `--length` Filter results by video length
@@ -60,12 +63,13 @@ when searching YTM or individual channels.
 - `--order` Sort search results (options: rating, date, views)
 - `--channel` Channel ID for searching channel videos
 - `-m`, `--music` Search YouTube Music in the given category (options: all, tracks,
-  videos, artists, albums, playlists-ytm, playlists-community)
+  videos, artists, albums, playlists-ytm, playlists-community, users)
 
 ## `dl`: Download videos
 
-The downloader can download individual videos, playlists, albums and channels. Multiple
-videos can be downloaded in parallel for improved performance.
+The downloader can download individual videos, playlists, albums and channels (the videos
+tab, not Shorts and live streams). Multiple videos can be downloaded in parallel for
+improved performance.
 
 **Usage:** `rustypipe dl eRsGyueVLvQ`
 
@@ -80,8 +84,8 @@ videos can be downloaded in parallel for improved performance.
 - `-p`, `--parallel` Number of videos downloaded in parallel (default: 8)
 - `-m`, `--music` Use YouTube Music for downloading playlists
 - `-l`, `--limit` Limit the number of videos to download (default: 1000)
-- `-c`, `--client-type` YT clients used to fetch player data (options: desktop, tv,
-  tv-embed, android, ios; if multiple clients are specified, they are attempted in
+- `-c`, `--client-type` YT clients used to fetch player data (options: desktop,
+  mobile, tv, android, ios; repeat the option for multiple clients, they are attempted in
   order)
 
 ## `vdata`: Get visitor data
@@ -107,7 +111,8 @@ Get a list of recently played videos or tracks
 
 ### Options
 
-- `-l`, `--limit` Limit the number of list items to fetch
+- `-l`, `--limit` Fetch pages until there are this many items (default: 20). The last
+  page is not cut, so there can be more
 - `--search` Search the playback history (unavailable on YouTube Music)
 - `-m`, `--music` Get the YouTube Music playback history
 
@@ -122,9 +127,10 @@ subscription feed instead.
 
 ### Options
 
-- `-l`, `--limit` Limit the number of list items to fetch
+- `-l`, `--limit` Fetch pages until there are this many items (default: 20). The last
+  page is not cut, so there can be more
 - `-m`, `--music` Get a list of subscribed YouTube Music artists
-- `--feed` Output YouTube Music subscription feed
+- `--feed` Output the YouTube subscription feed
 
 ## `playlists`, `albums`, `tracks`: Get your YouTube library
 
@@ -132,7 +138,8 @@ Fetch a list of all the items saved in your YouTube/YouTube Music profile.
 
 ### Options
 
-- `-l`, `--limit` Limit the number of list items to fetch
+- `-l`, `--limit` Fetch pages until there are this many items (default: 20). The last
+  page is not cut, so there can be more
 - `-m`, `--music` (only for playlists): Get your YouTube Music playlists
 
 ## Global options
@@ -153,7 +160,7 @@ Fetch a list of all the items saved in your YouTube/YouTube Music profile.
 
   **Note:** this requires building rustypipe-cli with the `timezone` feature
 
-- `--local-tz` Use the local timezone instead of UTC
+- `--tz-local` Use the local timezone instead of UTC
 - `--report` Generate a report on every request and store it in a `rustypipe_reports`
   folder in the current directory
 - `--cache-file` Change the RustyPipe cache file location (Default:
