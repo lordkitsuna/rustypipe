@@ -4,6 +4,7 @@
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
@@ -163,15 +164,19 @@ impl DeobfData {
     /// `nsig_fn` stays empty. The result is checked once before it is cached.
     pub fn extract_fns(js_url: &str, player_js: &str) -> Result<Self, Error> {
         let sts = get_sts(player_js)?;
-        let preprocessed = ejs_preprocess(player_js)?;
-        let data = Self {
-            js_url: js_url.to_owned(),
-            sig_fn: ejs_wrapper(&preprocessed),
-            nsig_fn: String::new(),
-            sts,
-        };
-        verify(&data)?;
-        Ok(data)
+        let js_url = js_url.to_owned();
+        let player_js = player_js.to_owned();
+        Ok(on_solver_thread(EXTRACT_TIME_LIMIT, move || {
+            let preprocessed = ejs_preprocess(&player_js)?;
+            let data = Self {
+                js_url,
+                sig_fn: ejs_wrapper(&preprocessed),
+                nsig_fn: String::new(),
+                sts,
+            };
+            verify(&data)?;
+            Ok(data)
+        })?)
     }
 }
 
@@ -260,6 +265,9 @@ const SOLVE_TIME_LIMIT: Duration = Duration::from_secs(120);
 const EVALUATE_TIME_LIMIT: Duration = Duration::from_secs(30);
 /// Longest run of one signature or `n` transform (normally milliseconds)
 const CALL_TIME_LIMIT: Duration = Duration::from_secs(5);
+/// Longest wait for a new player to be solved and checked. Longer than the limits
+/// above together: it is for scripts that those cannot stop.
+const EXTRACT_TIME_LIMIT: Duration = Duration::from_secs(240);
 
 /// The deadline of the script an engine is running. The engine asks for it
 /// regularly and throws an exception once it has passed.
@@ -316,20 +324,35 @@ if (typeof globalThis.structuredClone !== "function") {
 globalThis.require = (name) => lib.lib[name];
 "#;
 
-/// Run the solver over the player and return its preprocessed player code (a
-/// function body taking `_result` and setting `_result.n` / `_result.sig`).
-fn ejs_preprocess(player_js: &str) -> Result<String, DeobfError> {
-    let player_js = player_js.to_owned();
+/// Run `work` on a thread with the stack the solver needs, and wait at most
+/// `limit` for it.
+///
+/// The engine asks for its deadline between steps of a script, but not within one
+/// built-in function: `[].indexOf.call({length: 2**53 - 1}, 1)` never gets there.
+/// Such a thread cannot be stopped, so it is left behind.
+fn on_solver_thread<T: Send + 'static>(
+    limit: Duration,
+    work: impl FnOnce() -> Result<T, DeobfError> + Send + 'static,
+) -> Result<T, DeobfError> {
+    let (sender, receiver) = mpsc::channel();
     thread::Builder::new()
         .name("ejs-solver".into())
         .stack_size(EJS_THREAD_STACK_BYTES)
-        .spawn(move || ejs_preprocess_on_this_thread(&player_js))
-        .map_err(|e| DeobfError::Other(format!("ejs solver thread: {e}").into()))?
-        .join()
-        .map_err(|_| DeobfError::Other("ejs solver thread panicked".into()))?
+        .spawn(move || {
+            // Fails if nobody waits any more: the result is then not needed
+            let _ = sender.send(work());
+        })
+        .map_err(|e| DeobfError::Other(format!("ejs solver thread: {e}").into()))?;
+    receiver.recv_timeout(limit).map_err(|e| match e {
+        RecvTimeoutError::Timeout => DeobfError::Other("ejs solver did not stop in time".into()),
+        RecvTimeoutError::Disconnected => DeobfError::Other("ejs solver thread panicked".into()),
+    })?
 }
 
-fn ejs_preprocess_on_this_thread(player_js: &str) -> Result<String, DeobfError> {
+/// Run the solver over the player and return its preprocessed player code (a
+/// function body taking `_result` and setting `_result.n` / `_result.sig`).
+/// Needs the stack of [`on_solver_thread`].
+fn ejs_preprocess(player_js: &str) -> Result<String, DeobfError> {
     let (rt, timer) = limited_runtime()?;
     rt.set_max_stack_size(EJS_MAX_STACK_BYTES);
     let ctx = Context::full(&rt)?;
@@ -507,6 +530,25 @@ mod tests {
             "xbc",
             "the engine still works after an interruption"
         );
+    }
+
+    #[test]
+    fn t_solver_that_cannot_be_stopped_is_given_up() {
+        assert_eq!(
+            on_solver_thread(Duration::from_secs(60), || Ok(1)).unwrap(),
+            1
+        );
+        // Blocks until the end of the test, like a built-in function without end
+        let (release, blocked) = mpsc::channel::<()>();
+        let start = Instant::now();
+        let err = on_solver_thread(Duration::from_millis(50), move || {
+            blocked.recv_timeout(Duration::from_secs(20)).ok();
+            Ok(())
+        })
+        .unwrap_err();
+        assert!(start.elapsed() < Duration::from_secs(10), "waited too long");
+        assert!(err.to_string().contains("in time"), "{err}");
+        drop(release);
     }
 
     /// One evaluated solver per player, shared across threads.
