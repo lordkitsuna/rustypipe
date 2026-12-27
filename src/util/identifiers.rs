@@ -17,7 +17,8 @@ pub static PLAYLIST_ID_REGEX: Lazy<Regex> =
 pub static ALBUM_ID_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^MPREb_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
 pub static VANITY_PATH_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"^/?(?:(?:c/|user/)?[A-z0-9]{1,100})|(?:@[\w\-\.·]{1,30})$").expect("valid pattern")
+    // With the name of a channel tab, if there is one. Paths of URLs are percent-encoded.
+    Regex::new(r"^/?(?:(?:c/|user/)?[\w\-%]+|@[\w\-\.·%]+)(?:/\w*)?$").expect("valid pattern")
 });
 pub static CHANNEL_HANDLE_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r#"^@[\w\-\.·]{1,30}$"#).expect("valid pattern"));
@@ -60,5 +61,26 @@ pub fn map_internal_playlist_err(e: Error) -> Error {
         Error::Auth(AuthError::NoLogin)
     } else {
         e
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+
+    #[rstest]
+    #[case("LinusTechTips", true)]
+    #[case("/c/My-Channel/videos", true)]
+    #[case("user/name", true)]
+    #[case("/@some.handle", true)]
+    #[case("@handle/shorts", true)]
+    #[case("two words", false)]
+    #[case("name?", false)]
+    #[case("[name]", false)]
+    #[case("", false)]
+    fn vanity_paths(#[case] path: &str, #[case] expected: bool) {
+        assert_eq!(VANITY_PATH_REGEX.is_match(path), expected);
     }
 }

@@ -75,7 +75,7 @@ impl RustyPipeQuery {
         let get_start_time = || {
             params
                 .get("t")
-                .and_then(|t| t.parse::<u32>().ok())
+                .and_then(|t| util::parse_start_time(t))
                 .unwrap_or_default()
         };
 

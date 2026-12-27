@@ -47,5 +47,5 @@ pub use redacted::Redacted;
 pub use split_tokens::{lang_by_char, SplitTokens};
 pub use strings::{get_cg_from_regex, strip_prefix};
 pub use try_remove::TryRemove;
-pub use urls::{sanitize_yt_url, url_to_params, video_id_from_thumbnail_url};
+pub use urls::{parse_start_time, sanitize_yt_url, url_to_params, video_id_from_thumbnail_url};
 pub use visitor_data::VisitorDataCache;

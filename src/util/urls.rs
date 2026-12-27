@@ -27,6 +27,29 @@ pub fn url_to_params(url: &str) -> Result<(Url, BTreeMap<String, String>), Error
     Ok((parsed_url, url_params))
 }
 
+/// Parse the start time of a video link in seconds: `90`, `90s` or `1h2m3s`
+pub fn parse_start_time(txt: &str) -> Option<u32> {
+    let mut seconds = 0_u32;
+    let mut rest = txt;
+    while !rest.is_empty() {
+        let end = rest
+            .find(|c: char| !c.is_ascii_digit())
+            .unwrap_or(rest.len());
+        let (number, unit) = rest.split_at(end);
+        let number = number.parse::<u32>().ok()?;
+        let factor = match unit.chars().next() {
+            Some('h') => 3600,
+            Some('m') => 60,
+            Some('s') | None => 1,
+            Some(_) => return None,
+        };
+        seconds = seconds.checked_add(number.checked_mul(factor)?)?;
+        // All units have one byte
+        rest = unit.get(1..).unwrap_or_default();
+    }
+    (!txt.is_empty()).then_some(seconds)
+}
+
 /// Convert YouTube redirect URLs (`https://www.youtube.com/redirect?`) into regular URLs.
 ///
 /// Also strips google analytics tracking parameters
@@ -78,4 +101,26 @@ pub fn video_id_from_thumbnail_url(url: &str) -> Option<String> {
     URL_REGEX
         .captures(url)
         .and_then(|cap| cap.get(1).map(|x| x.as_str().to_owned()))
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::*;
+
+    #[rstest]
+    #[case("90", Some(90))]
+    #[case("90s", Some(90))]
+    #[case("1m30s", Some(90))]
+    #[case("1h2m3s", Some(3723))]
+    #[case("2h", Some(7200))]
+    #[case("", None)]
+    #[case("s", None)]
+    #[case("1x", None)]
+    #[case("1ä", None)]
+    #[case("99999999h", None)]
+    fn start_times(#[case] txt: &str, #[case] expected: Option<u32>) {
+        assert_eq!(parse_start_time(txt), expected);
+    }
 }
