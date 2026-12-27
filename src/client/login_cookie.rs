@@ -22,7 +22,7 @@ static SESSION_INDEX_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r#""SESSION_INDEX":"([\d]+?)""#).expect("the pattern is constant and valid")
 });
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub(super) struct AuthCookie {
     pub(super) cookie: String,
     #[serde(alias = "account_syncid", skip_serializing_if = "Option::is_none")]
@@ -213,9 +213,15 @@ impl RustyPipe {
 
     /// Attempt to fetch the YouTube website with login cookies to check if the user is successfully logged in
     /// and the session is still valid.
+    ///
+    /// This also completes a login from the cache of an older version, which did not store the
+    /// user ID that PO tokens are made for.
     pub async fn user_auth_check_cookie(&self) -> Result<(), Error> {
         let mut cookie = self.user_auth_cookie()?;
         self.extract_session_headers(&mut cookie).await?;
+        if self.inner.cache.update_session_headers(cookie) {
+            self.store_cache().await;
+        }
         Ok(())
     }
 
@@ -265,6 +271,38 @@ impl RustyPipe {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Versions 0.9.0 to 0.11.0 stored no user ID
+    #[test]
+    fn a_checked_cookie_completes_the_login_of_an_old_cache() {
+        let rp = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .build()
+            .unwrap();
+        let cache = &rp.inner.cache;
+        let old = r#"{"cookie":"SID=fake","account_syncid":"channel","session_index":"0"}"#;
+        cache.set_auth_cookie(serde_json::from_str(old).unwrap());
+        assert!(rp.user_auth_datasync_id().is_err(), "unknown at first");
+
+        let mut checked = cache.auth_cookie().unwrap();
+        checked.user_syncid = Some("user".to_owned());
+        assert!(cache.update_session_headers(checked.clone()));
+        assert_eq!(rp.user_auth_datasync_id().unwrap(), "user");
+        assert!(
+            !cache.update_session_headers(checked.clone()),
+            "nothing new to store"
+        );
+
+        // The answer to an old check changes no other login
+        cache.set_auth_cookie(AuthCookie::new("SID=other".to_owned()));
+        assert!(!cache.update_session_headers(checked.clone()));
+        assert!(rp.user_auth_datasync_id().is_err(), "the other login");
+        cache.take_auth_cookie();
+        assert!(!cache.update_session_headers(checked));
+        assert!(!cache.has_auth_cookie(), "logged out");
+    }
 
     #[test]
     fn a_datasync_id_names_a_user() {

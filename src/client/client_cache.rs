@@ -110,6 +110,21 @@ impl CacheHolder {
         *self.auth_cookie.write().expect(LOGIN_LOCK) = Some(cookie);
     }
 
+    /// Keep the session headers that were read again for the client-wide cookie.
+    /// Returns whether they changed.
+    ///
+    /// Does nothing if the user has logged out or in again meanwhile.
+    pub(super) fn update_session_headers(&self, checked: AuthCookie) -> bool {
+        let mut current = self.auth_cookie.write().expect(LOGIN_LOCK);
+        match current.as_mut() {
+            Some(cookie) if cookie.cookie == checked.cookie && *cookie != checked => {
+                *cookie = checked;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Remove the client-wide login cookie and return it
     pub(super) fn take_auth_cookie(&self) -> Option<AuthCookie> {
         self.auth_cookie.write().expect(LOGIN_LOCK).take()
