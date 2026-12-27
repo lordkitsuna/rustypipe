@@ -16,8 +16,18 @@ from pathlib import Path
 
 MASTER = Path(__file__).resolve().parent
 BEGIN, END = "<!-- shared-rules:begin", "<!-- shared-rules:end -->"
-UNSAFE = re.compile(r"\bunsafe\s*(?:\{|\(|fn\b|impl\b|extern\b|trait\b)|\b(?:allow|expect)\([^)]*\bunsafe_code\b")
-DEPENDENCY_TABLES = ("dependencies", "dev-dependencies", "build-dependencies")
+UNSAFE = re.compile(r"\bunsafe\b|\b(?:allow|expect)\s*\([^)]*\bunsafe_code\b")
+NOT_CODE = re.compile(r"""
+    //[^\n]*
+    | (?P<block>/\*)
+    | (?<![\w'"])[bc]?r(?P<hashes>\#*)".*?"(?P=hashes)  # raw string
+    | "(?:\\.|[^"\\])*"
+    | '(?:\\.[^']*|[^\\'])'  # character, not a lifetime
+    """, re.VERBOSE | re.DOTALL)
+BLOCK_MARK = re.compile(r"/\*|\*/")
+# Cargo also accepts the spelling with an underscore
+DEPENDENCY_TABLES = ("dependencies", "dev-dependencies", "build-dependencies",
+                     "dev_dependencies", "build_dependencies")
 
 
 def load(path):
@@ -25,10 +35,10 @@ def load(path):
 
 
 def tracked(project, pattern):
-    """Tracked and new files, leaving out ignored and vendored ones."""
+    """Tracked and new files, leaving out ignored ones and the top folder `vendor`."""
     command = ["git", "-C", str(project), "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", pattern]
     names = subprocess.run(command, capture_output=True, check=True).stdout.decode().split("\0")
-    return sorted({n for n in names if n and "vendor" not in Path(n).parts and (project / n).is_file()})
+    return sorted({n for n in names if n and Path(n).parts[0] != "vendor" and (project / n).is_file()})
 
 
 def shared_block(text):
@@ -96,28 +106,73 @@ def compare(project):
 
 
 def dependencies(project):
-    """Every outside crate named directly in a manifest."""
+    """Every outside crate named directly in a manifest or in cargo's settings.
+
+    A crate that is not from crates.io has its source in front of its name, so the approval
+    of a crate does not cover a fork or a copy of it.
+    """
     found = {}
-    for name in tracked(project, "*Cargo.toml"):
+    manifests = [name for name in tracked(project, "*Cargo.toml") if Path(name).name == "Cargo.toml"]
+    own = {(project / name).parent.resolve() for name in manifests}
+    for name in manifests:
         manifest = load(project / name)
         tables = [manifest, manifest.get("workspace", {}), *manifest.get("target", {}).values()]
         for table in tables:
             for kind in DEPENDENCY_TABLES:
                 for key, spec in table.get(kind, {}).items():
                     spec = spec if isinstance(spec, dict) else {}
-                    if "path" not in spec and not spec.get("workspace"):
-                        found.setdefault(spec.get("package", key), name)
-        for source, crates in manifest.get("patch", {}).items():
-            for key in crates:
-                found.setdefault(f"patch:{key}", f"{name} [patch.{source}]")
+                    if spec.get("workspace"):
+                        continue
+                    crate = spec.get("package", key)
+                    if "path" in spec:
+                        if ((project / name).parent / spec["path"]).resolve() not in own:
+                            found.setdefault(f"path:{crate}", name)
+                        continue
+                    source = next((s for s in ("git", "registry", "registry-index") if s in spec), None)
+                    found.setdefault(f"{source}:{crate}" if source else crate, name)
+        for key in manifest.get("replace", {}):
+            found.setdefault(f"replace:{key}", name)
+        add_patches(found, manifest, name)
+    for name in tracked(project, "*.cargo/config.toml") + tracked(project, "*.cargo/config"):
+        settings = load(project / name)
+        for key in settings.get("source", {}):
+            found.setdefault(f"source:{key}", name)
+        for path in settings.get("paths", []):
+            found.setdefault(f"path:{path}", name)
+        add_patches(found, settings, name)
     return found
+
+
+def add_patches(found, table, name):
+    for source, crates in table.get("patch", {}).items():
+        for key in crates:
+            found.setdefault(f"patch:{key}", f"{name} [patch.{source}]")
+
+
+def code_only(text):
+    """Rust source without comments, strings and characters, which could hide unsafe code."""
+    parts, position = [], 0
+    while match := NOT_CODE.search(text, position):
+        parts.append(text[position:match.start()])
+        position = match.end()
+        if match["block"]:  # block comments can be nested
+            depth = 1
+            while depth:
+                mark = BLOCK_MARK.search(text, position)
+                if mark is None:
+                    position = len(text)
+                    break
+                depth += 1 if mark[0] == "/*" else -1
+                position = mark.end()
+    parts.append(text[position:])
+    return " ".join(parts)
 
 
 def unsafe_counts(project):
     counts = {}
     for name in tracked(project, "*.rs"):
-        lines = (project / name).read_text(encoding="utf-8", errors="replace").splitlines()
-        count = sum(len(UNSAFE.findall(line.split("//")[0])) for line in lines)
+        text = (project / name).read_text(encoding="utf-8", errors="replace")
+        count = len(UNSAFE.findall(code_only(text)))
         if count:
             counts[name] = count
     return counts
