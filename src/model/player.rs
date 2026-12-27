@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
 use crate::client::ClientType;
-use crate::util::Redacted;
+use crate::util::{self, Redacted};
 
 use super::{Frameset, Thumbnail};
 
@@ -170,8 +170,9 @@ pub struct VideoStream {
     /// Part of the SABR format identity.
     #[serde(default)]
     pub last_modified: Option<String>,
-    /// Format tags (`lang:..,acont:..`), also extracted from the stream URL
-    /// query when the format object does not carry an `xtags` field.
+    /// Format tags such as `acont=original:lang=en-US`, or the same as base64
+    /// protobuf. Taken from the stream URL query when the format object does not
+    /// carry an `xtags` field.
     /// Part of the SABR format identity.
     #[serde(default)]
     pub xtags: Option<String>,
@@ -237,8 +238,9 @@ pub struct AudioStream {
     /// Part of the SABR format identity.
     #[serde(default)]
     pub last_modified: Option<String>,
-    /// Format tags (`lang:..,acont:..`), also extracted from the stream URL
-    /// query when the format object does not carry an `xtags` field.
+    /// Format tags such as `acont=original:lang=en-US`, or the same as base64
+    /// protobuf. Taken from the stream URL query when the format object does not
+    /// carry an `xtags` field.
     /// Part of the SABR format identity.
     #[serde(default)]
     pub xtags: Option<String>,
@@ -389,6 +391,43 @@ pub struct AudioTrack {
     pub is_default: bool,
     /// Audio track type (e.g. *Original*, *Dubbed*)
     pub track_type: Option<AudioTrackType>,
+}
+
+impl AudioTrack {
+    /// The key/value pairs of a format's `xtags`, empty if it has none
+    ///
+    /// Stream URLs have them as text (`acont=original:lang=en-US`), the format
+    /// objects as base64 protobuf: repeated fields 1, each with a key (1) and a
+    /// value (2).
+    pub(crate) fn tags(xtags: &str) -> Vec<(String, String)> {
+        // Base64 has `=` only at its end
+        let unpadded = xtags.trim_end_matches('=');
+        if unpadded.contains('=') {
+            return xtags
+                .split(':')
+                .filter_map(|tag| tag.split_once('='))
+                .map(|(key, value)| (key.to_owned(), value.to_owned()))
+                .collect();
+        }
+        let Ok(message) = data_encoding::BASE64URL_NOPAD.decode(unpadded.as_bytes()) else {
+            return Vec::new();
+        };
+
+        let mut tags = Vec::new();
+        let mut rest = message.as_slice();
+        // 0x0a: field 1 with a length, which is a single byte below 128
+        while let [0x0a, len @ 0..=0x7f, following @ ..] = rest {
+            let Some((entry, next)) = following.split_at_checked(usize::from(*len)) else {
+                break;
+            };
+            let field = |number| util::string_from_pb(entry.iter().copied(), number);
+            if let (Some(key), Some(value)) = (field(1), field(2)) {
+                tags.push((key, value));
+            }
+            rest = next;
+        }
+        tags
+    }
 }
 
 /// Audio file type
@@ -684,6 +723,25 @@ mod tests {
 
     use super::*;
     use crate::util::tests::TESTFILES;
+
+    #[rstest]
+    #[case::text("acont=dubbed:lang=de-DE", &[("acont", "dubbed"), ("lang", "de-DE")])]
+    #[case::protobuf(
+        "ChEKBWFjb250EghvcmlnaW5hbAoICgNkcmMSATEKDQoEbGFuZxIFZW4tVVM",
+        &[("acont", "original"), ("drc", "1"), ("lang", "en-US")]
+    )]
+    #[case::padded(
+        "ChEKBWFjb250EghvcmlnaW5hbAoNCgRsYW5nEgVlbi1VUw==",
+        &[("acont", "original"), ("lang", "en-US")]
+    )]
+    #[case::empty("", &[])]
+    #[case::not_base64("!!", &[])]
+    #[case::too_long("Cn8B", &[])]
+    fn format_tags(#[case] xtags: &str, #[case] expected: &[(&str, &str)]) {
+        let tags = AudioTrack::tags(xtags);
+        let tags: Vec<_> = tags.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        assert_eq!(tags, expected);
+    }
 
     #[rstest]
     #[case::hdr("hdr")]

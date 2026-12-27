@@ -225,7 +225,8 @@ pub(crate) struct Format {
     /// Part of the SABR format identity.
     #[serde(default)]
     pub last_modified: Option<String>,
-    /// Format tags (`lang:..,acont:..`), present on multi-audio formats.
+    /// Format tags such as `acont=original`, `lang=en-US` and `drc=1`, as base64
+    /// protobuf. Present on multi-audio and stable-volume formats.
     /// Part of the SABR format identity.
     #[serde(default)]
     pub xtags: Option<String>,

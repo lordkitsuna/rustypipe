@@ -358,6 +358,9 @@ impl<'a> StreamsMapper<'a> {
                 .push(format!("no audio content length. itag: {}", f.itag));
             0
         });
+        // The format object has the tags also if it has no URL (SABR); the URL's
+        // are the fallback for clients that leave them out of the object
+        let xtags = f.xtags.or(map_res.xtags);
 
         Ok(AudioStream {
             url: map_res.url,
@@ -375,43 +378,33 @@ impl<'a> StreamsMapper<'a> {
             loudness_db: f.loudness_db,
             track: f
                 .audio_track
-                .map(|t| self.map_audio_track(t, map_res.xtags.clone())),
+                .map(|t| self.map_audio_track(t, xtags.as_deref())),
             drm_track_type: f.drm_track_type.map(|t| t.into()),
             drm_systems: f.drm_families.into_iter().map(|t| t.into()).collect(),
             last_modified: f.last_modified,
-            // the format object carries `xtags` only on some clients; the URL
-            // query parameter is the fallback rustypipe already decoded
-            xtags: f.xtags.or(map_res.xtags),
+            xtags,
         })
     }
 
     pub(super) fn map_audio_track(
         &mut self,
         track: player::AudioTrack,
-        xtags: Option<String>,
+        xtags: Option<&str>,
     ) -> AudioTrack {
         let mut lang = None;
         let mut track_type = None;
 
-        if let Some(xtags) = xtags {
-            xtags
-                .split(':')
-                .filter_map(|param| param.split_once('='))
-                .for_each(|(k, v)| match k {
-                    "lang" => {
-                        lang = Some(v.to_owned());
-                    }
-                    "acont" => match serde_plain::from_str(v) {
-                        Ok(v) => {
-                            track_type = Some(v);
-                        }
-                        Err(_) => {
-                            self.warnings
-                                .push(format!("could not parse audio track type `{v}`"));
-                        }
-                    },
-                    _ => {}
-                });
+        for (key, value) in xtags.map(AudioTrack::tags).unwrap_or_default() {
+            match key.as_str() {
+                "lang" => lang = Some(value),
+                "acont" => match serde_plain::from_str(&value) {
+                    Ok(value) => track_type = Some(value),
+                    Err(_) => self
+                        .warnings
+                        .push(format!("could not parse audio track type `{value}`")),
+                },
+                _ => {}
+            }
         }
 
         AudioTrack {
@@ -511,6 +504,30 @@ mod tests {
     use rstest::rstest;
 
     use super::*;
+    use crate::model::AudioTrackType;
+
+    /// Without the type, `StreamFilter` cannot tell a dub from the original
+    #[test]
+    fn audio_tracks_without_a_url_have_language_and_type() {
+        let format: Format = serde_json::from_value(serde_json::json!({
+            "itag": 251,
+            "mimeType": "audio/webm; codecs=\"opus\"",
+            "bitrate": 140_000,
+            "contentLength": "1000",
+            "audioQuality": "AUDIO_QUALITY_MEDIUM",
+            "audioSampleRate": "48000",
+            "audioTrack": {"id": "ta.10", "displayName": "Tamil", "audioIsDefault": false},
+            "xtags": "ChQKBWFjb250EgtkdWJiZWQtYXV0bwoKCgRsYW5nEgJ0YQ",
+        }))
+        .unwrap();
+        let mut mapper = StreamsMapper::new(None, None).unwrap();
+        mapper.sabr_only = true;
+
+        let track = mapper.map_audio_stream(format).unwrap().track.unwrap();
+        assert_eq!(track.lang.as_deref(), Some("ta"));
+        assert_eq!(track.track_type, Some(AudioTrackType::DubbedAuto));
+        assert!(mapper.warnings.is_empty(), "{:?}", mapper.warnings);
+    }
 
     #[rstest]
     #[case::stream("https://rr1.googlevideo.com/videoplayback", true)]
