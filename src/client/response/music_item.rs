@@ -827,7 +827,7 @@ impl MusicListMapper {
         let view_count = p.view_count.and_then(|p| {
             util::parse_large_numstr_or_warn(p.first_str(), self.lang, &mut self.warnings)
         });
-        let (mut artists, by_va) = map_artists(p.artists);
+        let (mut artists, mut by_va) = map_artists(p.artists);
 
         // Extract artist id from dropdown menu
         let artist_id = map_artist_id_fallback(item.menu, artists.first());
@@ -836,7 +836,7 @@ impl MusicListMapper {
         // This is used for extracting artist pages.
         // On some albums, the artist name of the tracks is not given but different
         // from the album artist. In this case dont copy the album artist.
-        if let Some((fb_artists, _)) = &self.artists {
+        if let Some((fb_artists, fb_by_va)) = &self.artists {
             if artists.is_empty()
                 && (self.artist_page
                     || artist_id.is_none()
@@ -849,6 +849,7 @@ impl MusicListMapper {
                     }))
             {
                 artists.clone_from(fb_artists);
+                by_va |= fb_by_va;
             }
         }
 
@@ -1718,6 +1719,34 @@ mod tests {
             })
             .collect();
         assert_eq!(years, [Some(2022), Some(2011)]);
+    }
+
+    /// Tracks without an artist have that of their album, which may be "Various Artists"
+    #[test]
+    fn tracks_take_over_various_artists() {
+        let mapper = MusicListMapper::with_album(
+            Language::En,
+            Vec::new(),
+            true,
+            AlbumId {
+                id: "MPREb_8QkDeEIawvX".to_owned(),
+                name: "Album".to_owned(),
+            },
+        );
+        let items = map_items(
+            mapper,
+            serde_json::json!([{"musicResponsiveListItemRenderer": {
+                "playlistItemData": {"videoId": "9WYpLYAEub0"},
+                "flexColumns": [{"musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {"runs": [{"text": "Title"}]}
+                }}]
+            }}]),
+        );
+        let [MusicItem::Track(track)] = items.as_slice() else {
+            panic!("got {items:?}");
+        };
+        assert!(track.by_va, "got {track:?}");
+        assert!(track.artists.is_empty(), "got {track:?}");
     }
 
     #[test]
