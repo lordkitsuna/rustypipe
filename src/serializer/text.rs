@@ -133,7 +133,7 @@ struct RichTextRun {
     navigation_endpoint: Option<NavigationEndpoint>,
     #[serde(default)]
     bold: bool,
-    #[serde(default)]
+    #[serde(default, rename = "italics")]
     italic: bool,
     #[serde(default)]
     strikethrough: bool,
@@ -1157,6 +1157,40 @@ mod tests {
             ),
         }
         "###);
+    }
+
+    #[test]
+    fn t_links_styled() {
+        let test_json = r#"{
+            "ln": {
+                "runs": [
+                    { "text": "bold", "bold": true },
+                    { "text": "italic", "italics": true },
+                    { "text": "gone", "strikethrough": true }
+                ]
+            }
+        }"#;
+
+        let res = serde_json::from_str::<SLinks>(test_json).unwrap();
+        let styles = res
+            .ln
+            .0
+            .iter()
+            .map(|c| match c {
+                TextComponent::Text { style, .. } => {
+                    (style.bold, style.italic, style.strikethrough)
+                }
+                _ => panic!("no text: {c:?}"),
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(
+            styles,
+            [
+                (true, false, false),
+                (false, true, false),
+                (false, false, true)
+            ]
+        );
     }
 
     #[test]
