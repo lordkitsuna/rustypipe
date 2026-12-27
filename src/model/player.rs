@@ -1,16 +1,18 @@
 //! Video player data: streams, subtitles and DRM
 
+use std::fmt;
 use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
 use crate::client::ClientType;
+use crate::util::Redacted;
 
 use super::{Frameset, Thumbnail};
 
 /// Video player data
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct VideoPlayer {
     /// Video metadata
@@ -80,8 +82,8 @@ pub struct PlaybackTracking {
     pub cpn: String,
 }
 
-impl std::fmt::Debug for PlaybackTracking {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for PlaybackTracking {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("PlaybackTracking(<redacted>)")
     }
 }
@@ -117,7 +119,7 @@ pub struct VideoPlayerDetails {
 }
 
 /// Video stream
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct VideoStream {
     /// Video stream URL
@@ -170,7 +172,7 @@ pub struct VideoStream {
 }
 
 /// Audio stream
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq)]
 #[non_exhaustive]
 pub struct AudioStream {
     /// Audio stream URL
@@ -237,7 +239,7 @@ pub struct AudioStream {
 }
 
 /// Video player DRM parameters
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub struct VideoPlayerDrm {
     /// Widevine service certificate
@@ -251,7 +253,7 @@ pub struct VideoPlayerDrm {
 }
 
 /// Video player DRM parameters
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub struct DrmLicense {
     /// DRM license
@@ -526,7 +528,7 @@ pub enum AudioTrackType {
 /// and 100 girls in the other
 /// ```
 ///
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Subtitle {
     /// URL of the subtitle file
@@ -538,4 +540,158 @@ pub struct Subtitle {
     /// True if the subtitle was automatically generated
     /// by YouTube's speech recognition
     pub auto_generated: bool,
+}
+
+// `Debug` output ends up in logs, so it leaves out the signed URLs, tokens and keys
+impl fmt::Debug for VideoPlayer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("VideoPlayer")
+            .field("details", &self.details)
+            .field("video_streams", &self.video_streams)
+            .field("video_only_streams", &self.video_only_streams)
+            .field("audio_streams", &self.audio_streams)
+            .field("subtitles", &self.subtitles)
+            .field("expires_in_seconds", &self.expires_in_seconds)
+            .field("valid_until", &self.valid_until)
+            .field("hls_manifest_url", &self.hls_manifest_url.as_ref().map(|_| Redacted))
+            .field("dash_manifest_url", &self.dash_manifest_url.as_ref().map(|_| Redacted))
+            .field("preview_frames", &self.preview_frames)
+            .field("drm", &self.drm)
+            .field("client_type", &self.client_type)
+            .field("visitor_data", &self.visitor_data.as_ref().map(|_| Redacted))
+            .field(
+                "server_abr_streaming_url",
+                &self.server_abr_streaming_url.as_ref().map(|_| Redacted),
+            )
+            .field(
+                "video_playback_ustreamer_config",
+                &self.video_playback_ustreamer_config.as_ref().map(|_| Redacted),
+            )
+            .field("playback_tracking", &self.playback_tracking)
+            .finish()
+    }
+}
+
+impl fmt::Debug for VideoStream {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("VideoStream")
+            .field("url", &Redacted)
+            .field("itag", &self.itag)
+            .field("bitrate", &self.bitrate)
+            .field("average_bitrate", &self.average_bitrate)
+            .field("size", &self.size)
+            .field("index_range", &self.index_range)
+            .field("init_range", &self.init_range)
+            .field("duration_ms", &self.duration_ms)
+            .field("width", &self.width)
+            .field("height", &self.height)
+            .field("fps", &self.fps)
+            .field("quality", &self.quality)
+            .field("hdr", &self.hdr)
+            .field("mime", &self.mime)
+            .field("format", &self.format)
+            .field("codec", &self.codec)
+            .field("drm_track_type", &self.drm_track_type)
+            .field("drm_systems", &self.drm_systems)
+            .field("last_modified", &self.last_modified)
+            .field("xtags", &self.xtags)
+            .finish()
+    }
+}
+
+impl fmt::Debug for AudioStream {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("AudioStream")
+            .field("url", &Redacted)
+            .field("itag", &self.itag)
+            .field("bitrate", &self.bitrate)
+            .field("average_bitrate", &self.average_bitrate)
+            .field("size", &self.size)
+            .field("index_range", &self.index_range)
+            .field("init_range", &self.init_range)
+            .field("duration_ms", &self.duration_ms)
+            .field("mime", &self.mime)
+            .field("format", &self.format)
+            .field("codec", &self.codec)
+            .field("channels", &self.channels)
+            .field("loudness_db", &self.loudness_db)
+            .field("track", &self.track)
+            .field("drm_track_type", &self.drm_track_type)
+            .field("drm_systems", &self.drm_systems)
+            .field("last_modified", &self.last_modified)
+            .field("xtags", &self.xtags)
+            .finish()
+    }
+}
+
+impl fmt::Debug for VideoPlayerDrm {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("VideoPlayerDrm")
+            .field("widevine_service_cert", &self.widevine_service_cert)
+            .field("drm_params", &Redacted)
+            .field("drm_session_id", &Redacted)
+            .field("authorized_track_types", &self.authorized_track_types)
+            .finish()
+    }
+}
+
+impl fmt::Debug for DrmLicense {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("DrmLicense")
+            .field("license", &Redacted)
+            .field("authorized_formats", &self.authorized_formats)
+            .finish()
+    }
+}
+
+impl fmt::Debug for Subtitle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Subtitle")
+            .field("url", &Redacted)
+            .field("lang", &self.lang)
+            .field("lang_name", &self.lang_name)
+            .field("auto_generated", &self.auto_generated)
+            .finish()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs::File;
+    use std::io::BufReader;
+
+    use path_macro::path;
+    use rstest::rstest;
+
+    use super::*;
+    use crate::util::tests::TESTFILES;
+
+    #[rstest]
+    #[case::hdr("hdr")]
+    #[case::drm("drm")]
+    fn debug_hides_secrets(#[case] name: &str) {
+        let json_path = path!(*TESTFILES / "player_model" / format!("{name}.json"));
+        let json_file = File::open(json_path).unwrap();
+        let mut player: VideoPlayer = serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        player.preview_frames.clear();
+        player.server_abr_streaming_url = Some("https://example.com/sabr?sig=secret".to_owned());
+        player.video_playback_ustreamer_config = Some("secret".to_owned());
+        player.visitor_data = Some("secret".to_owned());
+
+        let debug = format!("{player:?}");
+        assert!(!debug.contains("videoplayback"), "stream URL in {debug}");
+        assert!(!debug.contains("timedtext"), "subtitle URL in {debug}");
+        assert!(!debug.contains("secret"), "secret in {debug}");
+        assert!(
+            debug.contains("url: <redacted>"),
+            "no redacted URL in {debug}"
+        );
+        if let Some(drm) = &player.drm {
+            assert!(!debug.contains(&drm.drm_params), "drm_params in {debug}");
+            assert!(
+                !debug.contains(&drm.drm_session_id),
+                "drm_session_id in {debug}"
+            );
+        }
+    }
 }

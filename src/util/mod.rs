@@ -8,6 +8,7 @@ mod identifiers;
 mod numbers;
 mod protobuf;
 mod random;
+mod redacted;
 mod split_tokens;
 mod strings;
 mod try_remove;
@@ -39,6 +40,7 @@ pub use numbers::{
 };
 pub use protobuf::{string_from_pb, ProtoBuilder};
 pub use random::{generate_content_playback_nonce, random_uuid, retry_delay};
+pub use redacted::Redacted;
 pub use split_tokens::{lang_by_char, SplitTokens};
 pub use strings::{get_cg_from_regex, strip_prefix};
 pub use try_remove::TryRemove;
