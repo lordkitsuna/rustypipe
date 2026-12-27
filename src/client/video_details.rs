@@ -847,4 +847,49 @@ mod tests {
         let map_res = comments.map_response(&MapRespCtx::test("")).unwrap();
         assert_eq!(map_res.warnings.len(), 1);
     }
+    #[test]
+    fn video_details_without_engagement_panels() {
+        let json_path = path!(*TESTFILES / "video_details" / "video_details_mv.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        json.as_object_mut().unwrap().remove("engagementPanels");
+
+        let details: response::VideoDetails = serde_json::from_value(json).unwrap();
+        let map_res = details
+            .map_response(&MapRespCtx::test("ZeerrnuLi5E"))
+            .unwrap();
+        assert!(!map_res.c.recommended.items.is_empty());
+        assert!(map_res.c.chapters.is_empty());
+    }
+
+    /// The avatar then comes from the author's `avatarThumbnailUrl`
+    #[test]
+    fn comment_avatar_without_image() {
+        let json_path =
+            path!(*TESTFILES / "video_details" / "comments_20240401_frameworkupd.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let mutations = json
+            .pointer_mut("/frameworkUpdates/entityBatchUpdate/mutations")
+            .and_then(serde_json::Value::as_array_mut)
+            .unwrap();
+        for mutation in mutations {
+            if let Some(avatar) = mutation
+                .pointer_mut("/payload/commentEntityPayload/avatar")
+                .and_then(serde_json::Value::as_object_mut)
+            {
+                avatar.remove("image");
+            }
+        }
+
+        let comments: response::VideoComments = serde_json::from_value(json).unwrap();
+        let map_res = comments.map_response(&MapRespCtx::test("")).unwrap();
+        assert!(map_res.warnings.is_empty(), "{:?}", map_res.warnings);
+        assert!(!map_res.c.items.is_empty());
+        for comment in map_res.c.items {
+            assert_eq!(comment.author.unwrap().avatar.len(), 1);
+        }
+    }
 }

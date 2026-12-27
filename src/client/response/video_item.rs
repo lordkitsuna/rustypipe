@@ -70,7 +70,10 @@ pub(crate) enum YouTubeListItem {
     /// GridRenderer: contains videos on channel page
     #[serde(alias = "expandedShelfContentsRenderer", alias = "gridRenderer")]
     ItemSectionRenderer {
+        /// `None` if it is another kind of header, which must not cost the items
         #[cfg(feature = "userdata")]
+        #[serde(default)]
+        #[serde_as(deserialize_as = "DefaultOnError")]
         header: Option<ItemSectionHeader>,
         #[serde(alias = "items")]
         contents: MapResult<Vec<YouTubeListItem>>,
@@ -1219,6 +1222,23 @@ mod tests {
             (Some(185), false, false)
         );
         assert!(!is_live && !is_upcoming);
+    }
+
+    #[test]
+    fn unknown_section_header_keeps_the_items() {
+        let items: MapResult<Vec<YouTubeListItem>> = serde_json::from_str(
+            r#"[{"itemSectionRenderer": {
+                "header": {"otherHeaderRenderer": {}},
+                "contents": [{"playlistRenderer": {
+                    "playlistId": "PL", "title": {"simpleText": "A playlist"}
+                }}]
+            }}]"#,
+        )
+        .unwrap();
+        let mut mapper = YouTubeListMapper::<PlaylistItem>::new(Language::En);
+        mapper.map_response(items);
+        assert_eq!(mapper.items.len(), 1);
+        assert!(mapper.warnings.is_empty(), "{:?}", mapper.warnings);
     }
 
     /// The link of a lockup is the command its click runs (captures 2026-12-24

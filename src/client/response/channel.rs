@@ -10,6 +10,7 @@ use super::{
 };
 use crate::model::Verification;
 use crate::serializer::text::{AttributedText, Text, TextComponent};
+use crate::serializer::MapResult;
 
 #[serde_as]
 #[derive(Debug, Deserialize)]
@@ -253,7 +254,7 @@ pub(crate) struct ChannelMetadataView {
     #[serde_as(as = "Option<Text>")]
     pub view_count_text: Option<String>,
     #[serde(default)]
-    pub links: Vec<ExternalLink>,
+    pub links: MapResult<Vec<ExternalLink>>,
 }
 
 #[derive(Debug, Deserialize)]

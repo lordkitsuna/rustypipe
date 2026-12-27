@@ -29,6 +29,7 @@ pub(crate) struct VideoDetails {
     /// Video ID
     pub current_video_endpoint: Option<CurrentVideoEndpoint>,
     /// Video chapters + comment section
+    #[serde(default)]
     pub engagement_panels: MapResult<Vec<EngagementPanel>>,
     pub response_context: ResponseContext,
 }
@@ -724,7 +725,10 @@ pub(crate) struct CommentEntityPayload {
     #[serde_as(as = "DefaultOnError")]
     pub author: Option<CommentAuthor>,
     pub toolbar: CommentToolbar,
+    /// Present without an image on newer pages, see
+    /// [`CommentAuthor::avatar_thumbnail_url`]
     #[serde(default)]
+    #[serde_as(as = "DefaultOnError")]
     pub avatar: ImageView,
 }
 

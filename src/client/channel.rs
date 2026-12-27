@@ -306,9 +306,11 @@ impl MapResponse<ChannelInfo> for response::ChannelAbout {
             .metadata
             .about_channel_view_model;
         let mut warnings = continuations.warnings;
+        let mut about_links = about.links;
+        warnings.append(&mut about_links.warnings);
 
-        let links = about
-            .links
+        let links = about_links
+            .c
             .into_iter()
             .filter_map(|l| {
                 let lv = l.channel_external_link_view_model;
@@ -812,6 +814,31 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!("map_channel_info", map_res.c);
+    }
+
+    /// One unreadable link does not cost the rest of the channel info
+    #[test]
+    fn channel_info_skips_unknown_link() {
+        let json_path = path!(*TESTFILES / "channel" / "channel_info.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let links = json
+            .pointer_mut(
+                "/onResponseReceivedEndpoints/0/appendContinuationItemsAction/continuationItems/0\
+                 /aboutChannelRenderer/metadata/aboutChannelViewModel/links",
+            )
+            .and_then(serde_json::Value::as_array_mut)
+            .unwrap();
+        links[0] = serde_json::json!({"renamedLinkViewModel": {}});
+        let n_links = links.len();
+
+        let channel: response::ChannelAbout = serde_json::from_value(json).unwrap();
+        let map_res: MapResult<ChannelInfo> = channel
+            .map_response(&MapRespCtx::test("UC2DjFE7Xf11U-RZqWBigcVOQ"))
+            .unwrap();
+        assert_eq!(map_res.c.links.len(), n_links - 1);
+        assert_eq!(map_res.warnings.len(), 1);
     }
 
     #[test]
