@@ -161,8 +161,7 @@ pub(crate) struct StreamingData {
     pub hls_manifest_url: Option<Secret>,
     pub drm_params: Option<Secret>,
     #[serde(default)]
-    #[serde_as(deserialize_as = "VecSkipError<_>")]
-    pub initial_authorized_drm_track_types: Vec<DrmTrackType>,
+    pub initial_authorized_drm_track_types: MapResult<Vec<DrmTrackType>>,
     /// Signed SABR (server-abr) playback endpoint, sent alongside the plain
     /// URLs on recent clients
     #[serde(default)]

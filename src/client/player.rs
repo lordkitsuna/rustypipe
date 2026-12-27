@@ -706,28 +706,47 @@ impl MapResponse<VideoPlayer> for response::Player {
                 .collect()
         });
 
-        let preview_frames = self
-            .storyboards
-            .and_then(|sb| map_storyboards(&sb.player_storyboard_spec_renderer.spec))
-            .unwrap_or_default();
+        let preview_frames = self.storyboards.map_or(Vec::new(), |storyboards| {
+            let spec = storyboards.player_storyboard_spec_renderer.spec;
+            let framesets = map_storyboards(&spec).unwrap_or_default();
+            let left_out = spec.split('|').skip(1).count() - framesets.len();
+            if left_out > 0 {
+                warnings.push(format!("{left_out} storyboard framesets left out"));
+            }
+            framesets
+        });
 
-        let drm = streaming_data
-            .drm_params
-            .zip(self.heartbeat_params.drm_session_id)
-            .map(|(drm_params, drm_session_id)| VideoPlayerDrm {
-                widevine_service_cert: self
+        let drm = match (
+            streaming_data.drm_params,
+            self.heartbeat_params.drm_session_id,
+        ) {
+            (Some(drm_params), Some(drm_session_id)) => {
+                let widevine_service_cert = self
                     .player_config
                     .web_drm_config
                     .and_then(|c| c.widevine_service_cert)
-                    .and_then(|c| data_encoding::BASE64URL.decode(c.as_bytes()).ok()),
-                drm_params: drm_params.into_inner(),
-                authorized_track_types: streaming_data
-                    .initial_authorized_drm_track_types
-                    .into_iter()
-                    .map(|t| t.into())
-                    .collect(),
-                drm_session_id: drm_session_id.into_inner(),
-            });
+                    .and_then(|c| {
+                        let cert = data_encoding::BASE64URL.decode(c.as_bytes()).ok();
+                        if cert.is_none() {
+                            warnings.push("Widevine certificate: invalid b64".to_owned());
+                        }
+                        cert
+                    });
+                let mut track_types = streaming_data.initial_authorized_drm_track_types;
+                warnings.append(&mut track_types.warnings);
+                Some(VideoPlayerDrm {
+                    widevine_service_cert,
+                    drm_params: drm_params.into_inner(),
+                    authorized_track_types: track_types.c.into_iter().map(|t| t.into()).collect(),
+                    drm_session_id: drm_session_id.into_inner(),
+                })
+            }
+            (Some(_), None) => {
+                warnings.push("DRM-protected video without a DRM session ID".to_owned());
+                None
+            }
+            (None, _) => None,
+        };
 
         let mut valid_until =
             OffsetDateTime::now_utc() + Duration::seconds(streaming_data.expires_in_seconds.into());
@@ -1201,6 +1220,38 @@ mod sabr_tests {
             .expect("fixture deserializes as a player response")
             .map_response(&MapRespCtx::test("dQw4w9WgXcQ"))
             .expect("fixture maps")
+    }
+
+    #[test]
+    fn drm_data_that_is_left_out_leaves_a_warning() {
+        let map_res = map_changed_fixture(|value| {
+            value["streamingData"]["drmParams"] = serde_json::json!("params");
+        });
+        assert!(map_res.c.drm.is_none(), "no license without a session");
+        assert_eq!(map_res.warnings.len(), 1);
+
+        let map_res = map_changed_fixture(|value| {
+            value["streamingData"]["drmParams"] = serde_json::json!("params");
+            value["streamingData"]["initialAuthorizedDrmTrackTypes"] =
+                serde_json::json!(["DRM_TRACK_TYPE_AUDIO", "DRM_TRACK_TYPE_NEW"]);
+            value["heartbeatParams"] = serde_json::json!({"drmSessionId": "session"});
+            value["playerConfig"]["webDrmConfig"] =
+                serde_json::json!({"widevineServiceCert": "!"});
+        });
+        let drm = map_res.c.drm.expect("the DRM data is complete");
+        assert_eq!(drm.authorized_track_types.len(), 1);
+        assert_eq!(map_res.warnings.len(), 2, "{:?}", map_res.warnings);
+    }
+
+    #[test]
+    fn storyboards_that_are_left_out_leave_a_warning() {
+        let map_res = map_changed_fixture(|value| {
+            value["storyboards"]["playerStoryboardSpecRenderer"] = serde_json::json!({
+                "spec": "https://i.ytimg.com/$L/$N.jpg|160#90#131#5#5#2000#M$M#a|160#90#x"
+            });
+        });
+        assert_eq!(map_res.c.preview_frames.len(), 1);
+        assert_eq!(map_res.warnings.len(), 1);
     }
 
     #[rstest]
