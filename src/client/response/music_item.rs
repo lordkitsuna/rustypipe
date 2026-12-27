@@ -64,9 +64,12 @@ pub(crate) struct MusicShelf {
 
 /// MusicCarouselShelf represents a horizontal list of music items displayed with
 /// large covers.
+#[serde_as]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MusicCarouselShelf {
+    #[serde(default)]
+    #[serde_as(as = "DefaultOnError")]
     pub header: Option<MusicCarouselShelfHeader>,
     pub contents: MapResult<Vec<MusicResponseItem>>,
 }
@@ -404,9 +407,12 @@ pub(crate) struct MusicCarouselShelfHeader {
     pub music_carousel_shelf_basic_header_renderer: MusicCarouselShelfHeaderRenderer,
 }
 
+#[serde_as]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MusicCarouselShelfHeaderRenderer {
+    #[serde(default)]
+    #[serde_as(as = "DefaultOnError")]
     pub more_content_button: Option<Button>,
     #[serde(default)]
     pub title: TextComponents,
@@ -447,6 +453,8 @@ pub(crate) struct Grid {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GridRenderer {
     pub items: MapResult<Vec<MusicResponseItem>>,
+    #[serde(default)]
+    #[serde_as(as = "DefaultOnError")]
     pub header: Option<GridHeader>,
     #[serde(default)]
     #[serde_as(as = "VecSkipError<_>")]
@@ -1747,6 +1755,47 @@ mod tests {
         };
         assert!(track.by_va, "got {track:?}");
         assert!(track.artists.is_empty(), "got {track:?}");
+    }
+
+    /// Lists of sections leave out what they cannot read, so an unknown header or button must
+    /// not make a shelf unreadable
+    #[test]
+    fn shelves_with_unknown_headers_are_kept() {
+        let sections: ContentsRenderer<ItemSection> = serde_json::from_value(serde_json::json!({
+            "contents": [
+                {"musicCarouselShelfRenderer": {
+                    "header": {"unknownHeaderRenderer": {}},
+                    "contents": []
+                }},
+                {"musicCarouselShelfRenderer": {
+                    "header": {"musicCarouselShelfBasicHeaderRenderer": {
+                        "title": {"runs": [{"text": "Title"}]},
+                        "moreContentButton": {"buttonRenderer": {
+                            "navigationEndpoint": {"unknownEndpoint": {}}
+                        }}
+                    }},
+                    "contents": []
+                }},
+                {"gridRenderer": {
+                    "header": {"unknownHeaderRenderer": {}},
+                    "items": []
+                }}
+            ]
+        }))
+        .unwrap();
+        let [ItemSection::MusicCarouselShelfRenderer(_), ItemSection::MusicCarouselShelfRenderer(shelf), ItemSection::GridRenderer(_)] =
+            sections.contents.as_slice()
+        else {
+            panic!("got {sections:?}");
+        };
+        let header = shelf.header.as_ref().expect("the title can be read");
+        assert_eq!(
+            header
+                .music_carousel_shelf_basic_header_renderer
+                .title
+                .first_str(),
+            "Title"
+        );
     }
 
     #[test]
