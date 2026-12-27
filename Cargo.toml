@@ -55,6 +55,7 @@ phf_codegen = "0.11.0"
 data-encoding = "2.0.0"
 urlencoding = "2.1.0"
 quick-xml = { version = "0.37.0", features = ["serialize"] }
+flate2 = "1.0"
 tracing = { version = "0.1.0", features = ["log"] }
 localzone = "0.3.1"
 
@@ -116,6 +117,7 @@ data-encoding.workspace = true
 urlencoding.workspace = true
 tracing.workspace = true
 localzone.workspace = true
+flate2.workspace = true
 quick-xml = { workspace = true, optional = true }
 
 [dev-dependencies]

@@ -30,6 +30,7 @@ mod userdata;
 mod channel_rss;
 
 mod browser;
+mod request_body;
 pub use browser::{browser_profile, set_browser_profile, BrowserProfile};
 pub use player::get_watch_request_layout;
 
@@ -2465,6 +2466,8 @@ impl RustyPipeQuery {
             }
         }
         r = r
+            // The body is compressed in `request_body::add_json_body`
+            .header(header::CONTENT_ENCODING, "gzip")
             .header(header::CONTENT_TYPE, "application/json")
             .header(
                 header::COOKIE,
@@ -2825,9 +2828,8 @@ impl RustyPipeQuery {
 
         let request = self
             .request_builder(ctype, endpoint, ctx.visitor_data)
-            .await?
-            .json(&req_body)
-            .build()?;
+            .await?;
+        let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;
 
         let response = self
             .client
@@ -3009,11 +3011,7 @@ impl RustyPipeQuery {
                                 })
                                 .collect(),
                         ),
-                        req_body: request
-                            .body()
-                            .as_ref()
-                            .and_then(|b| b.as_bytes())
-                            .map(|b| String::from_utf8_lossy(b).into_owned()),
+                        req_body: request_body::body_text(&request),
                         status: req_res.status.into(),
                         resp_body: req_res.body,
                     },
@@ -3085,11 +3083,8 @@ impl RustyPipeQuery {
         let context = self.get_context(ctype, true, &visitor_data, None).await;
         let req_body = QBody { context, body };
 
-        let request = self
-            .request_builder(ctype, endpoint, None)
-            .await?
-            .json(&req_body)
-            .build()?;
+        let request = self.request_builder(ctype, endpoint, None).await?;
+        let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;
 
         self.client.http_request_txt(&request).await
     }
@@ -3278,6 +3273,111 @@ mod tests {
             .iter()
             .filter_map(|v| v.to_str().ok())
             .collect()
+    }
+
+    /// The headers of the browser's requests in its order (Renard's
+    /// `sabr-wire.md`, "Browser identity", capture 2026-12-24).
+    const BROWSER_HEADERS: [&str; 33] = [
+        "accept",
+        "accept-language",
+        "authorization",
+        "content-encoding",
+        "content-type",
+        "cookie",
+        "device-memory",
+        "origin",
+        "priority",
+        "referer",
+        "sec-ch-dpr",
+        "sec-ch-ua",
+        "sec-ch-ua-arch",
+        "sec-ch-ua-bitness",
+        "sec-ch-ua-form-factors",
+        "sec-ch-ua-full-version",
+        "sec-ch-ua-full-version-list",
+        "sec-ch-ua-mobile",
+        "sec-ch-ua-model",
+        "sec-ch-ua-platform",
+        "sec-ch-ua-platform-version",
+        "sec-ch-ua-wow64",
+        "sec-ch-viewport-width",
+        "sec-fetch-dest",
+        "sec-fetch-mode",
+        "sec-fetch-site",
+        "user-agent",
+        "x-goog-authuser",
+        "x-goog-visitor-id",
+        "x-origin",
+        "x-youtube-bootstrap-logged-in",
+        "x-youtube-client-name",
+        "x-youtube-client-version",
+    ];
+
+    #[tokio::test]
+    async fn desktop_requests_send_a_gzipped_body_like_the_browser() {
+        let rp = offline_client().await;
+        let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+        let query = rp.query().user_auth_cookie(&cookie).authenticated();
+        let context = query
+            .get_context(ClientType::Desktop, true, "visitor", None)
+            .await;
+        let body = QBody {
+            context,
+            body: QBrowse {
+                browse_id: "FEwhat_to_watch",
+            },
+        };
+        let request = query
+            .request_builder(ClientType::Desktop, "browse", Some("visitor"))
+            .await
+            .unwrap();
+        let request = request_body::add_json_body(request, ClientType::Desktop, &body)
+            .unwrap()
+            .build()
+            .unwrap();
+
+        let names = request
+            .headers()
+            .keys()
+            .map(|name| name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(names, BROWSER_HEADERS);
+        assert_eq!(header(&request, "content-encoding"), Some("gzip"));
+
+        let sent = request.body().and_then(|b| b.as_bytes()).unwrap();
+        assert_eq!(
+            sent[..10],
+            [0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3],
+            "the gzip header of the captured requests"
+        );
+        assert_eq!(
+            request_body::body_text(&request).unwrap(),
+            serde_json::to_string(&body).unwrap()
+        );
+    }
+
+    #[tokio::test]
+    async fn other_clients_send_plain_json() {
+        let rp = offline_client().await;
+        let body = QBrowse {
+            browse_id: "FEwhat_to_watch",
+        };
+        for ctype in [ClientType::Mobile, ClientType::Tv, ClientType::Ios] {
+            let request = rp
+                .query()
+                .request_builder(ctype, "browse", Some("visitor"))
+                .await
+                .unwrap();
+            let request = request_body::add_json_body(request, ctype, &body)
+                .unwrap()
+                .build()
+                .unwrap();
+            assert_eq!(header(&request, "content-encoding"), None, "{ctype:?}");
+            let expected = r#"{"browseId":"FEwhat_to_watch"}"#;
+            assert_eq!(request_body::body_text(&request).unwrap(), expected);
+            let sent = request.body().and_then(|b| b.as_bytes()).unwrap();
+            assert_eq!(sent, expected.as_bytes(), "{ctype:?}");
+        }
     }
 
     #[tokio::test]
