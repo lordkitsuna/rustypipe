@@ -2,7 +2,8 @@
 
 use std::ffi::OsString;
 use std::path::PathBuf;
-use std::time::Instant;
+use std::process::Output;
+use std::time::{Duration, Instant};
 
 use time::OffsetDateTime;
 use tokio::process::Command;
@@ -12,6 +13,10 @@ use crate::error::{Error, ExtractionError};
 use super::RustyPipeQuery;
 
 const BOTGUARD_API_VERSION: &str = "1";
+
+/// Longest run of the program for one set of tokens, which includes its own
+/// requests to YouTube when it has no valid snapshot
+const BOTGUARD_TIMEOUT: Duration = Duration::from_secs(60);
 
 pub(super) struct BotguardCfg {
     pub(super) program: OsString,
@@ -67,6 +72,15 @@ pub(super) fn detect_botguard_bin(program: OsString) -> Result<(OsString, String
     Ok((program, version))
 }
 
+/// Run `command` and return its output. It is killed if it takes longer than
+/// `timeout` or if the caller stops waiting.
+async fn output_within(mut command: Command, timeout: Duration) -> Result<Output, Error> {
+    tokio::time::timeout(timeout, command.kill_on_drop(true).output())
+        .await
+        .map_err(|_| Error::Extraction(ExtractionError::Botguard("timed out".into())))?
+        .map_err(|e| Error::Extraction(ExtractionError::Botguard(e.to_string().into())))
+}
+
 impl RustyPipeQuery {
     /// Generate PO tokens
     pub(super) async fn get_po_tokens(
@@ -81,14 +95,13 @@ impl RustyPipeQuery {
             .ok_or(ExtractionError::Botguard("not enabled".into()))?;
 
         let start = Instant::now();
-        let cmd = Command::new(&bg.program)
+        let mut command = Command::new(&bg.program);
+        command
             .arg("--snapshot-file")
             .arg(&bg.snapshot_file)
             .arg("--")
-            .args(idents)
-            .output()
-            .await
-            .map_err(|e| Error::Extraction(ExtractionError::Botguard(e.to_string().into())))?;
+            .args(idents);
+        let cmd = output_within(command, BOTGUARD_TIMEOUT).await?;
         if !cmd.status.success() {
             return Err(Error::Extraction(ExtractionError::Botguard(
                 String::from_utf8_lossy(&cmd.stderr).into_owned().into(),
@@ -173,5 +186,25 @@ impl RustyPipeQuery {
                 .expect("get_po_tokens returns one token per identifier"),
             valid_until,
         })
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_program_that_hangs_is_given_up() {
+        let mut command = Command::new("sleep");
+        command.arg("10");
+        let start = Instant::now();
+        let err = output_within(command, Duration::from_millis(50))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "extraction error: botguard error: timed out"
+        );
+        assert!(start.elapsed() < Duration::from_secs(5), "waited too long");
     }
 }

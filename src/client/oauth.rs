@@ -1,6 +1,6 @@
 //! Client-wide OAuth login of the TV client
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use reqwest::header;
 use serde::{Deserialize, Serialize};
@@ -195,10 +195,17 @@ impl RustyPipe {
 
     /// Attempt to log in the user using the given device code.
     ///
-    /// This function waits until the login was successful or an error occurred.
+    /// This function waits until the login was successful, an error occurred or the
+    /// lifetime of the code is over.
     pub async fn user_auth_wait_for_login(&self, code: &OauthDeviceCode) -> Result<(), Error> {
+        let lifetime = Duration::from_secs(code.expires_in.into());
+        let interval = Duration::from_secs(code.interval.max(1).into());
+        let start = Instant::now();
         while !self.user_auth_login(code).await? {
-            tokio::time::sleep(Duration::from_secs(code.interval.into())).await;
+            if start.elapsed() >= lifetime {
+                return Err(Error::Auth(AuthError::DeviceCodeExpired));
+            }
+            tokio::time::sleep(interval).await;
         }
         Ok(())
     }
