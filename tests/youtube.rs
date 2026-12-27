@@ -33,6 +33,7 @@ use rustypipe::validate;
 // #[case::android(ClientType::Android)] Removed since it requires Android device attestation
 #[case::ios(ClientType::Ios)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_player_from_client(#[case] client_type: ClientType, rp: RustyPipe) {
     let player_data = rp
         .query()
@@ -229,6 +230,7 @@ async fn check_video_stream(s: impl YtStream) {
     false
 )]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 #[allow(clippy::too_many_arguments)]
 async fn get_player_videos(
     #[case] id: &str,
@@ -336,6 +338,7 @@ async fn get_player_videos(
 #[case::premium_only("3LvozjEOUxU", UnavailabilityReason::Premium)]
 #[case::members_only("vYmAhoZYg64", UnavailabilityReason::MembersOnly)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_player_error(#[case] id: &str, #[case] expect: UnavailabilityReason, rp: RustyPipe) {
     let err = rp.query().unauthenticated().player(id).await.unwrap_err();
 
@@ -349,6 +352,7 @@ async fn get_player_error(#[case] id: &str, #[case] expect: UnavailabilityReason
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_player_error_paid(rp: RustyPipe) {
     let err = rp.query().player("N8ee9OLumrs").await.unwrap_err();
     match err {
@@ -391,6 +395,7 @@ async fn get_player_error_paid(rp: RustyPipe) {
     Some(("UCvqRdlKsE5Q8mf8YXbdIJLw", "LoL Esports"))
 )]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_playlist(
     #[case] id: &str,
     #[case] name: &str,
@@ -425,6 +430,7 @@ async fn get_playlist(
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn playlist_cont(rp: RustyPipe) {
     let mut playlist = rp
         .query()
@@ -445,6 +451,7 @@ async fn playlist_cont(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn playlist_cont2(rp: RustyPipe) {
     let mut playlist = rp
         .query()
@@ -460,6 +467,7 @@ async fn playlist_cont2(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn playlist_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -477,6 +485,7 @@ async fn playlist_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details(rp: RustyPipe) {
     let details = rp.query().video_details("ZeerrnuLi5E").await.unwrap();
 
@@ -512,6 +521,7 @@ async fn get_video_details(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details_music(rp: RustyPipe) {
     let details = rp.query().video_details("XuM2onMGvTI").await.unwrap();
 
@@ -548,6 +558,7 @@ async fn get_video_details_music(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details_ccommons(rp: RustyPipe) {
     let details = rp.query().video_details("0rb9CfOvojk").await.unwrap();
 
@@ -586,6 +597,7 @@ async fn get_video_details_ccommons(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details_chapters(rp: RustyPipe) {
     let details = rp.query().video_details("nFDBxBUfE74").await.unwrap();
 
@@ -704,6 +716,7 @@ async fn get_video_details_chapters(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details_live(rp: RustyPipe) {
     let details = rp.query().video_details("jfKfPfyJRdk").await.unwrap();
 
@@ -744,6 +757,7 @@ async fn get_video_details_live(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details_agelimit(rp: RustyPipe) {
     let details = rp.query().video_details("ZDKQmBWTRnw").await.unwrap();
 
@@ -775,6 +789,7 @@ async fn get_video_details_agelimit(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details_no_desc(rp: RustyPipe) {
     let details = rp.query().video_details("BXpTGEEZpV8").await.unwrap();
 
@@ -802,6 +817,7 @@ async fn get_video_details_no_desc(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_details_not_found(rp: RustyPipe) {
     let err = rp.query().video_details("abcdefgLi5X").await.unwrap_err();
 
@@ -813,6 +829,7 @@ async fn get_video_details_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn get_video_comments(rp: RustyPipe) {
     let details = rp.query().video_details("ZeerrnuLi5E").await.unwrap();
 
@@ -843,6 +860,7 @@ async fn get_video_comments(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_videos(rp: RustyPipe) {
     let channel = rp
         .query()
@@ -868,6 +886,7 @@ async fn channel_videos(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_shorts(rp: RustyPipe) {
     let channel = rp
         .query()
@@ -896,6 +915,7 @@ async fn channel_shorts(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_livestreams(rp: RustyPipe) {
     let channel = rp
         .query()
@@ -915,6 +935,7 @@ async fn channel_livestreams(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_playlists(rp: RustyPipe) {
     let channel = rp
         .query()
@@ -934,6 +955,7 @@ async fn channel_playlists(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_info(rp: RustyPipe) {
     let info = rp
         .query()
@@ -968,6 +990,7 @@ async fn channel_info(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_search(rp: RustyPipe) {
     let channel = rp
         .query()
@@ -1003,6 +1026,7 @@ fn assert_channel_eevblog<T>(channel: &Channel<T>) {
 )]
 #[case::music("UC-9-kyTW8ZkZNDHQJ6FgpwQ", "Music", false, false, false)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_more(
     #[case] id: &str,
     #[case] name: &str,
@@ -1049,6 +1073,7 @@ async fn channel_more(
 #[case::live("UCvqRdlKsE5Q8mf8YXbdIJLw", ChannelVideoTab::Live)]
 #[case::shorts("UCcdwLMPsaU2ezNSJU1nFoBQ", ChannelVideoTab::Shorts)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_order_latest(#[case] id: &str, #[case] tab: ChannelVideoTab, rp: RustyPipe) {
     let latest = rp
         .query()
@@ -1079,6 +1104,7 @@ async fn channel_order_latest(#[case] id: &str, #[case] tab: ChannelVideoTab, rp
 #[case::live("UCvqRdlKsE5Q8mf8YXbdIJLw", ChannelVideoTab::Live, "ojes5ULOqhc")]
 #[case::shorts("UCcdwLMPsaU2ezNSJU1nFoBQ", ChannelVideoTab::Shorts, "k91vRvXGwHs")]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_order_popular(
     #[case] id: &str,
     #[case] tab: ChannelVideoTab,
@@ -1118,6 +1144,7 @@ async fn channel_order_popular(
 #[case::videos("UCcdwLMPsaU2ezNSJU1nFoBQ", ChannelVideoTab::Videos, "P2gDffkC0rY")]
 #[case::live("UCvqRdlKsE5Q8mf8YXbdIJLw", ChannelVideoTab::Live, "aW43RH1kQ70")]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_order_oldest(
     #[case] id: &str,
     #[case] tab: ChannelVideoTab,
@@ -1156,6 +1183,7 @@ async fn channel_order_oldest(
 #[case::live("UC4R8DWoMoI7CAwX8_LjQHig")]
 // #[case::news("UCYfdidRxbB8Qhf0Nx7ioOYw")]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_not_found(#[case] id: &str, rp: RustyPipe) {
     let err = rp.query().channel_videos(&id).await.unwrap_err();
 
@@ -1169,6 +1197,7 @@ async fn channel_not_found(#[case] id: &str, rp: RustyPipe) {
 #[case::shorts(ChannelVideoTab::Shorts)]
 #[case::live(ChannelVideoTab::Live)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_tab_not_found(#[case] tab: ChannelVideoTab, rp: RustyPipe) {
     let channel = rp
         .query()
@@ -1187,6 +1216,7 @@ async fn channel_tab_not_found(#[case] tab: ChannelVideoTab, rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn channel_age_restriction(rp: RustyPipe) {
     let id = "UCbfnHqxXs_K3kvaH-WlNlig";
 
@@ -1216,6 +1246,7 @@ mod channel_rss {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn get_channel_rss(rp: RustyPipe) {
         let channel = rp
             .query()
@@ -1232,6 +1263,7 @@ mod channel_rss {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn get_channel_rss_empty(rp: RustyPipe) {
         let channel = rp
             .query()
@@ -1247,6 +1279,7 @@ mod channel_rss {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn get_channel_rss_not_found(rp: RustyPipe) {
         let err = rp
             .query()
@@ -1266,6 +1299,7 @@ mod channel_rss {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn search(rp: RustyPipe, unlocalized: bool) {
     let result = rp
         .query()
@@ -1291,6 +1325,7 @@ async fn search(rp: RustyPipe, unlocalized: bool) {
 #[case::channel(search_filter::ItemType::Channel)]
 #[case::playlist(search_filter::ItemType::Playlist)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn search_filter_item_type(#[case] item_type: search_filter::ItemType, rp: RustyPipe) {
     let mut result = rp
         .query()
@@ -1319,6 +1354,7 @@ async fn search_filter_item_type(#[case] item_type: search_filter::ItemType, rp:
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn search_empty(rp: RustyPipe) {
     let result = rp
         .query()
@@ -1338,6 +1374,7 @@ async fn search_empty(rp: RustyPipe) {
 #[case::no_filter(false)]
 #[case::filter(true)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn search_sensitive(rp: RustyPipe, #[case] filter: bool) {
     let q = "suicide";
     let result = if filter {
@@ -1354,6 +1391,7 @@ async fn search_sensitive(rp: RustyPipe, #[case] filter: bool) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn search_suggestion(rp: RustyPipe) {
     let result = rp.query().search_suggestion("hunger ga").await.unwrap();
 
@@ -1363,6 +1401,7 @@ async fn search_suggestion(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn search_suggestion_empty(rp: RustyPipe) {
     let result = rp
         .query()
@@ -1401,6 +1440,7 @@ async fn search_suggestion_empty(rp: RustyPipe) {
 // Music album playlist URL from regular YouTube site (redirects to music album)
 #[case("https://music.youtube.com/playlist?list=OLAK5uy_noT8bq6-DUEJ5KsdX1D4-wWcYtjiuYEnU", UrlTarget::Album {id: "MPREb_5CPCpzS3imM".to_owned()})]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn resolve_url(#[case] url: &str, #[case] expect: UrlTarget, rp: RustyPipe) {
     let target = rp.query().resolve_url(url, true).await.unwrap();
     assert_eq!(target, expect);
@@ -1420,6 +1460,7 @@ async fn resolve_url(#[case] url: &str, #[case] expect: UrlTarget, rp: RustyPipe
 #[case("MPREb_GyH43gCvdM5", UrlTarget::Album {id: "MPREb_GyH43gCvdM5".to_owned()})]
 #[case("MPADUC7cl4MmM6ZZ2TcFyMk_b4pg", UrlTarget::Channel {id: "UC7cl4MmM6ZZ2TcFyMk_b4pg".to_owned()})]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn resolve_string(#[case] string: &str, #[case] expect: UrlTarget, rp: RustyPipe) {
     let target = rp.query().resolve_string(string, true).await.unwrap();
     assert_eq!(target, expect);
@@ -1427,6 +1468,7 @@ async fn resolve_string(#[case] string: &str, #[case] expect: UrlTarget, rp: Rus
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn resolve_channel_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -1444,6 +1486,7 @@ async fn resolve_channel_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn trending(rp: RustyPipe) {
     let result = rp.query().trending().await.unwrap();
 
@@ -1478,6 +1521,7 @@ async fn trending(rp: RustyPipe) {
     false,
 )]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_playlist(
     #[case] id: &str,
     #[case] name: &str,
@@ -1520,6 +1564,7 @@ async fn music_playlist(
 #[case::user("PLZN_exA7d4RVmCQrG5VlWIjMOkMFZVVOc")]
 #[case::ytm("RDCLAK5uy_kb7EBi6y3GrtJri4_ZH56Ms786DFEimbM")]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_playlist_cont(#[case] id: &str, rp: RustyPipe) {
     let mut playlist = rp.query().music_playlist(id).await.unwrap();
 
@@ -1540,6 +1585,7 @@ async fn music_playlist_cont(#[case] id: &str, rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_playlist_related(rp: RustyPipe) {
     let mut playlist = rp
         .query()
@@ -1558,6 +1604,7 @@ async fn music_playlist_related(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_playlist_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -1582,6 +1629,7 @@ async fn music_playlist_not_found(rp: RustyPipe) {
 #[case::no_year("no_year", "MPREb_F3Af9UZZVxX")]
 #[case::no_artist("no_artist", "MPREb_Z81wHtF9fhC")]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_album(#[case] name: &str, #[case] id: &str, rp: RustyPipe, unlocalized: bool) {
     let album = rp.query().music_album(id).await.unwrap();
 
@@ -1610,6 +1658,7 @@ async fn music_album(#[case] name: &str, #[case] id: &str, rp: RustyPipe, unloca
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_album_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -1632,6 +1681,7 @@ async fn music_album_not_found(rp: RustyPipe) {
 // querying Trailerpark's secondary YouTube channel should result in the YTM channel being fetched
 #[case::secondary_channel("no_more_albums", "UCC9192yGQD25eBZgFZ84MPw", true, 15, 0)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_artist(
     #[case] name: &str,
     #[case] id: &str,
@@ -1732,6 +1782,7 @@ async fn music_artist(
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_artist_albums_recency(rp: RustyPipe) {
     let albums = rp
         .query()
@@ -1753,6 +1804,7 @@ async fn music_artist_albums_recency(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_artist_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -1768,6 +1820,7 @@ async fn music_artist_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_artist_albums_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -1785,6 +1838,7 @@ async fn music_artist_albums_not_found(rp: RustyPipe) {
 #[case::default(false)]
 #[case::typo(true)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_main(#[case] typo: bool, rp: RustyPipe, unlocalized: bool) {
     let res = rp
         .query()
@@ -1847,6 +1901,7 @@ async fn music_search_main(#[case] typo: bool, rp: RustyPipe, unlocalized: bool)
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_main2(rp: RustyPipe, unlocalized: bool) {
     let res = rp.query().music_search_main("taylor swift").await.unwrap();
     let items = res.items.items;
@@ -1912,6 +1967,7 @@ fn check_search_result(items: &[MusicItem]) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_tracks(rp: RustyPipe, unlocalized: bool) {
     let res = rp.query().music_search_tracks("black mamba").await.unwrap();
 
@@ -1947,6 +2003,7 @@ async fn music_search_tracks(rp: RustyPipe, unlocalized: bool) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_videos(rp: RustyPipe, unlocalized: bool) {
     let res = rp.query().music_search_videos("black mamba").await.unwrap();
 
@@ -1980,6 +2037,7 @@ async fn music_search_videos(rp: RustyPipe, unlocalized: bool) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_episode(rp: RustyPipe) {
     let query = "Blond - Da muss man dabei gewesen sein: Das Hörspiel - Fall #1";
     let track_id = "Zq_-LDy7AgE";
@@ -2052,6 +2110,7 @@ async fn music_search_episode(rp: RustyPipe) {
     true
 )]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_albums(
     #[case] query: &str,
     #[case] name: &str,
@@ -2097,6 +2156,7 @@ async fn music_search_albums(
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_artists(rp: RustyPipe, unlocalized: bool) {
     let res = rp.query().music_search_artists("namika").await.unwrap();
 
@@ -2118,6 +2178,7 @@ async fn music_search_artists(rp: RustyPipe, unlocalized: bool) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_artists_cont(rp: RustyPipe) {
     let res = rp.query().music_search_artists("girls").await.unwrap();
 
@@ -2129,6 +2190,7 @@ async fn music_search_artists_cont(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_playlists(rp: RustyPipe, unlocalized: bool) {
     let res = rp
         .query()
@@ -2162,6 +2224,7 @@ async fn music_search_playlists(rp: RustyPipe, unlocalized: bool) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_playlists_community(rp: RustyPipe) {
     let res = rp
         .query()
@@ -2193,6 +2256,7 @@ async fn music_search_playlists_community(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_users(rp: RustyPipe) {
     let res = rp
         .query()
@@ -2218,6 +2282,7 @@ async fn music_search_users(rp: RustyPipe) {
 /// The YouTube Music search sometimes shows genre radio items. They should be skipped.
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_genre_radio(rp: RustyPipe) {
     rp.query().music_search_main("pop radio").await.unwrap();
 }
@@ -2226,6 +2291,7 @@ async fn music_search_genre_radio(rp: RustyPipe) {
 #[case::default("ed sheer", Some("ed sheeran"), Some("UClmXPfaYhXOYsNn_QUyheWQ"))]
 #[case::empty("reujbhevmfndxnjrze", None, None)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_search_suggestion(
     #[case] query: &str,
     #[case] term: Option<&str>,
@@ -2258,6 +2324,7 @@ async fn music_search_suggestion(
 #[case::track("track", "qIZ-vvg-wiU")]
 #[case::track_details("track_details", "1eekOcpx_iQ")]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_details(#[case] name: &str, #[case] id: &str, rp: RustyPipe) {
     let track = rp.query().music_details(id).await.unwrap();
 
@@ -2278,6 +2345,7 @@ async fn music_details(#[case] name: &str, #[case] id: &str, rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_lyrics(rp: RustyPipe) {
     let track = rp.query().music_details("60ImQ8DS3Vs").await.unwrap();
     let lyrics = rp
@@ -2295,6 +2363,7 @@ async fn music_lyrics(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_lyrics_not_found(rp: RustyPipe) {
     let track = rp.query().music_details("ekXI8qrbe1s").await.unwrap();
     let err = rp
@@ -2313,6 +2382,7 @@ async fn music_lyrics_not_found(rp: RustyPipe) {
 #[case::a("7nigXQS1Xb0", true)]
 #[case::b("4t3SUDZCBaQ", false)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_related(#[case] id: &str, #[case] full: bool, rp: RustyPipe) {
     let track = rp.query().music_details(id).await.unwrap();
     let related = rp
@@ -2413,6 +2483,7 @@ async fn music_related(#[case] id: &str, #[case] full: bool, rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_details_not_found(rp: RustyPipe) {
     let err = rp.query().music_details("7nigXQS1XbZ").await.unwrap_err();
 
@@ -2424,6 +2495,7 @@ async fn music_details_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_radio_track(rp: RustyPipe) {
     let tracks = rp.query().music_radio_track("ZeerrnuLi5E").await.unwrap();
     assert_next_items(tracks, rp.query(), 20).await;
@@ -2431,6 +2503,7 @@ async fn music_radio_track(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_radio_track_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -2446,6 +2519,7 @@ async fn music_radio_track_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_radio_playlist(rp: RustyPipe) {
     let tracks = rp
         .query()
@@ -2457,6 +2531,7 @@ async fn music_radio_playlist(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_radio_playlist_not_found(rp: RustyPipe) {
     let res = rp
         .query()
@@ -2473,6 +2548,7 @@ async fn music_radio_playlist_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_radio_artist(rp: RustyPipe) {
     let tracks = rp
         .query()
@@ -2484,6 +2560,7 @@ async fn music_radio_artist(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_radio_not_found(rp: RustyPipe) {
     let err = rp.query().music_radio("RDEM_foo").await.unwrap_err();
 
@@ -2505,6 +2582,7 @@ async fn music_radio_not_found(rp: RustyPipe) {
     "PLrEnWoR732-DtKgaDdnPkezM_nDidBU9H"
 )]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_charts(
     #[case] country: Country,
     #[case] plid_top: &str,
@@ -2535,6 +2613,7 @@ async fn music_charts(
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_new_albums(rp: RustyPipe) {
     let albums = rp.query().music_new_albums().await.unwrap();
     assert_gte(albums.len(), 10, "albums");
@@ -2548,6 +2627,7 @@ async fn music_new_albums(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_new_videos(rp: RustyPipe) {
     let videos = rp.query().music_new_videos().await.unwrap();
     assert_gte(videos.len(), 5, "videos");
@@ -2568,6 +2648,7 @@ async fn music_new_videos(rp: RustyPipe) {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_genres(rp: RustyPipe, unlocalized: bool) {
     let genres = rp.query().music_genres().await.unwrap();
 
@@ -2599,6 +2680,7 @@ async fn music_genres(rp: RustyPipe, unlocalized: bool) {
 #[case::party("ggMPOg1uX2w1aW1CRDFTSUNo", "Party")]
 #[case::pop("ggMPOg1uX1lMbVZmbzl6NlJ3", "Pop")]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn music_genre(#[case] id: &str, #[case] name: &str, rp: RustyPipe, unlocalized: bool) {
     let genre = rp.query().music_genre(id).await.unwrap();
 
@@ -2652,7 +2734,7 @@ async fn music_genre(#[case] id: &str, #[case] name: &str, rp: RustyPipe, unloca
 
 #[rstest]
 #[tokio::test]
-#[ignore]
+#[ignore = "talks to YouTube; already ignored upstream"]
 async fn music_genre_not_found(rp: RustyPipe) {
     let err = rp
         .query()
@@ -2672,6 +2754,7 @@ async fn music_genre_not_found(rp: RustyPipe) {
 #[case::desktop(ContinuationEndpoint::Browse)]
 #[case::music(ContinuationEndpoint::MusicBrowse)]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn invalid_ctoken(#[case] ep: ContinuationEndpoint, rp: RustyPipe) {
     let e = rp
         .query()
@@ -2695,6 +2778,7 @@ async fn invalid_ctoken(#[case] ep: ContinuationEndpoint, rp: RustyPipe) {
 /// This test is used to check which languages are working
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn isrc_search_languages(rp: RustyPipe) {
     for lang in LANGUAGES {
         // flaky for English, skipping for now
@@ -2721,6 +2805,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn history(rp: RustyPipe) {
         let videos = rp.query().history().await.unwrap();
         assert_next_history(videos, rp.query(), 100).await;
@@ -2728,6 +2813,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn history_search(rp: RustyPipe) {
         let videos = rp.query().history_search("a").await.unwrap();
         assert_next_history(videos, rp.query(), 5).await;
@@ -2735,6 +2821,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn subscriptions(rp: RustyPipe) {
         let channels = rp.query().subscriptions().await.unwrap();
         assert_next_items(channels, rp.query(), 5).await;
@@ -2742,6 +2829,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn subscription_feed(rp: RustyPipe) {
         let videos = rp.query().subscription_feed().await.unwrap();
         assert_next_items(videos, rp.query(), 50).await;
@@ -2749,6 +2837,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn liked_videos(rp: RustyPipe) {
         let videos = rp.query().liked_videos().await.unwrap();
         assert_next_items(videos.videos, rp.query(), 5).await;
@@ -2756,6 +2845,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn watch_later(rp: RustyPipe) {
         let videos = rp.query().watch_later().await.unwrap();
         assert_next_items(videos.videos, rp.query(), 5).await;
@@ -2763,6 +2853,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn music_history(rp: RustyPipe) {
         let tracks = rp.query().music_history().await.unwrap();
         assert_next_music_history(tracks, rp.query(), 150).await;
@@ -2770,6 +2861,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn music_saved_artists(rp: RustyPipe) {
         let artists = rp.query().music_saved_artists().await.unwrap();
         assert_next_items(artists, rp.query(), 5).await;
@@ -2777,6 +2869,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn music_saved_albums(rp: RustyPipe) {
         let albums = rp.query().music_saved_albums().await.unwrap();
         assert_next_items(albums, rp.query(), 5).await;
@@ -2784,6 +2877,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn music_saved_tracks(rp: RustyPipe) {
         let tracks = rp.query().music_saved_tracks().await.unwrap();
         assert_next_items(tracks, rp.query(), 50).await;
@@ -2791,6 +2885,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn music_saved_playlists(rp: RustyPipe) {
         let playlists = rp.query().music_saved_playlists().await.unwrap();
         assert_next_items(playlists, rp.query(), 5).await;
@@ -2798,6 +2893,7 @@ mod user_data {
 
     #[rstest]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn music_liked_tracks(rp: RustyPipe) {
         let tracks = rp.query().music_liked_tracks().await.unwrap();
         assert_next_items(tracks.tracks, rp.query(), 5).await;
@@ -2830,6 +2926,7 @@ mod user_data {
 
 #[rstest]
 #[tokio::test]
+#[ignore = "talks to YouTube"]
 async fn user_auth_check_login(rp: RustyPipe, auth_enabled: bool) {
     if auth_enabled {
         assert!(rp.query().auth_enabled(ClientType::Tv));

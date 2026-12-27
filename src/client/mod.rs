@@ -3378,6 +3378,7 @@ mod tests {
     #[case(ClientType::Mobile, 2)]
     #[case(ClientType::Tv, 1)]
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn extract_desktop_client_version(#[case] client_type: ClientType, #[case] major: u32) {
         let rp = RustyPipe::new();
         let version = rp.extract_client_version(client_type).await.unwrap();
@@ -3385,6 +3386,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn get_visitor_data() {
         let rp = RustyPipe::new();
         let visitor_data = rp.query().get_visitor_data(true).await.unwrap();
@@ -3396,6 +3398,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[ignore = "talks to YouTube"]
     async fn get_po_token() {
         let rp = RustyPipe::builder().build().unwrap();
         let ident = "Cgt4eDYyVVJveGQtbyiLyvu8BjIKCgJERRIEEgAgKw==";

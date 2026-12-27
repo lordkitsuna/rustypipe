@@ -30,7 +30,7 @@ impl RustyPipeQuery {
     /// `OLAK5uy_k0yFrZlFRgCf3rLPza-lkRmCrtLPbK9pE`) to their short album ids (`MPREb_GyH43gCvdM5`).
     ///
     /// # Examples
-    /// ```
+    /// ```no_run
     /// # use rustypipe::client::RustyPipe;
     /// # use rustypipe::model::UrlTarget;
     /// # let rp = RustyPipe::new();
@@ -218,7 +218,7 @@ impl RustyPipeQuery {
     /// `OLAK5uy_k0yFrZlFRgCf3rLPza-lkRmCrtLPbK9pE`) to their short album id (`MPREb_GyH43gCvdM5`).
     ///
     /// # Examples
-    /// ```
+    /// ```no_run
     /// # use rustypipe::client::RustyPipe;
     /// # use rustypipe::model::UrlTarget;
     /// # let rp = RustyPipe::new();

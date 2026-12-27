@@ -201,6 +201,7 @@ mod tests {
 
     #[tokio::test]
     #[traced_test]
+    #[ignore = "talks to YouTube"]
     async fn get_visitor_data() {
         let cache = VisitorDataCache::new(
             Client::builder().user_agent(DEFAULT_UA).build().unwrap(),
@@ -228,6 +229,7 @@ mod tests {
 
     #[tokio::test]
     #[traced_test]
+    #[ignore = "talks to YouTube"]
     async fn cache_potoken() {
         let cache = VisitorDataCache::new(
             Client::builder().user_agent(DEFAULT_UA).build().unwrap(),
