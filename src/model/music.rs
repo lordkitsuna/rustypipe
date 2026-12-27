@@ -61,6 +61,9 @@ pub struct ArtistItem {
     pub avatar: Vec<Thumbnail>,
     /// Approximate number of subscribers
     ///
+    /// Since December 2026 YouTube Music states the monthly audience in search results
+    /// and other lists instead; this is then that number.
+    ///
     /// [`None`] if hidden by the owner or not present.
     pub subscriber_count: Option<u64>,
 }

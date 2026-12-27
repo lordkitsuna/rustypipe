@@ -37,6 +37,9 @@ pub struct Playlist {
 
 util::debug_redacted!(
     Playlist,
-    shown: [id, name, videos, video_count, thumbnail, description, channel, last_update, last_update_txt],
+    shown: [
+        id, name, videos, video_count, thumbnail, description, channel, last_update,
+        last_update_txt,
+    ],
     secret: [visitor_data]
 );

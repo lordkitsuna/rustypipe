@@ -8,6 +8,8 @@ use super::{response, ClientType, MapRespCtx, MapResponse, QBrowseParams, RustyP
 
 impl RustyPipeQuery {
     /// Get the videos from the YouTube trending page
+    ///
+    /// YouTube removed this page and answers with an error (December 2026).
     #[tracing::instrument(skip(self), level = "error")]
     pub async fn trending(&self) -> Result<Vec<VideoItem>, Error> {
         let request_body = QBrowseParams {

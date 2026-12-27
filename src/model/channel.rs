@@ -104,7 +104,10 @@ pub struct Channel<T> {
 
 util::debug_redacted!(
     Channel<T>,
-    shown: [id, name, handle, subscriber_count, video_count, avatar, verification, description, tags, banner, has_shorts, has_live, content],
+    shown: [
+        id, name, handle, subscriber_count, video_count, avatar, verification,
+        description, tags, banner, has_shorts, has_live, content,
+    ],
     secret: [visitor_data]
 );
 

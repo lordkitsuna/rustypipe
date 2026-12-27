@@ -65,7 +65,11 @@ pub struct VideoDetails {
 
 util::debug_redacted!(
     VideoDetails,
-    shown: [id, name, description, channel, view_count, like_count, publish_date, publish_date_txt, is_live, is_ccommons, chapters, recommended, top_comments, latest_comments],
+    shown: [
+        id, name, description, channel, view_count, like_count, publish_date,
+        publish_date_txt, is_live, is_ccommons, chapters, recommended, top_comments,
+        latest_comments,
+    ],
     secret: [visitor_data]
 );
 
