@@ -3,6 +3,7 @@ use serde_with::rust::deserialize_ignore_any;
 use serde_with::{serde_as, VecSkipError};
 
 use crate::serializer::text::Text;
+use crate::serializer::MapResult;
 
 use super::music_item::{ListMusicItem, MusicCardShelf, MusicShelf};
 use super::{ContentsRenderer, SectionList, Tab};
@@ -34,24 +35,27 @@ pub(crate) struct Contents {
     clippy::enum_variant_names,
     reason = "the variants are named after YouTube's renderers"
 )]
-#[serde_as]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum ItemSection {
     MusicShelfRenderer(MusicShelf),
     MusicCardShelfRenderer(MusicCardShelf),
     ItemSectionRenderer {
-        #[serde_as(as = "VecSkipError<_>")]
-        contents: Vec<ShowingResultsFor>,
+        contents: MapResult<Vec<ItemSectionItem>>,
     },
     #[serde(other, deserialize_with = "deserialize_ignore_any")]
     None,
 }
 
+/// Item of a section that is not a shelf. On the main search page of
+/// 2026-12-27 each result has a section of its own.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub(crate) struct ShowingResultsFor {
-    pub showing_results_for_renderer: ShowingResultsForRenderer,
+pub(crate) enum ItemSectionItem {
+    ShowingResultsForRenderer(ShowingResultsForRenderer),
+    MusicResponsiveListItemRenderer(Box<ListMusicItem>),
+    #[serde(other, deserialize_with = "deserialize_ignore_any")]
+    None,
 }
 
 #[serde_as]

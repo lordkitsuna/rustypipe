@@ -3,7 +3,8 @@ use std::fmt::Debug;
 
 use serde::Serialize;
 
-use crate::client::response::music_item::MusicListMapper;
+use crate::client::response::music_item::{MusicListMapper, MusicResponseItem};
+use crate::client::response::music_search::ItemSectionItem;
 use crate::error::{Error, ExtractionError};
 use crate::model::paginator::{ContinuationEndpoint, Paginator};
 use crate::model::traits::FromYtItem;
@@ -180,9 +181,20 @@ impl<T: FromYtItem> MapResponse<MusicSearchResult<T>> for response::MusicSearch 
                     mapper.map_card(card);
                 }
                 response::music_search::ItemSection::ItemSectionRenderer { contents } => {
-                    if let Some(corrected) = contents.into_iter().next() {
-                        corrected_query =
-                            Some(corrected.showing_results_for_renderer.corrected_query);
+                    let mut contents = contents;
+                    mapper.add_warnings(&mut contents.warnings);
+                    for item in contents.c {
+                        match item {
+                            ItemSectionItem::ShowingResultsForRenderer(corrected) => {
+                                corrected_query = Some(corrected.corrected_query);
+                            }
+                            ItemSectionItem::MusicResponsiveListItemRenderer(item) => {
+                                mapper.add_response_item(
+                                    MusicResponseItem::MusicResponsiveListItemRenderer(*item),
+                                );
+                            }
+                            ItemSectionItem::None => {}
+                        }
                     }
                 }
                 response::music_search::ItemSection::None => {}
@@ -283,6 +295,45 @@ mod tests {
         );
 
         insta::assert_ron_snapshot!(format!("map_music_search_main_{name}"), map_res.c);
+    }
+
+    /// The main page of 2026-12-27 has a section for each result, not shelves
+    #[test]
+    fn main_search_reads_results_in_sections_of_their_own() {
+        let json_path = path!(*TESTFILES / "music_search" / "main_default.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut page: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let map = |page: serde_json::Value| -> MusicSearchResult<MusicItem> {
+            let search: response::MusicSearch = serde_json::from_value(page).unwrap();
+            search.map_response(&MapRespCtx::test("")).unwrap().c
+        };
+        let expected = map(page.clone()).items.items;
+
+        let sections = page
+            .pointer_mut(
+                "/contents/tabbedSearchResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer/contents",
+            )
+            .and_then(serde_json::Value::as_array_mut)
+            .unwrap();
+        *sections = std::mem::take(sections)
+            .into_iter()
+            .flat_map(
+                |section| match section.pointer("/musicShelfRenderer/contents") {
+                    Some(serde_json::Value::Array(items)) => items
+                        .iter()
+                        .map(
+                            |item| serde_json::json!({"itemSectionRenderer": {"contents": [item]}}),
+                        )
+                        .collect(),
+                    _ => vec![section],
+                },
+            )
+            .collect();
+
+        let items = map(page).items.items;
+        assert!(items.len() > 10, "got {} items", items.len());
+        assert_eq!(items, expected);
     }
 
     #[rstest]
