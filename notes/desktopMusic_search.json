@@ -3,7 +3,7 @@
     "client": {
       "hl": "de",
       "gl": "DE",
-      "remoteHost": "2003:de:af47:2200:1f01:5e28:c1a1:55b9",
+      "remoteHost": "0.0.0.0",
       "deviceMake": "",
       "deviceModel": "",
       "visitorData": "CgtfZGdNenp4Z1JVRSjItfSWBg%3D%3D",
