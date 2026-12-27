@@ -79,6 +79,11 @@ pub(crate) enum YouTubeListItem {
         contents: MapResult<Vec<YouTubeListItem>>,
     },
 
+    /// Section between the videos of the start page and the subscription feed
+    RichSectionRenderer {
+        content: RichSectionContent,
+    },
+
     /// Age-restricted channel
     #[serde(rename_all = "camelCase")]
     ChannelAgeGateRenderer {
@@ -162,7 +167,8 @@ pub(crate) struct ReelItemRenderer {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ShortsLockupViewModel {
-    /// `shorts-shelf-item-[video_id]`
+    /// `shorts-shelf-item-[video_id]`, in the subscription feed
+    /// `subscriptions-shorts-shelf-item-[video_id]`
     pub entity_id: String,
     /// Absent since 12-2026, see `thumbnail_view_model`.
     #[serde(default)]
@@ -386,6 +392,13 @@ pub(crate) struct YouTubeListRendererWrap {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct YouTubeListRenderer {
     pub contents: MapResult<Vec<YouTubeListItem>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RichSectionContent {
+    /// Shelf with items, e.g. Shorts. Other sections only have a title or advertise something.
+    pub rich_shelf_renderer: Option<YouTubeListRenderer>,
 }
 
 #[cfg(feature = "userdata")]
@@ -744,7 +757,7 @@ impl<T> YouTubeListMapper<T> {
     }
 
     fn map_short_video2(&mut self, video: ShortsLockupViewModel) -> Option<VideoItem> {
-        if let Some(video_id) = video.entity_id.strip_prefix("shorts-shelf-item-") {
+        if let Some((_, video_id)) = video.entity_id.split_once("shorts-shelf-item-") {
             // The 12-2026 field names first
             let thumbnail = match video.thumbnail_view_model {
                 Some(wrap) => wrap.thumbnail_view_model.image,
@@ -1076,6 +1089,11 @@ impl<T: ListEntity> YouTubeListMapper<T> {
             }
             YouTubeListItem::RichItemRenderer { content } => self.map_item(*content),
             YouTubeListItem::ItemSectionRenderer { contents, .. } => self.map_response(contents),
+            YouTubeListItem::RichSectionRenderer { content } => {
+                if let Some(shelf) = content.rich_shelf_renderer {
+                    self.map_response(shelf.contents);
+                }
+            }
             item => {
                 if let Some(entity) = T::from_list_item(self, item) {
                     self.items.push(entity);

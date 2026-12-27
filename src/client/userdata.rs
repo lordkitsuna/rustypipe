@@ -324,4 +324,25 @@ mod tests {
             ".items[].publish_date" => "[date]",
         });
     }
+
+    /// The feed shows new Shorts on a shelf of their own between the videos
+    #[test]
+    fn subscription_feed_has_the_shorts_of_its_shelf() {
+        let json_path = path!(*TESTFILES / "userdata" / "subscription_feed.json");
+        let json_file = File::open(json_path).unwrap();
+        let feed: response::History = serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let map_res: MapResult<Paginator<VideoItem>> =
+            feed.map_response(&MapRespCtx::test("")).unwrap();
+
+        let short = map_res
+            .c
+            .items
+            .iter()
+            .find(|video| video.id == "Z_FxN_nlDxw")
+            .unwrap();
+        assert!(short.is_short);
+        assert_eq!(short.view_count, Some(4200));
+        assert_eq!(map_res.c.items.len(), 112);
+        assert!(map_res.warnings.is_empty(), "{:?}", map_res.warnings);
+    }
 }
