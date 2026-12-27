@@ -120,7 +120,7 @@ impl RustyPipeQuery {
         order: ChannelOrder,
     ) -> Result<Paginator<VideoItem>, Error> {
         self.continuation(
-            order_ctoken(channel_id.as_ref(), tab, order, &random_target()),
+            order_ctoken(channel_id.as_ref(), tab, order, &util::random_uuid()),
             ContinuationEndpoint::Browse,
             None,
         )
@@ -627,35 +627,23 @@ fn order_ctoken(
     order: ChannelOrder,
     target_id: &str,
 ) -> String {
-    let mut pb_tab = ProtoBuilder::new();
-    pb_tab.string(2, target_id);
+    let (order_field, order_id) = match (tab, order) {
+        (ChannelVideoTab::Videos, ChannelOrder::Latest) => (8, 4),
+        (ChannelVideoTab::Videos, ChannelOrder::Popular) => (8, 2),
+        (ChannelVideoTab::Videos, ChannelOrder::Oldest) => (8, 5),
+        (ChannelVideoTab::Shorts, ChannelOrder::Latest) => (7, 4),
+        (ChannelVideoTab::Shorts, ChannelOrder::Popular) => (7, 2),
+        (ChannelVideoTab::Shorts, ChannelOrder::Oldest) => (7, 5),
+        (ChannelVideoTab::Live, ChannelOrder::Latest) => (8, 12),
+        (ChannelVideoTab::Live, ChannelOrder::Popular) => (8, 14),
+        (ChannelVideoTab::Live, ChannelOrder::Oldest) => (8, 13),
+    };
+    let mut pb_order = ProtoBuilder::new();
+    pb_order.string(1, target_id);
+    pb_order.varint(3, order_id);
 
-    match tab {
-        ChannelVideoTab::Videos => match order {
-            ChannelOrder::Latest => {
-                pb_tab.varint(3, 1);
-                pb_tab.varint(4, 4);
-            }
-            ChannelOrder::Popular => {
-                pb_tab.varint(3, 2);
-                pb_tab.varint(4, 2);
-            }
-            ChannelOrder::Oldest => {
-                pb_tab.varint(3, 4);
-                pb_tab.varint(4, 5);
-            }
-        },
-        ChannelVideoTab::Shorts => match order {
-            ChannelOrder::Latest => pb_tab.varint(4, 4),
-            ChannelOrder::Popular => pb_tab.varint(4, 2),
-            ChannelOrder::Oldest => pb_tab.varint(4, 5),
-        },
-        ChannelVideoTab::Live => match order {
-            ChannelOrder::Latest => pb_tab.varint(5, 12),
-            ChannelOrder::Popular => pb_tab.varint(5, 14),
-            ChannelOrder::Oldest => pb_tab.varint(5, 13),
-        },
-    }
+    let mut pb_tab = ProtoBuilder::new();
+    pb_tab.embedded(order_field, pb_order);
 
     let mut pb_3 = ProtoBuilder::new();
     pb_3.embedded(tab.order_ctoken_id(), pb_tab);
@@ -864,33 +852,79 @@ mod tests {
         assert_eq!(map_res.warnings.len(), 1);
     }
 
-    #[test]
-    fn t_order_ctoken() {
-        let channel_id = "UCXuqSBlHAE6Xw-yeJA0Tunw";
-
-        let videos_popular_token = order_ctoken(
-            channel_id,
-            ChannelVideoTab::Videos,
-            ChannelOrder::Popular,
-            "\n$6461d7c8-0000-2040-87aa-089e0827e420",
-        );
-        assert_eq!(videos_popular_token, "4qmFsgJgEhhVQ1h1cVNCbEhBRTZYdy15ZUpBMFR1bncaRDhnWXdHaTU2TEJJbUNpUTJORFl4WkRkak9DMHdNREF3TFRJd05EQXRPRGRoWVMwd09EbGxNRGd5TjJVME1qQVlBaUFD");
-
-        let shorts_popular_token = order_ctoken(
-            channel_id,
-            ChannelVideoTab::Shorts,
-            ChannelOrder::Popular,
-            "\n$64679ffb-0000-26b3-a1bd-582429d2c794",
-        );
-        assert_eq!(shorts_popular_token, "4qmFsgJkEhhVQ1h1cVNCbEhBRTZYdy15ZUpBMFR1bncaSDhnWXVHaXhTS2hJbUNpUTJORFkzT1dabVlpMHdNREF3TFRJMllqTXRZVEZpWkMwMU9ESTBNamxrTW1NM09UUWdBZyUzRCUzRA%3D%3D");
-
-        let live_popular_token = order_ctoken(
-            channel_id,
-            ChannelVideoTab::Live,
-            ChannelOrder::Popular,
-            "\n$64693069-0000-2a1e-8c7d-582429bd5ba8",
-        );
-        assert_eq!(live_popular_token, "4qmFsgJkEhhVQ1h1cVNCbEhBRTZYdy15ZUpBMFR1bncaSDhnWXVHaXh5S2hJbUNpUTJORFk1TXpBMk9TMHdNREF3TFRKaE1XVXRPR00zWkMwMU9ESTBNamxpWkRWaVlUZ29EZyUzRCUzRA%3D%3D");
+    /// Tokens of the sort buttons on channel pages, 2026-12-27
+    #[rstest]
+    #[case(
+        "UC2DjFE7Xf11URZqWBigcVOQ",
+        ChannelVideoTab::Videos,
+        ChannelOrder::Latest,
+        "700c54d5-0000-228b-88bb-582429b3078c",
+        "4qmFsgJkEhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1EaSDhnWXVHaXg2S2tJb0NpUTNNREJqTlRSa05TMHdNREF3TFRJeU9HSXRPRGhpWWkwMU9ESTBNamxpTXpBM09HTVlCQSUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UC2DjFE7Xf11URZqWBigcVOQ",
+        ChannelVideoTab::Videos,
+        ChannelOrder::Popular,
+        "700c54d5-0000-228b-88bb-582429b3078c",
+        "4qmFsgJkEhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1EaSDhnWXVHaXg2S2tJb0NpUTNNREJqTlRSa05TMHdNREF3TFRJeU9HSXRPRGhpWWkwMU9ESTBNamxpTXpBM09HTVlBZyUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UC2DjFE7Xf11URZqWBigcVOQ",
+        ChannelVideoTab::Videos,
+        ChannelOrder::Oldest,
+        "700c54d5-0000-228b-88bb-582429b3078c",
+        "4qmFsgJkEhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1EaSDhnWXVHaXg2S2tJb0NpUTNNREJqTlRSa05TMHdNREF3TFRJeU9HSXRPRGhpWWkwMU9ESTBNamxpTXpBM09HTVlCUSUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UCh8gHdtzO2tXd593_bjErWg",
+        ChannelVideoTab::Shorts,
+        ChannelOrder::Latest,
+        "704954d1-0000-2ae6-95b9-d4f547f2b694",
+        "4qmFsgJkEhhVQ2g4Z0hkdHpPMnRYZDU5M19iakVyV2caSDhnWXVHaXhTS2pvb0NpUTNNRFE1TlRSa01TMHdNREF3TFRKaFpUWXRPVFZpT1Mxa05HWTFORGRtTW1JMk9UUVlCQSUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UCh8gHdtzO2tXd593_bjErWg",
+        ChannelVideoTab::Shorts,
+        ChannelOrder::Popular,
+        "704954d1-0000-2ae6-95b9-d4f547f2b694",
+        "4qmFsgJkEhhVQ2g4Z0hkdHpPMnRYZDU5M19iakVyV2caSDhnWXVHaXhTS2pvb0NpUTNNRFE1TlRSa01TMHdNREF3TFRKaFpUWXRPVFZpT1Mxa05HWTFORGRtTW1JMk9UUVlBZyUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UCh8gHdtzO2tXd593_bjErWg",
+        ChannelVideoTab::Shorts,
+        ChannelOrder::Oldest,
+        "704954d1-0000-2ae6-95b9-d4f547f2b694",
+        "4qmFsgJkEhhVQ2g4Z0hkdHpPMnRYZDU5M19iakVyV2caSDhnWXVHaXhTS2pvb0NpUTNNRFE1TlRSa01TMHdNREF3TFRKaFpUWXRPVFZpT1Mxa05HWTFORGRtTW1JMk9UUVlCUSUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UCvqRdlKsE5Q8mf8YXbdIJLw",
+        ChannelVideoTab::Live,
+        ChannelOrder::Latest,
+        "6f5a5456-0000-2126-bd84-d4f547f79e3c",
+        "4qmFsgJkEhhVQ3ZxUmRsS3NFNVE4bWY4WVhiZElKTHcaSDhnWXVHaXh5S2tJb0NpUTJaalZoTlRRMU5pMHdNREF3TFRJeE1qWXRZbVE0TkMxa05HWTFORGRtTnpsbE0yTVlEQSUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UCvqRdlKsE5Q8mf8YXbdIJLw",
+        ChannelVideoTab::Live,
+        ChannelOrder::Popular,
+        "6f5a5456-0000-2126-bd84-d4f547f79e3c",
+        "4qmFsgJkEhhVQ3ZxUmRsS3NFNVE4bWY4WVhiZElKTHcaSDhnWXVHaXh5S2tJb0NpUTJaalZoTlRRMU5pMHdNREF3TFRJeE1qWXRZbVE0TkMxa05HWTFORGRtTnpsbE0yTVlEZyUzRCUzRA%3D%3D"
+    )]
+    #[case(
+        "UCvqRdlKsE5Q8mf8YXbdIJLw",
+        ChannelVideoTab::Live,
+        ChannelOrder::Oldest,
+        "6f5a5456-0000-2126-bd84-d4f547f79e3c",
+        "4qmFsgJkEhhVQ3ZxUmRsS3NFNVE4bWY4WVhiZElKTHcaSDhnWXVHaXh5S2tJb0NpUTJaalZoTlRRMU5pMHdNREF3TFRJeE1qWXRZbVE0TkMxa05HWTFORGRtTnpsbE0yTVlEUSUzRCUzRA%3D%3D"
+    )]
+    fn t_order_ctoken(
+        #[case] channel_id: &str,
+        #[case] tab: ChannelVideoTab,
+        #[case] order: ChannelOrder,
+        #[case] target_id: &str,
+        #[case] expect: &str,
+    ) {
+        assert_eq!(order_ctoken(channel_id, tab, order, target_id), expect);
     }
 
     #[test]
