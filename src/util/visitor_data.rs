@@ -278,10 +278,11 @@ impl VisitorDataCache {
         let mut vds = self.inner.visitor_data.write().expect(LOCK_MSG);
         if let Some(i) = vds.iter().position(|x| x == visitor_data) {
             vds.remove(i);
-            let mut pots = self.inner.session_potoken.write().expect(LOCK_MSG);
-            pots.remove(visitor_data);
             tracing::debug!("visitor data removed from cache");
         }
+        // Tokens are also stored for IDs that are not in the cache
+        let mut pots = self.inner.session_potoken.write().expect(LOCK_MSG);
+        pots.remove(visitor_data);
     }
 
     /// Store a session PO token in the cache
@@ -406,6 +407,18 @@ mod tests {
         cache.inner.add("v3".to_owned());
         assert_eq!(*cache.inner.visitor_data.read().unwrap(), ["v2", "v3"]);
         assert_eq!(cache.get_pot("v1"), None);
+    }
+
+    /// Such as an ID that the user has set for a query
+    #[test]
+    fn the_po_token_of_an_id_outside_the_cache_is_removed() {
+        let cache = VisitorDataCache::new(Client::new(), 2, 2);
+        let valid_until = OffsetDateTime::now_utc() + Duration::hours(1);
+        cache.store_pot("set by the user", po_token(valid_until));
+        cache.store_pot("another", po_token(valid_until));
+        cache.remove("set by the user");
+        assert_eq!(cache.get_pot("set by the user"), None);
+        assert!(cache.get_pot("another").is_some(), "only one is removed");
     }
 
     #[test]
