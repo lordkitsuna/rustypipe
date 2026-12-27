@@ -49,7 +49,10 @@ async fn first_player<T, F: Future<Output = Result<T, Error>>>(
                         return Err(Error::Extraction(e));
                     }
                     signed_in = true;
-                } else if !e.switch_client() {
+                } else if !e.switch_client()
+                    // The iOS client needs no player code, so it can still work
+                    && !matches!(e, ExtractionError::Deobfuscation(_))
+                {
                     return Err(Error::Extraction(e));
                 }
                 tracing::warn!("error fetching player with {client:?} client: {e}");
@@ -1413,6 +1416,23 @@ mod tests {
             asked_clients(Some(true), &[ClientType::Tv], unsupported),
             (vec![(ClientType::Tv, true)], false)
         );
+    }
+
+    #[test]
+    fn broken_player_code_leads_to_the_next_client() {
+        let res = tokio_test::block_on(first_player(
+            &[ClientType::Desktop, ClientType::Ios],
+            None,
+            |_| false,
+            |client, _| async move {
+                if client.needs_deobf() {
+                    Err(ExtractionError::Deobfuscation("no player code".into()).into())
+                } else {
+                    Ok(client)
+                }
+            },
+        ));
+        assert_eq!(res.unwrap(), ClientType::Ios);
     }
 
     static DEOBF_DATA: Lazy<DeobfData> = Lazy::new(|| {
