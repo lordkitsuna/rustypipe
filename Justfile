@@ -47,8 +47,26 @@ testfiles:
     cargo run -p rustypipe-codegen download-testfiles
 
 report2yaml:
-    umask 077; mkdir -p rustypipe_reports/conv
-    umask 077; for f in rustypipe_reports/*.json; do yq '.http_request.resp_body' $f | yq -o json -P > rustypipe_reports/conv/`basename $f .json`_body.json; yq e -Pi "del(.http_request.resp_body)" $f; mv $f rustypipe_reports/conv/`basename $f .json`.yaml; done;
+    #!/usr/bin/env bash
+    set -euo pipefail
+    shopt -s nullglob
+    umask 077
+    CONV="rustypipe_reports/conv"
+    mkdir -p "$CONV"
+
+    for f in rustypipe_reports/*.json; do
+        name="$CONV/$(basename "$f" .json)"
+        yq -r '.http_request.resp_body' "$f" > "${name}_body.txt"
+        # An answer that is not JSON (e.g. an HTML error page) stays in the text file
+        if yq -p json -o json -P "${name}_body.txt" > "${name}_body.json"; then
+            rm "${name}_body.txt"
+        else
+            rm "${name}_body.json"
+        fi
+        # The report is only removed once all parts are written
+        yq -o yaml -P 'del(.http_request.resp_body)' "$f" > "$name.yaml"
+        rm "$f"
+    done
 
 release crate="rustypipe":
     #!/usr/bin/env bash
