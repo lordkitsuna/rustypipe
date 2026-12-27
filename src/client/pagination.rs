@@ -387,6 +387,24 @@ pub(super) fn following_ctoken(
     following.filter(|token| !(page_is_empty && current == Some(token.as_str())))
 }
 
+/// Pages without items that may follow each other before a list is given up
+const MAX_EMPTY_PAGES: u32 = 50;
+
+/// Counts the pages in a row that brought no items
+///
+/// An answer can name a new token each time, so [`following_ctoken`] alone does
+/// not end every list.
+#[derive(Default)]
+pub(super) struct EmptyPages(u32);
+
+impl EmptyPages {
+    /// Take note of a page. Returns false if the list is not worth going on with.
+    pub(super) fn go_on_after(&mut self, page_is_empty: bool) -> bool {
+        self.0 = if page_is_empty { self.0 + 1 } else { 0 };
+        self.0 < MAX_EMPTY_PAGES
+    }
+}
+
 /// Implement the methods that repeat `next` for one of its implementations
 macro_rules! paginator {
     ($entity_type:ty $(, $generic:ident: $bound:ident)?) => {
@@ -437,33 +455,41 @@ macro_rules! paginator {
 
             /// Extend the items of the paginator until the given amount of items
             /// is reached or the paginator is exhausted.
+            ///
+            /// Also stops after many pages in a row without items.
             pub async fn extend_limit<Q: AsRef<RustyPipeQuery>>(
                 &mut self,
                 query: Q,
                 n_items: usize,
             ) -> Result<(), Error> {
                 let query = query.as_ref();
+                let mut empty_pages = EmptyPages::default();
                 while self.items.len() < n_items {
-                    match self.extend(query).await {
-                        Ok(false) => break,
-                        Err(e) => return Err(e),
-                        _ => {}
+                    let n_before = self.items.len();
+                    if !self.extend(query).await?
+                        || !empty_pages.go_on_after(self.items.len() == n_before)
+                    {
+                        break;
                     }
                 }
                 Ok(())
             }
 
             /// Extend the items of the paginator until the paginator is exhausted.
+            ///
+            /// Also stops after many pages in a row without items.
             pub async fn extend_all<Q: AsRef<RustyPipeQuery>>(
                 &mut self,
                 query: Q,
             ) -> Result<(), Error> {
                 let query = query.as_ref();
+                let mut empty_pages = EmptyPages::default();
                 loop {
-                    match self.extend(query).await {
-                        Ok(false) => break,
-                        Err(e) => return Err(e),
-                        _ => {}
+                    let n_before = self.items.len();
+                    if !self.extend(query).await?
+                        || !empty_pages.go_on_after(self.items.len() == n_before)
+                    {
+                        break;
                     }
                 }
                 Ok(())
@@ -742,6 +768,20 @@ mod tests {
         assert_eq!(following_ctoken(Some("a"), same(), false), same());
         assert_eq!(following_ctoken(Some("b"), same(), true), same());
         assert_eq!(following_ctoken(Some("a"), None, true), None);
+    }
+
+    #[test]
+    fn many_empty_pages_in_a_row_end_the_list() {
+        let mut empty_pages = EmptyPages::default();
+        for _ in 1..MAX_EMPTY_PAGES {
+            assert!(empty_pages.go_on_after(true));
+        }
+        // A page with items starts the count again
+        assert!(empty_pages.go_on_after(false));
+        for _ in 1..MAX_EMPTY_PAGES {
+            assert!(empty_pages.go_on_after(true));
+        }
+        assert!(!empty_pages.go_on_after(true));
     }
 
     /// A page of the history keeps the warnings of its skipped sections and

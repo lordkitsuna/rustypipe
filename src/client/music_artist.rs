@@ -15,11 +15,14 @@ use crate::param::{AlbumFilter, AlbumOrder};
 use crate::serializer::MapResult;
 use crate::util::{self, ProtoBuilder};
 
-use super::pagination::following_ctoken;
+use super::pagination::{following_ctoken, EmptyPages};
 use super::response;
 use super::response::music_item::MusicListMapper;
 use super::response::url_endpoint::PageType;
 use super::{ClientType, MapRespCtx, MapResponse, QBrowse, QBrowseParams, RustyPipeQuery};
+
+/// Pages of a discography that are fetched at most; the caller cannot set a limit
+const MAX_ALBUM_PAGES: usize = 200;
 
 impl RustyPipeQuery {
     /// Get a YouTube Music artist page
@@ -101,7 +104,9 @@ impl RustyPipeQuery {
         let mut albums = first_page.albums;
         let mut ctoken = first_page.ctoken;
 
-        while let Some(tkn) = &ctoken {
+        let mut empty_pages = EmptyPages::default();
+        for _ in 0..MAX_ALBUM_PAGES {
+            let Some(tkn) = &ctoken else { break };
             let request_body = QContinuation { continuation: tkn };
             let resp: Paginator<MusicItem> = self
                 .execute_request_ctx::<response::MusicContinuation, Paginator<MusicItem>, _>(
@@ -121,6 +126,9 @@ impl RustyPipeQuery {
                 tracing::warn!("artist albums [{artist_id}] empty continuation");
             }
             ctoken = following_ctoken(Some(tkn), resp.ctoken, resp.items.is_empty());
+            if !empty_pages.go_on_after(resp.items.is_empty()) {
+                break;
+            }
             albums.extend(resp.items.into_iter().filter_map(AlbumItem::from_ytm_item));
         }
         Ok(albums)
