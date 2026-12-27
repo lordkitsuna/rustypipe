@@ -235,6 +235,27 @@ impl RustyPipeQuery {
         }
     }
 
+    /// This query with the login cookie of this moment, for one request.
+    ///
+    /// A request reads the cookie several times. If the client-wide one is replaced
+    /// meanwhile, the visitor data or consistency token of one login must not be
+    /// sent with the other.
+    pub(super) fn with_fixed_login(&self, ctype: ClientType) -> Cow<'_, Self> {
+        if self.opts.auth != Some(true)
+            || !ctype.is_web()
+            || self.opts.auth_cookie_override.is_some()
+        {
+            return Cow::Borrowed(self);
+        }
+        // Without a login the request itself returns the error
+        let Ok(cookie) = self.client.user_auth_cookie() else {
+            return Cow::Borrowed(self);
+        };
+        let mut query = self.clone();
+        query.opts.auth_cookie_override = Some(Arc::new(cookie));
+        Cow::Owned(query)
+    }
+
     /// The datasync ID of the login used by this query (PO token identity).
     pub(crate) fn auth_datasync_id(&self) -> Result<String, Error> {
         match &self.opts.auth_cookie_override {

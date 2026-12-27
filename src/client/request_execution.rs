@@ -242,6 +242,7 @@ impl RustyPipeQuery {
         tracing::debug!("getting {}({})", operation, id);
 
         let req_res = self
+            .with_fixed_login(ctype)
             .execute_request_inner::<R, M, B>(ctype, id, endpoint, body, &ctx_src)
             .await?;
         let request = req_res.request;
@@ -341,17 +342,18 @@ impl RustyPipeQuery {
         endpoint: &str,
         body: &B,
     ) -> Result<String, Error> {
-        let visitor_data = match self.opts.visitor_data.as_deref().map(Cow::Borrowed) {
+        let query = self.with_fixed_login(ctype);
+        let visitor_data = match query.opts.visitor_data.as_deref().map(Cow::Borrowed) {
             Some(vd) => vd,
-            None => self.visitor_data_for(ctype).await?.into(),
+            None => query.visitor_data_for(ctype).await?.into(),
         };
 
-        let context = self
+        let context = query
             .get_context(ctype, true, &visitor_data, WebPage::default())
             .await;
         let req_body = QBody { context, body };
 
-        let request = self
+        let request = query
             .request_builder(ctype, endpoint, Some(&visitor_data))
             .await?;
         let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;

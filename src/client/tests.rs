@@ -614,6 +614,34 @@ fn user_auth_cookie_debug_and_validation() {
     assert_eq!(from_txt.0.cookie, "SAPISID=x");
 }
 
+/// The client-wide login may be replaced while a request is under way
+#[test]
+fn a_request_keeps_its_login() {
+    let client = RustyPipe::builder()
+        .no_storage()
+        .no_reporter()
+        .no_botguard()
+        .build()
+        .unwrap();
+    let log_in = |user: &str| {
+        let mut cookie = UserAuthCookie::new(USER_COOKIE).unwrap().0;
+        cookie.user_syncid = Some(user.to_owned());
+        client.inner.cache.set_auth_cookie(cookie);
+    };
+
+    log_in("first");
+    let query = client.query().authenticated();
+    let request = query.with_fixed_login(ClientType::Desktop);
+    log_in("second");
+    let login = |query: &RustyPipeQuery| query.login_key(ClientType::Desktop);
+    assert_eq!(login(&request).as_deref(), Some("first||"));
+    assert_eq!(login(&query).as_deref(), Some("second||"));
+
+    let anonymous = client.query().unauthenticated();
+    let request = anonymous.with_fixed_login(ClientType::Desktop);
+    assert_eq!(login(&request), None);
+}
+
 #[test]
 fn user_auth_cookie_datasync_id_has_the_page_form() {
     let mut cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
