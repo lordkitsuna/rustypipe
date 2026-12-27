@@ -44,7 +44,6 @@ pub async fn download_testfiles(user_data: bool) -> Result<()> {
         search_cont,
         search_playlists,
         search_empty,
-        trending,
         music_playlist,
         music_playlist_cont,
         music_playlist_related,
@@ -493,17 +492,6 @@ async fn search_empty() -> Result<()> {
                 .feature(search_filter::Feature::Is3d),
         )
         .await?;
-    Ok(())
-}
-
-async fn trending() -> Result<()> {
-    let json_path = path!(*TESTFILES_DIR / "trends" / "trending_videos.json");
-    if json_path.exists() {
-        return Ok(());
-    }
-
-    let rp = rp_testfile(&json_path)?;
-    rp.query().trending().await?;
     Ok(())
 }
 
