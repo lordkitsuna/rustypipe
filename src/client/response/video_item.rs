@@ -914,11 +914,20 @@ impl<T> YouTubeListMapper<T> {
         let tn = lockup.content_image.into_image();
         match lockup.content_type {
             LockupContentType::LockupContentTypePlaylist => {
+                // Outside of channel pages the first row links to the channel
+                let channel = md
+                    .metadata
+                    .content_metadata_view_model
+                    .into_text_rows()
+                    .into_iter()
+                    .flat_map(|row| row.metadata_parts)
+                    .find_map(|part| ChannelTag::try_from(part.into_text_component()).ok())
+                    .or_else(|| self.channel.clone());
                 Some(YouTubeItem::Playlist(PlaylistItem {
                     id: lockup.content_id,
                     name: md.title,
                     thumbnail: tn.image.into(),
-                    channel: self.channel.clone(),
+                    channel,
                     video_count: tn.overlays.iter().find_map(|ol| {
                         overlay_badges(ol).find_map(|badge| {
                             util::parse_numeric(&badge.thumbnail_badge_view_model.text).ok()
@@ -1131,12 +1140,18 @@ impl YouTubeListMapper<VideoItem> {
 
 #[cfg(test)]
 mod tests {
+    use std::fs::File;
+    use std::io::BufReader;
+
+    use path_macro::path;
+
     use super::*;
 
     use crate::client::response::image::{
         ImageViewOl, ThumbnailBadgeViewModel, ThumbnailBottomOverlayViewModel,
         ThumbnailOverlayBadgeViewModel,
     };
+    use crate::util::tests::TESTFILES;
 
     fn badge(text: &str, badge_style: Option<&str>) -> ThumbnailBadges {
         ThumbnailBadges {
@@ -1310,6 +1325,32 @@ mod tests {
             link(r#"{"clickTrackingParams": "click", "reelWatchEndpoint": {}}"#),
             None
         );
+    }
+
+    /// A recommended or found playlist names its channel in the first row
+    #[test]
+    fn lockup_playlist_has_its_channel() {
+        let json_path = path!(*TESTFILES / "video_details" / "video_details_20241109_mix.json");
+        let json_file = File::open(json_path).unwrap();
+        let json: serde_json::Value = serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let results = json
+            .pointer(
+                "/contents/twoColumnWatchNextResults/secondaryResults/secondaryResults/results",
+            )
+            .unwrap();
+        let items: MapResult<Vec<YouTubeListItem>> =
+            serde_json::from_value(results.clone()).unwrap();
+        let mut mapper = YouTubeListMapper::<PlaylistItem>::new(Language::En);
+        mapper.map_response(items);
+
+        let playlist = mapper
+            .items
+            .iter()
+            .find(|playlist| playlist.id == "PLahRJXH7XPHmWNK74VzwIF2quWqdFIWvr")
+            .unwrap();
+        let channel = playlist.channel.as_ref().unwrap();
+        assert_eq!(channel.id, "UC8ElEyFBG5NzF5CajjLQRjw");
+        assert_eq!(channel.name, "Edin Oprasic");
     }
 
     /// A lockup video with `rows` as its metadata rows.
