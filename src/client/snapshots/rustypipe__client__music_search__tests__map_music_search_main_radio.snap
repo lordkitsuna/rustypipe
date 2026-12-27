@@ -38,6 +38,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "VHLPvrlclmQ",
@@ -71,6 +72,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "R9TPed_ohKM",
@@ -104,6 +106,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "Ej1nxBxFSKc",
@@ -129,6 +132,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "26OrUhkRa3c",
@@ -154,6 +158,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "Idk-oFqn3kM",
@@ -179,6 +184,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_CYbQPbuAWrt",
@@ -211,6 +217,7 @@ MusicSearchResult(
         year: Some(2016),
         by_va: true,
         playlist_id: Some("OLAK5uy_nqt8fz6palYIpRXVfTACFlIbHGRKIyAgo"),
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_Cmf1lWfv0dV",
@@ -243,6 +250,7 @@ MusicSearchResult(
         year: Some(2022),
         by_va: true,
         playlist_id: Some("OLAK5uy_n9dIWqpmpLmQfZgSpiqIxWTSnaNwBzPM4"),
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_Ic1ZUsaeuRv",
@@ -280,6 +288,7 @@ MusicSearchResult(
         year: Some(2002),
         by_va: false,
         playlist_id: Some("OLAK5uy_kAGWSrRmA76WH-Nca1kzbsyApIhJUqtjA"),
+        explicit: false,
       )),
       Playlist(MusicPlaylistItem(
         id: "RDCLAK5uy_l8kJfTElp2zFMop7IboOXetbbKU3a9VeQ",

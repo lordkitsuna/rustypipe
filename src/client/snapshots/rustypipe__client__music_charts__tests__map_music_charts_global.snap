@@ -33,6 +33,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "jEdfjuG0Fx4",
@@ -67,6 +68,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "pRpeEdMmmQ0",
@@ -97,6 +99,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Gzs60iBgd3E",
@@ -131,6 +134,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "sABN7goDbZ8",
@@ -165,6 +169,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "saGYMhApaH8",
@@ -195,6 +200,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "zuVV9Y55gvc",
@@ -229,6 +235,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "TiM_TFpT_DE",
@@ -259,6 +266,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "WcIcVapfqXw",
@@ -293,6 +301,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Cr8K88UcO0s",
@@ -323,6 +332,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "BddP6PYo2gs",
@@ -353,6 +363,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "POe9SOEKotk",
@@ -383,6 +394,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Z02zptUN8gI",
@@ -417,6 +429,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "e8laLiWolGg",
@@ -459,6 +472,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "SK37InR9j38",
@@ -493,6 +507,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "5kJMtNWUytY",
@@ -523,6 +538,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "gQlMMD8auMs",
@@ -553,6 +569,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "D0gWr9K8Lb4",
@@ -583,6 +600,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "7ouFkoU8Ap8",
@@ -613,6 +631,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "-1vsm5bhoyE",
@@ -643,6 +662,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "gnMdTTeY1FY",
@@ -673,6 +693,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "ca48oMV59LU",
@@ -703,6 +724,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "VtKcDwz6hiM",
@@ -733,6 +755,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "5g2hT4GmAGU",
@@ -763,6 +786,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "CQLsdm1ZYAw",
@@ -797,6 +821,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "UhbixyxgsiU",
@@ -827,6 +852,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "mxF58TYuPaM",
@@ -857,6 +883,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "8n5dJwWXrbo",
@@ -887,6 +914,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "j5y6xLpRwx4",
@@ -921,6 +949,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "jRxDUsGmwuc",
@@ -951,6 +980,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "RgKAFK5djSk",
@@ -981,6 +1011,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "TGtWWb9emYI",
@@ -1011,6 +1042,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "no0RhhdJMlE",
@@ -1041,6 +1073,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "dzsuE5ugxf4",
@@ -1071,6 +1104,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "aAkMkVFwAoo",
@@ -1101,6 +1135,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "jpYkoa-uE_c",
@@ -1139,6 +1174,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "A_g3lMcWVy0",
@@ -1173,6 +1209,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "gIOyB9ZXn8s",
@@ -1207,6 +1244,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "MwpMEbgC7DA",
@@ -1237,6 +1275,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "AJleGCGFyIg",
@@ -1267,6 +1306,7 @@ MusicCharts(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
   ],
   trending_tracks: [],

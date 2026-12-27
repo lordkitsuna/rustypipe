@@ -39,6 +39,7 @@ MusicAlbum(
   album_type: album,
   year: Some(2016),
   by_va: false,
+  explicit: false,
   track_count: 18,
   tracks: [
     TrackItem(
@@ -62,6 +63,7 @@ MusicAlbum(
       track_nr: Some(1),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "rREEBXp0y9s",
@@ -84,6 +86,7 @@ MusicAlbum(
       track_nr: Some(2),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "zvU5Y8Q19hU",
@@ -106,6 +109,7 @@ MusicAlbum(
       track_nr: Some(3),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "ARKLrzzTQA0",
@@ -128,6 +132,7 @@ MusicAlbum(
       track_nr: Some(4),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "tstLgN8A_Ng",
@@ -150,6 +155,7 @@ MusicAlbum(
       track_nr: Some(5),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "k2DjgQOY3Ts",
@@ -172,6 +178,7 @@ MusicAlbum(
       track_nr: Some(6),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "azHwhecxEsI",
@@ -194,6 +201,7 @@ MusicAlbum(
       track_nr: Some(7),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "_FcsdYIQ2co",
@@ -216,6 +224,7 @@ MusicAlbum(
       track_nr: Some(8),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "27bOWEbshyE",
@@ -238,6 +247,7 @@ MusicAlbum(
       track_nr: Some(9),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "riD_3oZwt8w",
@@ -260,6 +270,7 @@ MusicAlbum(
       track_nr: Some(10),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "8GNvjF3no9s",
@@ -282,6 +293,7 @@ MusicAlbum(
       track_nr: Some(11),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "YHMFzf1uN2U",
@@ -304,6 +316,7 @@ MusicAlbum(
       track_nr: Some(12),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "jvV-z5F3oAo",
@@ -326,6 +339,7 @@ MusicAlbum(
       track_nr: Some(13),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "u8_9cxlrh8k",
@@ -348,6 +362,7 @@ MusicAlbum(
       track_nr: Some(14),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "gSvKcvM1Wk0",
@@ -370,6 +385,7 @@ MusicAlbum(
       track_nr: Some(15),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "wQHgKRJ0pDQ",
@@ -392,6 +408,7 @@ MusicAlbum(
       track_nr: Some(16),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Ckz5i6-hzf0",
@@ -414,6 +431,7 @@ MusicAlbum(
       track_nr: Some(17),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "y5zuUgyFqrc",
@@ -436,6 +454,7 @@ MusicAlbum(
       track_nr: Some(18),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
   ],
   variants: [
@@ -465,6 +484,7 @@ MusicAlbum(
       year: None,
       by_va: false,
       playlist_id: None,
+      explicit: false,
     ),
   ],
 )

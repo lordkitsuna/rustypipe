@@ -31,6 +31,7 @@ Paginator(
       year: Some(2022),
       by_va: false,
       playlist_id: None,
+      explicit: false,
     ),
     AlbumItem(
       id: "MPREb_IRSjexVmMMl",
@@ -58,6 +59,7 @@ Paginator(
       year: Some(2011),
       by_va: false,
       playlist_id: None,
+      explicit: false,
     ),
   ],
   ctoken: None,

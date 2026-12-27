@@ -42,6 +42,7 @@ MusicSearchResult(
         year: Some(2015),
         by_va: false,
         playlist_id: Some("OLAK5uy_kjcR0PRDGUOFiSP87zFqOlk9GeBDcUSMQ"),
+        explicit: false,
       )),
       Track(TrackItem(
         id: "6485PhOtHzY",
@@ -75,6 +76,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "pt0YvfnhGgI",
@@ -108,6 +110,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "0yPnvetCm-U",
@@ -141,6 +144,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "3ryohiCVq3M",
@@ -166,6 +170,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "6Bt1KeMNqvc",
@@ -191,6 +196,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "5YQRHUItXTI",
@@ -216,6 +222,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_V5f8YfHKp2j",
@@ -253,6 +260,7 @@ MusicSearchResult(
         year: Some(2015),
         by_va: false,
         playlist_id: Some("OLAK5uy_kSX_N7-dZ2TbuUMMmONjv81Y4DwXH2ZAk"),
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_AlIjxpnBKtn",
@@ -290,6 +298,7 @@ MusicSearchResult(
         year: Some(2019),
         by_va: false,
         playlist_id: Some("OLAK5uy_kA3cBv754Yj_hySSMwPUUf62ZjE5zvYno"),
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_VFqQlfPhsFW",
@@ -327,6 +336,7 @@ MusicSearchResult(
         year: Some(2019),
         by_va: false,
         playlist_id: Some("OLAK5uy_m2zTJzcv7u0eldEAi7NKfFhvlS-Fb75rQ"),
+        explicit: false,
       )),
       Playlist(MusicPlaylistItem(
         id: "PL46jG0sBz4EabjYqv0tVEd1RvrZRjfJ8m",

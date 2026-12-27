@@ -37,6 +37,7 @@ TrackDetails(
     track_nr: None,
     by_va: false,
     unavailable: false,
+    explicit: false,
   ),
   lyrics_id: Some("MPLYt_wrKjTn9hmry"),
   related_id: Some("MPTRt_wrKjTn9hmry"),

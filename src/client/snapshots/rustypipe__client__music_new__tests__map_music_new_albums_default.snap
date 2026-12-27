@@ -29,6 +29,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_J7KQy5GLARl",
@@ -56,6 +57,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_LelYSiZS35x",
@@ -83,6 +85,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_8IvOBFIjAuS",
@@ -114,6 +117,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_XUuXNw10GHr",
@@ -141,6 +145,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_cYD4YKlqYkn",
@@ -172,6 +177,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_11YqSRzNcgo",
@@ -199,6 +205,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_mERYPsxDyT0",
@@ -230,6 +237,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_KDANpDhC0cU",
@@ -257,6 +265,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_FvDMaxAqSta",
@@ -284,6 +293,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_pXa4BDTwe5m",
@@ -311,6 +321,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_PjKURr4U0DE",
@@ -342,6 +353,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_tUhgfp2k7cg",
@@ -369,6 +381,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_I0EnGc84nEw",
@@ -396,6 +409,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_n6sAOJ6pFiO",
@@ -423,6 +437,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_8RY5luKkqfP",
@@ -450,6 +465,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_LlMvxzDGkEq",
@@ -477,6 +493,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_GXRuvQpTRFr",
@@ -504,6 +521,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_ZZ9jIkMUovZ",
@@ -531,6 +549,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_nbLZVgFKpzJ",
@@ -558,6 +577,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_YJDfzAOuOAb",
@@ -585,6 +605,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_mX9uhNXSYJE",
@@ -612,6 +633,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_HRd25j3K7xk",
@@ -639,6 +661,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_nJD80bcAsG0",
@@ -666,6 +689,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_l5kokcfZLnx",
@@ -693,6 +717,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_ocdPl7N41De",
@@ -728,6 +753,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_J9rByv3v9EI",
@@ -755,6 +781,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_8ZSGyJIsZ0g",
@@ -786,6 +813,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_BOWYxxQTId0",
@@ -813,6 +841,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_zCwgVGYieqV",
@@ -844,6 +873,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Zu1iCaaWGOL",
@@ -871,6 +901,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_QvvRzddKU2G",
@@ -898,6 +929,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Muq3crUGLlg",
@@ -925,6 +957,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_hWYWKWs0EML",
@@ -960,6 +993,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_9eJQuAdycmn",
@@ -987,6 +1021,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_aSEXp4Shtjp",
@@ -1014,6 +1049,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Srr6VA7NIQj",
@@ -1041,6 +1077,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_M1VSmMh5uxA",
@@ -1068,6 +1105,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_i46dUZWJ8b8",
@@ -1095,6 +1133,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_lXMu7VumH6N",
@@ -1126,6 +1165,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_G63uGGfBOyr",
@@ -1153,6 +1193,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_EO4iRdzUJcS",
@@ -1180,6 +1221,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_hE83drGU9C4",
@@ -1211,6 +1253,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_9VXfv6CHwGB",
@@ -1238,6 +1281,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_QxJkAJGgcD5",
@@ -1265,6 +1309,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_o0UOXEVguLg",
@@ -1300,6 +1345,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_ktTypUZd6Sd",
@@ -1327,6 +1373,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_HTEySXuGOuX",
@@ -1354,6 +1401,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_6YR3nUspCh4",
@@ -1381,6 +1429,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_09sUhxJ1DIU",
@@ -1408,6 +1457,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_UzgKCT8qVVD",
@@ -1435,6 +1485,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_NX2paBs2LZz",
@@ -1466,6 +1517,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_mB2Gt1KE9bh",
@@ -1493,6 +1545,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_fS9X69ofxJq",
@@ -1524,6 +1577,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_lTiWVEiRyYi",
@@ -1551,6 +1605,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_T6PQKcTrU7X",
@@ -1578,6 +1633,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_4tCsiQlWkAW",
@@ -1605,6 +1661,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_ARFUHjSbxX6",
@@ -1632,6 +1689,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_TEaY4jUukj1",
@@ -1663,6 +1721,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_pk5X7Roi6QE",
@@ -1690,6 +1749,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_IrTpovLF4kV",
@@ -1717,6 +1777,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_GdLHYM6Y2tb",
@@ -1744,6 +1805,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_rfkEKoJ7kQ8",
@@ -1771,6 +1833,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_f3uu4ZNnV0p",
@@ -1806,6 +1869,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_fMs8yKERyYJ",
@@ -1833,6 +1897,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_E210vF0SHfh",
@@ -1860,6 +1925,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_lpU3chy4Ncn",
@@ -1887,6 +1953,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_m6Y34SMlJAB",
@@ -1914,6 +1981,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Qvqdn5X24ra",
@@ -1941,6 +2009,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_3pPHQ0Ft2uA",
@@ -1972,6 +2041,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_ecqwFi14x2e",
@@ -2003,6 +2073,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_EKJ2c1zcIH2",
@@ -2030,6 +2101,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_wzytwDSu9wt",
@@ -2057,6 +2129,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_6eGr2GXr93l",
@@ -2088,6 +2161,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_klZCcga4Icx",
@@ -2123,6 +2197,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_6csOhl5zuns",
@@ -2150,6 +2225,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_MrHgcjq3iVx",
@@ -2185,6 +2261,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_IcrHsGxFjSa",
@@ -2212,6 +2289,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_HcwhB86I7Y7",
@@ -2239,6 +2317,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_CzniOFkU0f7",
@@ -2266,6 +2345,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_49Ci46eR2IA",
@@ -2293,6 +2373,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_U8b72Qgo0sx",
@@ -2328,6 +2409,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_4iBdh4nd8kF",
@@ -2355,6 +2437,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_JhzDyi90ll8",
@@ -2386,6 +2469,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_A1n758UEWzl",
@@ -2413,6 +2497,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_sfG6IGxSFxN",
@@ -2440,6 +2525,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Bap3HSLZCLr",
@@ -2467,6 +2553,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_rtZ13gHEPWn",
@@ -2494,6 +2581,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_80gE3cLcBuZ",
@@ -2521,6 +2609,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_FAYJfaJuPck",
@@ -2548,6 +2637,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_QE972QaQ5GR",
@@ -2575,6 +2665,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_hkpWbrxqcq4",
@@ -2602,6 +2693,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_QlKMIyNGMVN",
@@ -2629,6 +2721,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_0piawP19MHR",
@@ -2656,6 +2749,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_loebNZkpnXr",
@@ -2683,6 +2777,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_kWbf5oNKWQL",
@@ -2714,6 +2809,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_NArydIAkmCn",
@@ -2741,6 +2837,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_pDhFfLVjE06",
@@ -2768,6 +2865,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_PRkY912POkM",
@@ -2795,6 +2893,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_8kcKsXRuGWB",
@@ -2822,6 +2921,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_w6JFZOjlu30",
@@ -2849,6 +2949,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_zR8z6xeErBP",
@@ -2884,6 +2985,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_cBQyrGbx1mf",
@@ -2911,6 +3013,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_ZBYeb79ntl6",
@@ -2938,6 +3041,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Zzm35DtC7PN",
@@ -2965,6 +3069,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_jmzfs3xAici",
@@ -2996,6 +3101,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_WMBVcFekXmr",
@@ -3023,6 +3129,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_MLgPGxjmkYv",
@@ -3050,6 +3157,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_7I4wDvetKAq",
@@ -3085,6 +3193,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_lmkPuEIuOrc",
@@ -3120,6 +3229,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_QltD8N6Qy3t",
@@ -3147,6 +3257,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_8aH92WEkghX",
@@ -3178,6 +3289,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_8cVh1EwvPBx",
@@ -3205,6 +3317,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_7GUcV8ouGT4",
@@ -3232,6 +3345,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_Gu9sKtbHrlm",
@@ -3259,6 +3373,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_HdxjEfDDf8x",
@@ -3290,6 +3405,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_ZyIG3lIVXnu",
@@ -3325,6 +3441,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_q5Mv67ReBlH",
@@ -3360,6 +3477,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_L36cNUn3nWW",
@@ -3387,6 +3505,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_URxOKa8ZqPb",
@@ -3418,6 +3537,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_ToUqOo2UsUW",
@@ -3445,6 +3565,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_DXAdVxwluGl",
@@ -3476,6 +3597,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_qHjKcd2HVx9",
@@ -3503,6 +3625,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_qwWsuC7pSTV",
@@ -3534,6 +3657,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_6tWUsDwilUG",
@@ -3561,6 +3685,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_d7ESYio68Gq",
@@ -3588,6 +3713,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_UAZrm912PxD",
@@ -3615,6 +3741,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_sHBTdKnoUV0",
@@ -3642,6 +3769,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_MIJ4Jo15jiq",
@@ -3669,6 +3797,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Ia5wGLSeqiT",
@@ -3696,6 +3825,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_mVfQnhvnwnx",
@@ -3723,6 +3853,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_XyGmSigRMfa",
@@ -3750,6 +3881,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_YN33i5gbe2J",
@@ -3781,6 +3913,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_SuOho6GqsWA",
@@ -3812,6 +3945,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_ilj4SZcfnZ0",
@@ -3839,6 +3973,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_DuEhdCS5qaG",
@@ -3866,6 +4001,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_h5OPtPZNOaI",
@@ -3893,6 +4029,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Y1fdJMHG41g",
@@ -3928,6 +4065,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_o4y4IG5srWw",
@@ -3955,6 +4093,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_h1URPrX3zan",
@@ -3982,6 +4121,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_m6E5UKjaz97",
@@ -4009,6 +4149,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_fi4rkSuvWDn",
@@ -4036,6 +4177,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Af7hFJwDiaP",
@@ -4063,6 +4205,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_fRqn18TYafI",
@@ -4090,6 +4233,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_9tir0rbqDIC",
@@ -4117,6 +4261,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_A6uVGSeMGxu",
@@ -4144,6 +4289,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_BiuXQEWO4X5",
@@ -4171,6 +4317,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_lTGFwv0c5gi",
@@ -4202,6 +4349,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Au1IPKcVsOv",
@@ -4229,6 +4377,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_LQTCcQMjZiQ",
@@ -4256,6 +4405,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_pK6uAEkoSlS",
@@ -4283,6 +4433,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_N0WdMtdWWlW",
@@ -4310,6 +4461,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_OkNMiHqM04t",
@@ -4337,6 +4489,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_H751aPZgjde",
@@ -4364,6 +4517,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_587fjwWlVff",
@@ -4395,6 +4549,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_CDrORnYHvnl",
@@ -4422,6 +4577,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_VqsvXtyYqBy",
@@ -4457,6 +4613,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_VuEBn1LLhbg",
@@ -4484,6 +4641,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_lUATWNEZjlu",
@@ -4511,6 +4669,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_WKE69N6hxRv",
@@ -4542,6 +4701,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_BgjS4ntec5e",
@@ -4569,6 +4729,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_xcPBbDZ5g1V",
@@ -4600,6 +4761,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_ppFGyh9Wz2S",
@@ -4627,6 +4789,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_vO4VV544VdK",
@@ -4654,6 +4817,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_8lWa74TcquO",
@@ -4685,6 +4849,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_9OYuQKkRNBe",
@@ -4716,6 +4881,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_R2a87qhUP5d",
@@ -4743,6 +4909,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_1Vaz11QX6AZ",
@@ -4770,6 +4937,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_QvEB2N1JDeM",
@@ -4801,6 +4969,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_vu1SHZ9rChg",
@@ -4828,6 +4997,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_JwQiX1z5G67",
@@ -4855,6 +5025,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_3RCwQb23bZL",
@@ -4882,6 +5053,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_NrL9Bbzyhf7",
@@ -4909,6 +5081,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_tiLecPhH5fW",
@@ -4940,6 +5113,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_CQwCazpOHUW",
@@ -4967,6 +5141,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_Ylxggw8R3kC",
@@ -4994,6 +5169,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_HdXTucmMwQZ",
@@ -5021,6 +5197,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_EinaSyFwqxV",
@@ -5048,6 +5225,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_aQ7ibCJWEEn",
@@ -5075,6 +5253,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_JjcoLwUVEnC",
@@ -5102,6 +5281,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_yZdhhuVF65x",
@@ -5129,6 +5309,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_PLpexIiYKSB",
@@ -5156,6 +5337,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_lPFQCVIkFa5",
@@ -5183,6 +5365,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_jyUYAae7RiH",
@@ -5210,6 +5393,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_Vm3GgHWOU3y",
@@ -5237,6 +5421,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_ErE5k78Xdmh",
@@ -5264,6 +5449,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_zheBlNIIngB",
@@ -5291,6 +5477,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_jhPUkyZjBng",
@@ -5330,6 +5517,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_oUPIOLLKcZU",
@@ -5357,6 +5545,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_VcFlh3oWcsL",
@@ -5384,6 +5573,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_HNiIvq9mWpY",
@@ -5411,6 +5601,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_hUNQ9hDlB3F",
@@ -5438,6 +5629,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_S4b9aiRySRz",
@@ -5469,6 +5661,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_YnBlEB8HzCN",
@@ -5496,6 +5689,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: true,
   ),
   AlbumItem(
     id: "MPREb_mhUQalR9rfe",
@@ -5523,6 +5717,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_XSJoGYzyiXG",
@@ -5550,6 +5745,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_4DOtrqoE7YC",
@@ -5577,6 +5773,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_OcjurPW3eI2",
@@ -5604,6 +5801,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_hlqGj6o1NjZ",
@@ -5631,6 +5829,7 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
   AlbumItem(
     id: "MPREb_H3r6dBHEX8Z",
@@ -5658,5 +5857,6 @@ expression: map_res.c
     year: None,
     by_va: false,
     playlist_id: None,
+    explicit: false,
   ),
 ]

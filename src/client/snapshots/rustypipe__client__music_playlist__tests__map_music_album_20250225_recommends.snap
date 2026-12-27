@@ -39,6 +39,7 @@ MusicAlbum(
   album_type: ep,
   year: Some(2016),
   by_va: false,
+  explicit: false,
   track_count: 5,
   tracks: [
     TrackItem(
@@ -62,6 +63,7 @@ MusicAlbum(
       track_nr: Some(1),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "lhPOMUjV4rE",
@@ -84,6 +86,7 @@ MusicAlbum(
       track_nr: Some(2),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Bu26uFtpt58",
@@ -106,6 +109,7 @@ MusicAlbum(
       track_nr: Some(3),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "RgwNqqiVqdY",
@@ -128,6 +132,7 @@ MusicAlbum(
       track_nr: Some(4),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "2TuOh30XbCI",
@@ -150,6 +155,7 @@ MusicAlbum(
       track_nr: Some(5),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
   ],
   variants: [],

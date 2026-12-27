@@ -29,6 +29,9 @@ where the crate was called "rustpiped" at first.
   `clickTrackingParams`; `RustyPipeQuery::get_watch_from_link` sends them.
 - **Scheduled ads**: `VideoPlayer.has_ad_slots` says that YouTube scheduled an ad. The SABR
   server then holds a web client's video back while the ad would play, for 4 to 24 seconds.
+- **Explicit music**: `explicit` on `TrackItem`, `AlbumItem` and `MusicAlbum`. It is also `false`
+  where YouTube does not say so: in radios and in the top result of a search.
+- **Number of videos**: `ChannelItem.video_count`, where YouTube states it.
 - **Tests**: `cargo test` makes no YouTube traffic; the live tests are ignored by
   default.
 - **Lints**: the blanket `#![allow(warnings)]` of patch 5 is gone. Minimum Rust

@@ -43,6 +43,7 @@ MusicAlbum(
   album_type: single,
   year: Some(2020),
   by_va: false,
+  explicit: false,
   track_count: 1,
   tracks: [
     TrackItem(
@@ -70,6 +71,7 @@ MusicAlbum(
       track_nr: Some(1),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
   ],
   variants: [],

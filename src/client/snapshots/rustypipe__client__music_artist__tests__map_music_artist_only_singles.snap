@@ -68,6 +68,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "7_Bav4c7UGM",
@@ -101,6 +102,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "kzUZABVj5UQ",
@@ -134,6 +136,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "P5uE7KDkDFE",
@@ -164,6 +167,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "kxjZwdLWFrc",
@@ -194,6 +198,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "-aneeaddeXc",
@@ -224,6 +229,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "YWijFdsj_Ew",
@@ -254,6 +260,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "N217ZuMQnfY",
@@ -284,6 +291,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "STNyxlYFyVY",
@@ -314,6 +322,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "v5KZ5dalhzU",
@@ -344,6 +353,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "vaSSdzgDNw0",
@@ -374,6 +384,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Rq_JkcROjsI",
@@ -404,6 +415,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "5VNZWTzJFso",
@@ -434,6 +446,7 @@ MusicArtist(
       track_nr: None,
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
   ],
   albums: [
@@ -463,6 +476,7 @@ MusicArtist(
       year: Some(2019),
       by_va: false,
       playlist_id: None,
+      explicit: false,
     ),
   ],
   playlists: [],

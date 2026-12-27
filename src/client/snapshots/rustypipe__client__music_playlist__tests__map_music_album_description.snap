@@ -43,6 +43,7 @@ MusicAlbum(
   album_type: album,
   year: Some(2015),
   by_va: false,
+  explicit: false,
   track_count: 11,
   tracks: [
     TrackItem(
@@ -66,6 +67,7 @@ MusicAlbum(
       track_nr: Some(1),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "fk4BbF7B29w",
@@ -88,6 +90,7 @@ MusicAlbum(
       track_nr: Some(2),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "z7NEG3SGZ_g",
@@ -110,6 +113,7 @@ MusicAlbum(
       track_nr: Some(3),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "a1IuJLebHgM",
@@ -132,6 +136,7 @@ MusicAlbum(
       track_nr: Some(4),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "-fsCc7Be1H0",
@@ -154,6 +159,7 @@ MusicAlbum(
       track_nr: Some(5),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "l8djdhhFuxo",
@@ -176,6 +182,7 @@ MusicAlbum(
       track_nr: Some(6),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Qiu59lZShCo",
@@ -198,6 +205,7 @@ MusicAlbum(
       track_nr: Some(7),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "-hzFTJDJGkQ",
@@ -220,6 +228,7 @@ MusicAlbum(
       track_nr: Some(8),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "Db9ciJPIaEU",
@@ -242,6 +251,7 @@ MusicAlbum(
       track_nr: Some(9),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "jb5g4UFHmfQ",
@@ -264,6 +274,7 @@ MusicAlbum(
       track_nr: Some(10),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
     TrackItem(
       id: "1kZsaRkVEUY",
@@ -286,6 +297,7 @@ MusicAlbum(
       track_nr: Some(11),
       by_va: false,
       unavailable: false,
+      explicit: false,
     ),
   ],
   variants: [],

@@ -9,7 +9,7 @@ use crate::util::{self, DOT_SEPARATOR};
 
 use super::music_item::{
     Button, ItemSection, MusicContentsRenderer, MusicItemMenuEntry, MusicMicroformat,
-    MusicThumbnailRenderer,
+    MusicThumbnailRenderer, TrackBadge,
 };
 use super::url_endpoint::OnTapWrap;
 use super::{ContentsRenderer, SectionList, Tab};
@@ -67,6 +67,9 @@ pub(crate) struct HeaderRenderer {
     /// `"Album", " • ", <"Helene Fischer">, " • ", "2021"`
     #[serde(default)]
     pub subtitle: TextComponents,
+    #[serde(default)]
+    #[serde_as(as = "VecSkipError<_>")]
+    pub subtitle_badges: Vec<TrackBadge>,
     /// Playlist/album description. May contain hashtags which are
     /// displayed as search links on the YouTube website.
     pub description: Option<Description>,

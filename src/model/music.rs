@@ -47,6 +47,11 @@ pub struct TrackItem {
     /// Tracks stored before this field existed count as available.
     #[serde(default)]
     pub unavailable: bool,
+    /// Is the track marked as explicit?
+    ///
+    /// Also `false` where YouTube does not say so, e.g. in radios and in the top result of a search.
+    #[serde(default)]
+    pub explicit: bool,
 }
 
 /// YouTube Music artist list item
@@ -113,6 +118,11 @@ pub struct AlbumItem {
     pub by_va: bool,
     /// Playlist ID of the album (OLAK5uy_...), when the item provides it
     pub playlist_id: Option<String>,
+    /// Is the album marked as explicit?
+    ///
+    /// Also `false` where YouTube does not say so, e.g. in the top result of a search.
+    #[serde(default)]
+    pub explicit: bool,
 }
 
 /// YouTube Music playlist list item
@@ -237,6 +247,9 @@ pub struct MusicAlbum {
     pub year: Option<u16>,
     /// Is the album by 'Various artists'?
     pub by_va: bool,
+    /// Is the album marked as explicit?
+    #[serde(default)]
+    pub explicit: bool,
     /// Number of album tracks
     pub track_count: u16,
     /// Album tracks

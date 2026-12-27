@@ -282,6 +282,9 @@ pub(crate) struct CoverMusicItem {
     pub thumbnail_renderer: MusicThumbnailRenderer,
     /// Content type + ID
     pub navigation_endpoint: NavigationEndpoint,
+    #[serde(default)]
+    #[serde_as(deserialize_as = "VecSkipError<_>")]
+    pub subtitle_badges: Vec<TrackBadge>,
 }
 
 #[serde_as]
@@ -494,6 +497,30 @@ pub(crate) struct SimpleHeader {
 #[serde(rename_all = "camelCase")]
 pub(crate) enum TrackBadge {
     LiveBadgeRenderer {},
+    MusicInlineBadgeRenderer { icon: BadgeIcon },
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct BadgeIcon {
+    pub icon_type: BadgeIconType,
+}
+
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+pub(crate) enum BadgeIconType {
+    #[serde(rename = "MUSIC_EXPLICIT_BADGE")]
+    Explicit,
+    /// E.g. `KEEP` on pinned playlists
+    #[serde(other)]
+    Other,
+}
+
+/// Whether one of the badges says that the item is explicit
+pub(crate) fn is_explicit(badges: &[TrackBadge]) -> bool {
+    badges.iter().any(|badge| {
+        matches!(badge, TrackBadge::MusicInlineBadgeRenderer { icon }
+            if icon.icon_type == BadgeIconType::Explicit)
+    })
 }
 
 #[serde_as]
@@ -879,6 +906,7 @@ impl MusicListMapper {
             track_nr,
             by_va,
             unavailable: item.music_item_renderer_display_policy == DisplayPolicy::GreyOut,
+            explicit: is_explicit(&item.badges),
         }));
         Ok(())
     }
@@ -978,6 +1006,7 @@ impl MusicListMapper {
                     year,
                     by_va,
                     playlist_id,
+                    explicit: is_explicit(&item.badges),
                 }));
                 Ok(())
             }
@@ -1019,6 +1048,7 @@ impl MusicListMapper {
 
     /// Map a CoverMusicItem (album/playlist tile)
     fn map_tile(&mut self, item: CoverMusicItem) -> Result<(), String> {
+        let explicit = is_explicit(&item.subtitle_badges);
         let mut subtitle_parts = item.subtitle.split(util::DOT_SEPARATOR).into_iter();
         let subtitle_p1 = subtitle_parts.next();
         let subtitle_p2 = subtitle_parts.next();
@@ -1063,6 +1093,7 @@ impl MusicListMapper {
                         track_nr: None,
                         by_va,
                         unavailable: false,
+                        explicit,
                     }));
                     Ok(())
                 }
@@ -1133,6 +1164,7 @@ impl MusicListMapper {
                         year,
                         by_va,
                         playlist_id: None,
+                        explicit,
                     }));
                     Ok(())
                 }
@@ -1219,6 +1251,7 @@ impl MusicListMapper {
                         year: subtitle_p3.and_then(|y| util::parse_numeric(y.first_str()).ok()),
                         by_va,
                         playlist_id: None,
+                        explicit: false,
                     }));
                 }
                 MusicPageType::Track { vtype } => {
@@ -1238,6 +1271,7 @@ impl MusicListMapper {
                             track_nr: None,
                             by_va,
                             unavailable: false,
+                            explicit: false,
                         }));
                     } else {
                         let (artists, by_va) = map_artists(subtitle_p2);
@@ -1276,6 +1310,7 @@ impl MusicListMapper {
                             track_nr: None,
                             by_va,
                             unavailable: false,
+                            explicit: false,
                         }));
                     }
                 }
@@ -1570,6 +1605,7 @@ pub(crate) fn map_queue_item(item: QueueMusicItem, lang: Language) -> MapResult<
             track_nr: None,
             by_va,
             unavailable: false,
+            explicit: false,
         },
         warnings,
     }
@@ -1731,6 +1767,51 @@ mod tests {
             })
             .collect();
         assert_eq!(years, [Some(2022), Some(2011)]);
+    }
+
+    /// Rows and tiles name it in different places, and other badges do not count
+    #[test]
+    fn explicit_badges() {
+        let badge = |icon: &str| serde_json::json!([{"musicInlineBadgeRenderer": {"icon": {"iconType": icon}}}]);
+        for (badges, explicit) in [
+            (badge("MUSIC_EXPLICIT_BADGE"), true),
+            (badge("KEEP"), false),
+            (serde_json::json!([]), false),
+        ] {
+            let album = || browse("MPREb_8QkDeEIawvX", "MUSIC_PAGE_TYPE_ALBUM");
+            let subtitle = serde_json::json!([
+                {"text": "Album"}, {"text": " • "}, {"text": "Artist"},
+                {"text": " • "}, {"text": "2022"}
+            ]);
+            let mut album_row = list_row(album(), subtitle.clone());
+            album_row["musicResponsiveListItemRenderer"]["badges"] = badges.clone();
+            let mut track_row = list_row(serde_json::Value::Null, serde_json::json!([]));
+            track_row["musicResponsiveListItemRenderer"]["badges"] = badges.clone();
+            track_row["musicResponsiveListItemRenderer"]["playlistItemData"] =
+                serde_json::json!({"videoId": "9WYpLYAEub0"});
+            let items = map_items(
+                MusicListMapper::new(Language::En),
+                serde_json::json!([
+                    album_row,
+                    track_row,
+                    {"musicTwoRowItemRenderer": {
+                        "title": {"simpleText": "Title"},
+                        "subtitle": {"runs": subtitle},
+                        "navigationEndpoint": album(),
+                        "subtitleBadges": badges
+                    }}
+                ]),
+            );
+            let marks: Vec<_> = items
+                .iter()
+                .map(|item| match item {
+                    MusicItem::Album(album) => album.explicit,
+                    MusicItem::Track(track) => track.explicit,
+                    _ => panic!("got {item:?}"),
+                })
+                .collect();
+            assert_eq!(marks, [explicit; 3], "{badges}");
+        }
     }
 
     /// Tracks without an artist have that of their album, which may be "Various Artists"

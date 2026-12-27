@@ -143,6 +143,7 @@ fn restore_replaced_tracks(album_tracks: &mut [TrackItem], playlist_tracks: &[Tr
             }
             track.track_type = TrackType::Track;
             track.unavailable = original.unavailable;
+            track.explicit = original.explicit;
         }
     }
 }
@@ -527,6 +528,7 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
                 album_type,
                 year,
                 by_va,
+                explicit: response::music_item::is_explicit(&header.subtitle_badges),
                 track_count: track_count
                     .unwrap_or_else(|| u16::try_from(tracks_res.c.len()).unwrap_or(u16::MAX)),
                 tracks: tracks_res.c,
@@ -563,6 +565,7 @@ mod tests {
             track_nr,
             by_va: false,
             unavailable: false,
+            explicit: false,
         }
     }
 

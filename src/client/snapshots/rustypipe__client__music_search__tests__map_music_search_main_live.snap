@@ -68,6 +68,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "Yx-sGL0xX-U",
@@ -101,6 +102,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "HzdD8kbDzZA",
@@ -134,6 +136,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "Zh7Un8gVFak",
@@ -159,6 +162,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "BMnD36Abw_0",
@@ -184,6 +188,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_UQFAF6UM4DN",
@@ -221,6 +226,7 @@ MusicSearchResult(
         year: Some(2024),
         by_va: false,
         playlist_id: Some("OLAK5uy_kY_cb7-dqt_EK1268iKHfWffx0o8gkgKE"),
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_nLZMWyIu23q",
@@ -258,6 +264,7 @@ MusicSearchResult(
         year: Some(2014),
         by_va: false,
         playlist_id: Some("OLAK5uy_nmJrhVn98HgAn4XwCHqvrzMdTzFEj-5Ks"),
+        explicit: false,
       )),
       Album(AlbumItem(
         id: "MPREb_W5z6dgGATp9",
@@ -295,6 +302,7 @@ MusicSearchResult(
         year: Some(2020),
         by_va: false,
         playlist_id: Some("OLAK5uy_kUygZdmfLJz5id4eE9VljcfaVwI-wrUy0"),
+        explicit: true,
       )),
       Playlist(MusicPlaylistItem(
         id: "RDCLAK5uy_nmS3YoxSwVVQk9lEQJ0UX4ZCjXsW_psU8",
@@ -629,6 +637,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "MiVivWh7zrA",
@@ -654,6 +663,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       Track(TrackItem(
         id: "7-hMhhUO8b8",
@@ -679,6 +689,7 @@ MusicSearchResult(
         track_nr: None,
         by_va: false,
         unavailable: false,
+        explicit: false,
       )),
       User(UserItem(
         id: "UCdQrWgvHD9f-caMSn3SS-WQ",
