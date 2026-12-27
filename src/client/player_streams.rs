@@ -75,6 +75,11 @@ impl<'a> StreamsMapper<'a> {
     }
 
     pub(super) fn map_streams(&mut self, mut streams: MapResult<Vec<Format>>) {
+        if !streams.warnings.is_empty() && self.first_err.is_none() {
+            self.first_err = Some(ExtractionError::InvalidData(
+                "could not read the stream formats".into(),
+            ));
+        }
         self.warnings.append(&mut streams.warnings);
 
         let map_e = |m: &mut Self, e: ExtractionError| {
@@ -102,9 +107,10 @@ impl<'a> StreamsMapper<'a> {
                     Ok(c) => self.streams.audio_streams.push(c),
                     Err(e) => map_e(self, e),
                 },
-                (false, false) => self
-                    .warnings
-                    .push(format!("invalid stream: itag {}", f.itag)),
+                (false, false) => map_e(
+                    self,
+                    ExtractionError::InvalidData(format!("invalid stream: itag {}", f.itag).into()),
+                ),
             }
         }
     }
@@ -527,6 +533,18 @@ mod tests {
         assert_eq!(track.lang.as_deref(), Some("ta"));
         assert_eq!(track.track_type, Some(AudioTrackType::DubbedAuto));
         assert!(mapper.warnings.is_empty(), "{:?}", mapper.warnings);
+    }
+
+    /// Otherwise it looks like a video without any streams
+    #[rstest]
+    #[case::unreadable(serde_json::json!([{"itag": "x"}]))]
+    #[case::neither_audio_nor_video(serde_json::json!([
+        {"itag": 1, "mimeType": "video/mp4; codecs=\"avc1.42001E\"", "bitrate": 1}
+    ]))]
+    fn answers_without_a_usable_stream_are_errors(#[case] formats: serde_json::Value) {
+        let mut mapper = StreamsMapper::new(None, None).unwrap();
+        mapper.map_streams(serde_json::from_value(formats).unwrap());
+        assert!(mapper.output().is_err());
     }
 
     /// A new quality name changed a stream with audio into a video-only one, or
