@@ -24,14 +24,39 @@ impl RustyPipeQuery {
             browse_id: &format!("VL{playlist_id}"),
         };
 
-        self.execute_request::<response::Playlist, _, _>(
-            ClientType::Desktop,
-            "playlist",
-            playlist_id,
-            "browse",
-            &request_body,
-        )
-        .await
+        let mut playlist = self
+            .execute_request::<response::Playlist, _, _>(
+                ClientType::Desktop,
+                "playlist",
+                playlist_id,
+                "browse",
+                &request_body,
+            )
+            .await?;
+
+        // YouTube no longer embeds the first page of playlist videos in the
+        // browse response (the itemSectionRenderer is empty). Like
+        // NewPipeExtractor, build a continuation token from the playlist id
+        // and fetch the first page with a second browse request.
+        if playlist.videos.items.is_empty() && playlist.video_count > 0 {
+            let mut inner = util::ProtoBuilder::new();
+            inner.string(2, &format!("VL{playlist_id}"));
+            inner.string(3, "CADCBgIIAA%3D%3D");
+            inner.string(35, playlist_id);
+            let mut outer = util::ProtoBuilder::new();
+            outer.embedded(80226972, inner);
+            let token = outer.to_base64();
+
+            playlist.videos = self
+                .continuation::<VideoItem, _>(
+                    &token,
+                    ContinuationEndpoint::Browse,
+                    playlist.visitor_data.as_deref(),
+                )
+                .await?;
+        }
+
+        Ok(playlist)
     }
 }
 
@@ -62,11 +87,8 @@ impl MapResponse<Playlist> for response::Playlist {
             .contents
             .into_iter()
             .next()
-            .ok_or(ExtractionError::InvalidData(Cow::Borrowed(
-                "itemSectionRenderer empty",
-            )))?
-            .playlist_video_list_renderer
-            .contents;
+            .map(|item| item.playlist_video_list_renderer.contents)
+            .unwrap_or_default();
 
         let mut mapper = response::YouTubeListMapper::<VideoItem>::new(ctx.lang);
         mapper.map_response(video_items);
@@ -179,7 +201,7 @@ impl MapResponse<Playlist> for response::Playlist {
                 }
             };
 
-        let n_videos = if mapper.ctoken.is_some() {
+        let n_videos = if mapper.ctoken.is_some() || mapper.items.is_empty() {
             util::parse_numeric(&n_videos_txt)
                 .map_err(|_| ExtractionError::InvalidData("no video count".into()))?
         } else {
