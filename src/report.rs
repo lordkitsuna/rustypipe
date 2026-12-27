@@ -19,7 +19,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs::{self, File, OpenOptions};
-use std::io::{Error, ErrorKind};
+use std::io::{BufWriter, Error, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -174,7 +174,7 @@ impl FileReporter {
         }
         let (file, report_path) =
             create_report_file(&self.path, report, "json").map_err(|e| e.to_string())?;
-        serde_json::to_writer_pretty(&file, &report).map_err(|e| e.to_string())?;
+        write_report(file, report).map_err(|e| e.to_string())?;
         tracing::warn!(
             "created report: {}",
             report_path.to_str().unwrap_or_default()
@@ -196,6 +196,14 @@ impl Reporter for FileReporter {
         self._report(report)
             .unwrap_or_else(|e| error!("Could not store report file. Err: {}", e));
     }
+}
+
+/// Write the report as JSON, in large pieces: the serializer makes one write per
+/// escaped character, and an answer may have millions of them
+fn write_report(output: impl Write, report: &Report) -> Result<(), Error> {
+    let mut output = BufWriter::new(output);
+    serde_json::to_writer_pretty(&mut output, report)?;
+    output.flush()
 }
 
 /// Whether the folder has at least so many files or bytes
@@ -286,6 +294,37 @@ mod tests {
             assert_eq!(mode & 0o777, 0o600, "only the owner can read a report");
         }
         fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// Counts the writes, each of which would be a system call for a file
+    struct CountingWriter {
+        writes: usize,
+        bytes: usize,
+    }
+
+    impl Write for CountingWriter {
+        fn write(&mut self, data: &[u8]) -> Result<usize, Error> {
+            self.writes += 1;
+            self.bytes += data.len();
+            Ok(data.len())
+        }
+
+        fn flush(&mut self) -> Result<(), Error> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_report_is_written_in_large_pieces() {
+        let mut report = report();
+        report.http_request.resp_body = "\"".repeat(100_000);
+        let mut output = CountingWriter {
+            writes: 0,
+            bytes: 0,
+        };
+        write_report(&mut output, &report).unwrap();
+        assert!(output.bytes > 200_000, "{} bytes", output.bytes);
+        assert!(output.writes < 1000, "{} writes", output.writes);
     }
 
     #[test]
