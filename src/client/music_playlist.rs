@@ -8,7 +8,7 @@ use crate::model::richtext::RichText;
 use crate::model::{AlbumId, ChannelId, MusicAlbum, MusicPlaylist, TrackItem, TrackType};
 use crate::serializer::text::TextComponents;
 use crate::serializer::MapResult;
-use crate::util::{self, dictionary, TryRemove, DOT_SEPARATOR};
+use crate::util::{self, dictionary, TryRemove};
 
 use self::response::url_endpoint::MusicPageType;
 
@@ -217,16 +217,9 @@ impl MapResponse<MusicPlaylist> for response::MusicPlaylist {
         let map_res = mapper.conv_items();
 
         let track_count = if ctoken.is_some() {
-            header.as_ref().and_then(|h| {
-                let parts = h
-                    .music_detail_header_renderer
-                    .second_subtitle
-                    .split(|p| p == DOT_SEPARATOR)
-                    .collect::<Vec<_>>();
-                parts
-                    .get(usize::from(parts.len() > 2))
-                    .and_then(|txt| util::parse_numeric::<u64>(&txt[0]).ok())
-            })
+            header
+                .as_ref()
+                .and_then(|h| h.music_detail_header_renderer.track_count())
         } else {
             Some(map_res.c.len() as u64)
         };
@@ -380,6 +373,7 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
         let header = header
             .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no header")))?
             .music_detail_header_renderer;
+        let track_count = header.track_count();
 
         let mut shelf = None;
         let mut album_variants = None;
@@ -496,14 +490,6 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
             })
             .unwrap_or_default();
         let artist_id = artist_id.or_else(|| artists.first().and_then(|a| a.id.clone()));
-
-        let second_subtitle_parts = header
-            .second_subtitle
-            .split(|p| p == DOT_SEPARATOR)
-            .collect::<Vec<_>>();
-        let track_count = second_subtitle_parts
-            .get(usize::from(second_subtitle_parts.len() > 2))
-            .and_then(|txt| util::parse_numeric::<u16>(&txt[0]).ok());
 
         let mut mapper = MusicListMapper::with_album(
             ctx.lang,

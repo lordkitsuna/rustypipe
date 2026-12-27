@@ -1,7 +1,10 @@
+use std::str::FromStr;
+
 use serde::Deserialize;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
 use crate::serializer::text::{AttributedText, Text, TextComponents};
+use crate::util::{self, DOT_SEPARATOR};
 
 use super::music_item::{
     Button, ItemSection, MusicContentsRenderer, MusicItemMenuEntry, MusicMicroformat,
@@ -126,6 +129,19 @@ pub(crate) struct HeaderMenuRenderer {
     pub items: Vec<MusicItemMenuEntry>,
 }
 
+impl HeaderRenderer {
+    /// Read the number of tracks from the second subtitle
+    pub fn track_count<T: FromStr>(&self) -> Option<T> {
+        let parts = self
+            .second_subtitle
+            .split(|p| p == DOT_SEPARATOR)
+            .collect::<Vec<_>>();
+        // With 3 parts, the first one is the view count
+        let count_txt = parts.get(usize::from(parts.len() > 2))?.first()?;
+        util::parse_numeric(count_txt).ok()
+    }
+}
+
 impl From<Description> for TextComponents {
     fn from(value: Description) -> Self {
         match value {
@@ -158,4 +174,42 @@ pub(crate) struct AvatarStackViewModel {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AvatarStackRendererContext {
     pub command_context: Option<OnTapWrap>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn track_count() {
+        let count = |second_subtitle: &[&str]| {
+            let runs = second_subtitle
+                .iter()
+                .map(|text| json!({ "text": text }))
+                .collect::<Vec<_>>();
+            let header: HeaderRenderer = serde_json::from_value(json!({
+                "title": {"simpleText": "Title"},
+                "secondSubtitle": {"runs": runs},
+            }))
+            .unwrap();
+            header.track_count::<u16>()
+        };
+
+        assert_eq!(count(&["64 songs", " • ", "3 hours"]), Some(64));
+        assert_eq!(
+            count(&["1B views", " • ", "200 songs", " • ", "6+ hours"]),
+            Some(200)
+        );
+        assert_eq!(count(&[]), None);
+        assert_eq!(count(&[" • ", "3 hours"]), None);
+    }
+
+    #[test]
+    fn track_count_without_subtitle() {
+        let header: HeaderRenderer =
+            serde_json::from_value(json!({"title": {"simpleText": "Title"}})).unwrap();
+        assert_eq!(header.track_count::<u16>(), None);
+    }
 }
