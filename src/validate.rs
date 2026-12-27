@@ -108,7 +108,7 @@ pub fn album_id<S: AsRef<str>>(album_id: S) -> Result<(), Error> {
 /// Validate the given radio ID
 ///
 /// YouTube radio IDs start with the characters `RD`,
-/// followed by at least 22 of these characters: `A-Za-z0-9_-`.
+/// followed by at least 13 of these characters: `A-Za-z0-9_-`.
 ///
 /// # Radio types
 ///
@@ -123,12 +123,14 @@ pub fn album_id<S: AsRef<str>>(album_id: S) -> Result<(), Error> {
 /// ```
 /// # use rustypipe::validate;
 /// assert!(validate::radio_id("RDEMSuoM_jxfse1_g8uCO7MCtg").is_ok());
+/// assert!(validate::radio_id("RDQM1xqCV6EdPUw").is_ok());
+/// assert!(validate::radio_id("RDAMVMZeerrnuLi5E").is_ok());
 /// assert!(validate::radio_id("Abcd").is_err());
 /// assert!(validate::radio_id("XYEMSuoM_jxfse1_g8uCO7MCtg").is_err());
 /// ```
 pub fn radio_id<S: AsRef<str>>(radio_id: S) -> Result<(), Error> {
     static RADIO_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^RD[A-Za-z0-9_-]{22,50}$").expect("valid pattern"));
+        Lazy::new(|| Regex::new(r"^RD[A-Za-z0-9_-]{13,50}$").expect("valid pattern"));
 
     check(
         RADIO_ID_REGEX.is_match(radio_id.as_ref()),
