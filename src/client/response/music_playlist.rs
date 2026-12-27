@@ -1,7 +1,11 @@
+use std::str::FromStr;
+
 use serde::Deserialize;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
+use crate::error::ExtractionError;
 use crate::serializer::text::{AttributedText, Text, TextComponents};
+use crate::util::{self, DOT_SEPARATOR};
 
 use super::music_item::{
     Button, ItemSection, MusicContentsRenderer, MusicItemMenuEntry, MusicMicroformat,
@@ -126,6 +130,58 @@ pub(crate) struct HeaderMenuRenderer {
     pub items: Vec<MusicItemMenuEntry>,
 }
 
+impl Contents {
+    /// Get the header and the content sections from both page layouts
+    ///
+    /// `page_header` is the header next to the contents. It is used if there is none
+    /// in the tab of the two-column layout.
+    pub fn into_header_and_sections(
+        self,
+        page_header: Option<Header>,
+    ) -> Result<(Option<Header>, MusicContentsRenderer<ItemSection>), ExtractionError> {
+        match self {
+            Contents::SingleColumnBrowseResultsRenderer(c) => {
+                let tab = c
+                    .contents
+                    .into_iter()
+                    .next()
+                    .ok_or(ExtractionError::InvalidData("no content".into()))?;
+                Ok((page_header, tab.tab_renderer.content.section_list_renderer))
+            }
+            Contents::TwoColumnBrowseResultsRenderer {
+                secondary_contents,
+                tabs,
+            } => {
+                let tab_header = tabs.into_iter().next().and_then(|t| {
+                    t.tab_renderer
+                        .content
+                        .section_list_renderer
+                        .contents
+                        .into_iter()
+                        .next()
+                });
+                Ok((
+                    tab_header.or(page_header),
+                    secondary_contents.section_list_renderer,
+                ))
+            }
+        }
+    }
+}
+
+impl HeaderRenderer {
+    /// Read the number of tracks from the second subtitle
+    pub fn track_count<T: FromStr>(&self) -> Option<T> {
+        let parts = self
+            .second_subtitle
+            .split(|p| p == DOT_SEPARATOR)
+            .collect::<Vec<_>>();
+        // With 3 parts, the first one is the view count
+        let count_txt = parts.get(usize::from(parts.len() > 2))?.first()?;
+        util::parse_numeric(count_txt).ok()
+    }
+}
+
 impl From<Description> for TextComponents {
     fn from(value: Description) -> Self {
         match value {
@@ -158,4 +214,42 @@ pub(crate) struct AvatarStackViewModel {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct AvatarStackRendererContext {
     pub command_context: Option<OnTapWrap>,
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn track_count() {
+        let count = |second_subtitle: &[&str]| {
+            let runs = second_subtitle
+                .iter()
+                .map(|text| json!({ "text": text }))
+                .collect::<Vec<_>>();
+            let header: HeaderRenderer = serde_json::from_value(json!({
+                "title": {"simpleText": "Title"},
+                "secondSubtitle": {"runs": runs},
+            }))
+            .unwrap();
+            header.track_count::<u16>()
+        };
+
+        assert_eq!(count(&["64 songs", " • ", "3 hours"]), Some(64));
+        assert_eq!(
+            count(&["1B views", " • ", "200 songs", " • ", "6+ hours"]),
+            Some(200)
+        );
+        assert_eq!(count(&[]), None);
+        assert_eq!(count(&[" • ", "3 hours"]), None);
+    }
+
+    #[test]
+    fn track_count_without_subtitle() {
+        let header: HeaderRenderer =
+            serde_json::from_value(json!({"title": {"simpleText": "Title"}})).unwrap();
+        assert_eq!(header.track_count::<u16>(), None);
+    }
 }

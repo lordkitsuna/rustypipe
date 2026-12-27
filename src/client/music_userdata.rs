@@ -145,28 +145,12 @@ impl MapResponse<Paginator<HistoryItem<TrackItem>>> for response::MusicHistory {
         self,
         ctx: &MapRespCtx<'_>,
     ) -> Result<MapResult<Paginator<HistoryItem<TrackItem>>>, ExtractionError> {
-        let contents = match self.contents {
-            response::music_playlist::Contents::SingleColumnBrowseResultsRenderer(c) => {
-                c.contents
-                    .into_iter()
-                    .next()
-                    .ok_or(ExtractionError::InvalidData("no content".into()))?
-                    .tab_renderer
-                    .content
-                    .section_list_renderer
-            }
-            response::music_playlist::Contents::TwoColumnBrowseResultsRenderer {
-                secondary_contents,
-                ..
-            } => secondary_contents.section_list_renderer,
-        };
+        let (_, contents) = self.contents.into_header_and_sections(None)?;
 
         let mut map_res = MapResult::default();
 
         for shelf in contents.contents {
-            let shelf = if let response::music_item::ItemSection::MusicShelfRenderer(s) = shelf {
-                s
-            } else {
+            let response::music_item::ItemSection::MusicShelfRenderer(shelf) = shelf else {
                 continue;
             };
             let mut mapper = MusicListMapper::new(ctx.lang);

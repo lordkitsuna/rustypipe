@@ -70,7 +70,8 @@ impl MapResponse<MusicCharts> for response::MusicCharts {
         let mut mapper_trending = MusicListMapper::new(ctx.lang);
         let mut mapper_other = MusicListMapper::new(ctx.lang);
 
-        self.contents
+        let sections = self
+            .contents
             .single_column_browse_results_renderer
             .contents
             .into_iter()
@@ -79,36 +80,38 @@ impl MapResponse<MusicCharts> for response::MusicCharts {
             .tab_renderer
             .content
             .section_list_renderer
-            .contents
-            .into_iter()
-            .for_each(|s| match s {
-                response::music_charts::ItemSection::MusicCarouselShelfRenderer(shelf) => {
-                    match shelf.header.and_then(|h| {
-                        h.music_carousel_shelf_basic_header_renderer
-                            .more_content_button
-                            .and_then(|btn| btn.button_renderer.navigation_endpoint.music_page())
-                            .map(|mp| (mp.typ, mp.id))
-                    }) {
-                        Some((MusicPageType::Playlist { .. }, id)) => {
-                            // Top music videos (first shelf with associated playlist)
-                            if top_playlist_id.is_none() {
-                                mapper_top.map_response(shelf.contents);
-                                top_playlist_id = Some(id);
-                            }
-                            // Trending (second shelf with associated playlist)
-                            else if trending_playlist_id.is_none() {
-                                mapper_trending.map_response(shelf.contents);
-                                trending_playlist_id = Some(id);
-                            }
-                        }
-                        // Other sections (artists, playlists)
-                        _ => {
-                            mapper_other.map_response(shelf.contents);
-                        }
+            .contents;
+
+        for section in sections {
+            let response::music_charts::ItemSection::MusicCarouselShelfRenderer(shelf) = section
+            else {
+                continue;
+            };
+
+            match shelf.header.and_then(|h| {
+                h.music_carousel_shelf_basic_header_renderer
+                    .more_content_button
+                    .and_then(|btn| btn.button_renderer.navigation_endpoint.music_page())
+                    .map(|mp| (mp.typ, mp.id))
+            }) {
+                Some((MusicPageType::Playlist { .. }, id)) => {
+                    // Top music videos (first shelf with associated playlist)
+                    if top_playlist_id.is_none() {
+                        mapper_top.map_response(shelf.contents);
+                        top_playlist_id = Some(id);
+                    }
+                    // Trending (second shelf with associated playlist)
+                    else if trending_playlist_id.is_none() {
+                        mapper_trending.map_response(shelf.contents);
+                        trending_playlist_id = Some(id);
                     }
                 }
-                response::music_charts::ItemSection::None => {}
-            });
+                // Other sections (artists, playlists)
+                _ => {
+                    mapper_other.map_response(shelf.contents);
+                }
+            }
+        }
 
         let mapped_top = mapper_top.conv_items::<TrackItem>();
         let mapped_trending = mapper_trending.conv_items::<TrackItem>();

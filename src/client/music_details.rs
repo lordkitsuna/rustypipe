@@ -345,15 +345,17 @@ impl MapResponse<MusicRelated> for response::MusicRelated {
             mapper_tracks.map_response(shelf.contents);
         }
 
-        sections.for_each(|section| match section {
-            response::music_item::ItemSection::MusicShelfRenderer(shelf) => {
-                mapper.map_response(shelf.contents);
+        for section in sections {
+            match section {
+                response::music_item::ItemSection::MusicShelfRenderer(shelf) => {
+                    mapper.map_response(shelf.contents);
+                }
+                response::music_item::ItemSection::MusicCarouselShelfRenderer(shelf) => {
+                    mapper.map_response(shelf.contents);
+                }
+                _ => {}
             }
-            response::music_item::ItemSection::MusicCarouselShelfRenderer(shelf) => {
-                mapper.map_response(shelf.contents);
-            }
-            _ => {}
-        });
+        }
 
         let mapped_tracks = mapper_tracks.conv_items();
         let mut mapped = mapper.group_items();

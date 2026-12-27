@@ -8,7 +8,7 @@ use crate::model::richtext::RichText;
 use crate::model::{AlbumId, ChannelId, MusicAlbum, MusicPlaylist, TrackItem, TrackType};
 use crate::serializer::text::TextComponents;
 use crate::serializer::MapResult;
-use crate::util::{self, dictionary, TryRemove, DOT_SEPARATOR};
+use crate::util::{self, dictionary, TryRemove};
 
 use self::response::url_endpoint::MusicPageType;
 
@@ -59,46 +59,26 @@ impl RustyPipeQuery {
             )
             .await?;
 
-        // In rare cases, albums may have track numbers =0 (example: MPREb_RM0QfZ0eSKL)
-        // They should be replaced with the track number derived from the previous track.
-        let mut n_prev = 0;
-        for track in &mut album.tracks {
-            let tn = track.track_nr.unwrap_or_default();
-            if tn == 0 {
-                n_prev += 1;
-                track.track_nr = Some(n_prev);
-            } else {
-                n_prev = tn;
-            }
-        }
+        number_tracks(&mut album.tracks);
 
         // YouTube Music is replacing album tracks with their respective music videos. To get the original
         // tracks, we have to fetch the album as a playlist and replace the offending track ids.
         if let Some(playlist_id) = &album.playlist_id {
-            // Get a list of music videos in the album
-            let to_replace = album
+            let n_replaced = album
                 .tracks
                 .iter()
-                .enumerate()
-                .filter_map(|(i, track)| {
-                    if track.track_type.is_video() && !track.unavailable {
-                        Some((i, track.name.clone()))
-                    } else {
-                        None
-                    }
-                })
-                .collect::<Vec<_>>();
-
+                .filter(|track| is_replaced_by_video(track))
+                .count();
             let last_tn = album
                 .tracks
                 .last()
                 .and_then(|t| t.track_nr)
                 .unwrap_or_default();
-            if !to_replace.is_empty() || last_tn < album.track_count {
+            if n_replaced > 0 || last_tn < album.track_count {
                 tracing::debug!(
                     "fetching album playlist ({} tracks, {} to replace)",
                     album.track_count,
-                    to_replace.len()
+                    n_replaced
                 );
                 let mut playlist = self.music_playlist(playlist_id).await?;
                 playlist
@@ -106,43 +86,85 @@ impl RustyPipeQuery {
                     .extend_limit(&self, album.track_count.into())
                     .await?;
 
-                for (i, title) in to_replace {
-                    let found_track = playlist.tracks.items.iter().find_map(|track| {
-                        if track.name == title && track.track_type.is_track() {
-                            Some((track.id.clone(), track.duration, track.unavailable))
-                        } else {
-                            None
-                        }
-                    });
-                    if let Some((track_id, duration, unavailable)) = found_track {
-                        album.tracks[i].id = track_id;
-                        if let Some(duration) = duration {
-                            album.tracks[i].duration = Some(duration);
-                        }
-                        album.tracks[i].track_type = TrackType::Track;
-                        album.tracks[i].unavailable = unavailable;
-                    }
-                }
-
-                // Extend the list of album tracks with the ones from the playlist if the playlist returned more tracks
-                // This is the case for albums with more than 200 tracks (e.g. audiobooks)
-                // Note: in some cases the playlist may contain a loop of repeating tracks. If a track was found in the playlist
-                // that already exists in the album, stop.
-                if album.tracks.len() < playlist.tracks.items.len() {
-                    let mut tn = last_tn;
-                    for mut t in playlist.tracks.items.into_iter().skip(album.tracks.len()) {
-                        if album.tracks.iter().any(|at| at.id == t.id) {
-                            break;
-                        }
-                        tn += 1;
-                        t.album = album.tracks.first().and_then(|t| t.album.clone());
-                        t.track_nr = Some(tn);
-                        album.tracks.push(t);
-                    }
-                }
+                restore_replaced_tracks(&mut album.tracks, &playlist.tracks.items);
+                append_missing_tracks(&mut album.tracks, playlist.tracks.items);
             }
         }
         Ok(album)
+    }
+}
+
+/// Give a number to the album tracks that have none
+///
+/// In rare cases, albums may have track numbers =0 (example: MPREb_RM0QfZ0eSKL)
+/// They should be replaced with the track number derived from the previous track.
+fn number_tracks(tracks: &mut [TrackItem]) {
+    let mut n_prev: u16 = 0;
+    for track in tracks {
+        n_prev = match track.track_nr {
+            None | Some(0) => n_prev.saturating_add(1),
+            Some(n) => n,
+        };
+        track.track_nr = Some(n_prev);
+    }
+}
+
+/// Return true if YouTube Music shows a music video instead of the original album track
+fn is_replaced_by_video(track: &TrackItem) -> bool {
+    track.track_type.is_video() && !track.unavailable
+}
+
+/// Replace the music videos in an album with the original tracks from the album's playlist
+fn restore_replaced_tracks(album_tracks: &mut [TrackItem], playlist_tracks: &[TrackItem]) {
+    for (i, track) in album_tracks.iter_mut().enumerate() {
+        if !is_replaced_by_video(track) {
+            continue;
+        }
+        let is_original = |candidate: &TrackItem| {
+            candidate.name == track.name && candidate.track_type.is_track()
+        };
+        // Several tracks of an album may have the same name, so the one at the same position
+        // comes first.
+        let original = playlist_tracks
+            .get(i)
+            .filter(|candidate| is_original(candidate))
+            .or_else(|| {
+                playlist_tracks
+                    .iter()
+                    .find(|candidate| is_original(candidate))
+            });
+        if let Some(original) = original {
+            track.id.clone_from(&original.id);
+            if original.duration.is_some() {
+                track.duration = original.duration;
+            }
+            track.track_type = TrackType::Track;
+            track.unavailable = original.unavailable;
+        }
+    }
+}
+
+/// Extend the list of album tracks with the ones from the playlist if the playlist returned more tracks
+///
+/// This is the case for albums with more than 200 tracks (e.g. audiobooks)
+///
+/// Note: in some cases the playlist may contain a loop of repeating tracks. If a track was found in the playlist
+/// that already exists in the album, stop.
+fn append_missing_tracks(album_tracks: &mut Vec<TrackItem>, playlist_tracks: Vec<TrackItem>) {
+    let album = album_tracks.first().and_then(|t| t.album.clone());
+    let mut track_nr = album_tracks
+        .last()
+        .and_then(|t| t.track_nr)
+        .unwrap_or_default();
+
+    for mut track in playlist_tracks.into_iter().skip(album_tracks.len()) {
+        if album_tracks.iter().any(|t| t.id == track.id) {
+            break;
+        }
+        track_nr = track_nr.saturating_add(1);
+        track.album.clone_from(&album);
+        track.track_nr = Some(track_nr);
+        album_tracks.push(track);
     }
 }
 
@@ -151,49 +173,11 @@ impl MapResponse<MusicPlaylist> for response::MusicPlaylist {
         self,
         ctx: &MapRespCtx<'_>,
     ) -> Result<MapResult<MusicPlaylist>, ExtractionError> {
-        let contents = match self.contents {
-            Some(c) => c,
-            None => {
-                if self.microformat.microformat_data_renderer.noindex {
-                    return Err(ExtractionError::NotFound {
-                        id: ctx.id.to_owned(),
-                        msg: "no contents".into(),
-                    });
-                } else {
-                    return Err(ExtractionError::InvalidData("no contents".into()));
-                }
-            }
+        let Some(contents) = self.contents else {
+            return Err(self.microformat.missing_contents_error(ctx.id));
         };
 
-        let (header, music_contents) = match contents {
-            response::music_playlist::Contents::SingleColumnBrowseResultsRenderer(c) => (
-                self.header,
-                c.contents
-                    .into_iter()
-                    .next()
-                    .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no content")))?
-                    .tab_renderer
-                    .content
-                    .section_list_renderer,
-            ),
-            response::music_playlist::Contents::TwoColumnBrowseResultsRenderer {
-                secondary_contents,
-                tabs,
-            } => (
-                tabs.into_iter()
-                    .next()
-                    .and_then(|t| {
-                        t.tab_renderer
-                            .content
-                            .section_list_renderer
-                            .contents
-                            .into_iter()
-                            .next()
-                    })
-                    .or(self.header),
-                secondary_contents.section_list_renderer,
-            ),
-        };
+        let (header, music_contents) = contents.into_header_and_sections(self.header)?;
         let shelf = music_contents
             .contents
             .into_iter()
@@ -227,16 +211,9 @@ impl MapResponse<MusicPlaylist> for response::MusicPlaylist {
         let map_res = mapper.conv_items();
 
         let track_count = if ctoken.is_some() {
-            header.as_ref().and_then(|h| {
-                let parts = h
-                    .music_detail_header_renderer
-                    .second_subtitle
-                    .split(|p| p == DOT_SEPARATOR)
-                    .collect::<Vec<_>>();
-                parts
-                    .get(usize::from(parts.len() > 2))
-                    .and_then(|txt| util::parse_numeric::<u64>(&txt[0]).ok())
-            })
+            header
+                .as_ref()
+                .and_then(|h| h.music_detail_header_renderer.track_count())
         } else {
             Some(map_res.c.len() as u64)
         };
@@ -353,57 +330,19 @@ impl MapResponse<MusicPlaylist> for response::MusicPlaylist {
 
 impl MapResponse<MusicAlbum> for response::MusicPlaylist {
     fn map_response(self, ctx: &MapRespCtx<'_>) -> Result<MapResult<MusicAlbum>, ExtractionError> {
-        let contents = match self.contents {
-            Some(c) => c,
-            None => {
-                if self.microformat.microformat_data_renderer.noindex {
-                    return Err(ExtractionError::NotFound {
-                        id: ctx.id.to_owned(),
-                        msg: "no contents".into(),
-                    });
-                } else {
-                    return Err(ExtractionError::InvalidData("no contents".into()));
-                }
-            }
+        let Some(contents) = self.contents else {
+            return Err(self.microformat.missing_contents_error(ctx.id));
         };
 
-        let (header, sections) = match contents {
-            response::music_playlist::Contents::SingleColumnBrowseResultsRenderer(c) => (
-                self.header,
-                c.contents
-                    .into_iter()
-                    .next()
-                    .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no content")))?
-                    .tab_renderer
-                    .content
-                    .section_list_renderer
-                    .contents,
-            ),
-            response::music_playlist::Contents::TwoColumnBrowseResultsRenderer {
-                secondary_contents,
-                tabs,
-            } => (
-                tabs.into_iter()
-                    .next()
-                    .and_then(|t| {
-                        t.tab_renderer
-                            .content
-                            .section_list_renderer
-                            .contents
-                            .into_iter()
-                            .next()
-                    })
-                    .or(self.header),
-                secondary_contents.section_list_renderer.contents,
-            ),
-        };
+        let (header, sections) = contents.into_header_and_sections(self.header)?;
         let header = header
             .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no header")))?
             .music_detail_header_renderer;
+        let track_count = header.track_count();
 
         let mut shelf = None;
         let mut album_variants = None;
-        for section in sections {
+        for section in sections.contents {
             match section {
                 response::music_item::ItemSection::MusicShelfRenderer(sh) => shelf = Some(sh),
                 response::music_item::ItemSection::MusicCarouselShelfRenderer(sh) => {
@@ -517,14 +456,6 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
             .unwrap_or_default();
         let artist_id = artist_id.or_else(|| artists.first().and_then(|a| a.id.clone()));
 
-        let second_subtitle_parts = header
-            .second_subtitle
-            .split(|p| p == DOT_SEPARATOR)
-            .collect::<Vec<_>>();
-        let track_count = second_subtitle_parts
-            .get(usize::from(second_subtitle_parts.len() > 2))
-            .and_then(|txt| util::parse_numeric::<u16>(&txt[0]).ok());
-
         let mut mapper = MusicListMapper::with_album(
             ctx.lang,
             artists.clone(),
@@ -559,7 +490,8 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
                 album_type,
                 year,
                 by_va,
-                track_count: track_count.unwrap_or(tracks_res.c.len() as u16),
+                track_count: track_count
+                    .unwrap_or_else(|| u16::try_from(tracks_res.c.len()).unwrap_or(u16::MAX)),
                 tracks: tracks_res.c,
                 variants: variants_res.c,
             },
@@ -579,6 +511,83 @@ mod tests {
     use super::*;
     use crate::model;
     use crate::util::tests::TESTFILES;
+
+    fn track(id: &str, name: &str, track_type: TrackType, track_nr: Option<u16>) -> TrackItem {
+        TrackItem {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            duration: None,
+            cover: Vec::new(),
+            artists: Vec::new(),
+            artist_id: None,
+            album: None,
+            view_count: None,
+            track_type,
+            track_nr,
+            by_va: false,
+            unavailable: false,
+        }
+    }
+
+    fn ids(tracks: &[TrackItem]) -> Vec<&str> {
+        tracks.iter().map(|t| t.id.as_str()).collect()
+    }
+
+    fn track_numbers(tracks: &[TrackItem]) -> Vec<Option<u16>> {
+        tracks.iter().map(|t| t.track_nr).collect()
+    }
+
+    #[test]
+    fn number_tracks_fills_gaps() {
+        let mut tracks = [Some(0), None, Some(5), Some(0), Some(u16::MAX), Some(0)]
+            .map(|track_nr| track("a", "A", TrackType::Track, track_nr));
+        number_tracks(&mut tracks);
+        assert_eq!(
+            track_numbers(&tracks),
+            [1, 2, 5, 6, u16::MAX, u16::MAX].map(Some)
+        );
+    }
+
+    #[test]
+    fn restore_replaced_tracks_with_same_name() {
+        let mut album = [
+            track("video1", "Interlude", TrackType::Video, Some(1)),
+            track("track2", "Song", TrackType::Track, Some(2)),
+            track("video3", "Interlude", TrackType::Video, Some(3)),
+            track("video4", "Moved", TrackType::Video, Some(4)),
+            track("video5", "Missing", TrackType::Video, Some(5)),
+        ];
+        let playlist = [
+            track("track1", "Interlude", TrackType::Track, None),
+            track("track2", "Song", TrackType::Track, None),
+            track("track3", "Interlude", TrackType::Track, None),
+            track("other", "Other", TrackType::Track, None),
+            track("track4", "Moved", TrackType::Track, None),
+        ];
+        restore_replaced_tracks(&mut album, &playlist);
+
+        assert_eq!(
+            ids(&album),
+            ["track1", "track2", "track3", "track4", "video5"]
+        );
+        assert_eq!(album[2].track_type, TrackType::Track);
+        assert_eq!(album[4].track_type, TrackType::Video);
+    }
+
+    #[test]
+    fn append_missing_tracks_stops_at_loop() {
+        let mut album = vec![track("a", "A", TrackType::Track, Some(u16::MAX - 1))];
+        let playlist = ["a", "b", "c", "a", "d"]
+            .map(|id| track(id, id, TrackType::Track, None))
+            .to_vec();
+        append_missing_tracks(&mut album, playlist);
+
+        assert_eq!(ids(&album), ["a", "b", "c"]);
+        assert_eq!(
+            track_numbers(&album),
+            [u16::MAX - 1, u16::MAX, u16::MAX].map(Some)
+        );
+    }
 
     #[rstest]
     #[case::short("short", "RDCLAK5uy_kFQXdnqMaQCVx2wpUM4ZfbsGCDibZtkJk")]
