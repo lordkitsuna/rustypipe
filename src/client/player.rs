@@ -677,9 +677,10 @@ impl MapResponse<VideoPlayer> for response::Player {
         };
 
         let subtitles = self.captions.map_or(Vec::new(), |captions| {
-            captions
-                .player_captions_tracklist_renderer
-                .caption_tracks
+            let mut tracks = captions.player_captions_tracklist_renderer.caption_tracks;
+            warnings.append(&mut tracks.warnings);
+            tracks
+                .c
                 .into_iter()
                 .map(|c| {
                     let lang_auto = c.name.strip_suffix(" (auto-generated)");
@@ -687,7 +688,7 @@ impl MapResponse<VideoPlayer> for response::Player {
                         url: c.base_url.into_inner(),
                         lang: c.language_code,
                         lang_name: lang_auto.unwrap_or(&c.name).to_owned(),
-                        auto_generated: lang_auto.is_some(),
+                        auto_generated: lang_auto.is_some() || c.kind.as_deref() == Some("asr"),
                     }
                 })
                 .collect()
@@ -1168,6 +1169,56 @@ mod sabr_tests {
             .map_response(&MapRespCtx::test("dQw4w9WgXcQ"))
             .expect("fixture maps");
         assert_eq!(map_res.c.has_ad_slots, expected);
+    }
+
+    /// Maps [`SABR_FIXTURE`] after `change`
+    fn map_changed_fixture(change: impl FnOnce(&mut serde_json::Value)) -> MapResult<VideoPlayer> {
+        let mut value: serde_json::Value =
+            serde_json::from_str(SABR_FIXTURE).expect("fixture is valid JSON");
+        change(&mut value);
+        serde_json::from_value::<response::Player>(value)
+            .expect("fixture deserializes as a player response")
+            .map_response(&MapRespCtx::test("dQw4w9WgXcQ"))
+            .expect("fixture maps")
+    }
+
+    /// The first two names are from the answer in `notes/player/web_multilanguage.json`
+    #[test]
+    fn subtitles_are_read_one_by_one() {
+        let map_res = map_changed_fixture(|value| {
+            let tracks = serde_json::json!([
+                {"baseUrl": "https://a.example.invalid/1", "languageCode": "en", "kind": "asr",
+                 "name": {"simpleText": "Englisch (automatisch erzeugt)"}},
+                {"baseUrl": "https://a.example.invalid/2", "languageCode": "de",
+                 "name": {"simpleText": "Deutsch"}},
+                {"baseUrl": "https://a.example.invalid/3", "languageCode": "en",
+                 "name": {"simpleText": "English (auto-generated)"}},
+                {"languageCode": "fr", "name": {"simpleText": "French"}},
+            ]);
+            value["captions"] =
+                serde_json::json!({"playerCaptionsTracklistRenderer": {"captionTracks": tracks}});
+        });
+        let subtitles: Vec<_> = map_res
+            .c
+            .subtitles
+            .iter()
+            .map(|s| (s.lang_name.as_str(), s.auto_generated))
+            .collect();
+        assert_eq!(
+            subtitles,
+            [
+                ("Englisch (automatisch erzeugt)", true),
+                ("Deutsch", false),
+                ("English", true),
+            ]
+        );
+        assert_eq!(map_res.warnings.len(), 1, "one track has no URL");
+
+        let map_res = map_changed_fixture(|value| {
+            value["captions"] = serde_json::json!({"playerCaptionsTracklistRenderer": {}});
+        });
+        assert!(map_res.c.subtitles.is_empty());
+        assert!(map_res.warnings.is_empty(), "{:?}", map_res.warnings);
     }
 
     #[test]

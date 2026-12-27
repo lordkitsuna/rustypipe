@@ -326,13 +326,15 @@ pub(crate) struct AudioTrack {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Captions {
+    #[serde(default)]
     pub player_captions_tracklist_renderer: PlayerCaptionsTracklistRenderer,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PlayerCaptionsTracklistRenderer {
-    pub caption_tracks: Vec<CaptionTrack>,
+    #[serde(default)]
+    pub caption_tracks: MapResult<Vec<CaptionTrack>>,
 }
 
 #[serde_as]
@@ -343,6 +345,8 @@ pub(crate) struct CaptionTrack {
     #[serde_as(as = "Text")]
     pub name: String,
     pub language_code: String,
+    /// `asr` if made by speech recognition
+    pub kind: Option<String>,
 }
 
 #[serde_as]
