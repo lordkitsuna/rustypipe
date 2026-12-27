@@ -139,8 +139,12 @@ pub struct VideoStream {
     /// Video file size in bytes
     pub size: Option<u64>,
     /// Index range (used for DASH streaming)
+    ///
+    /// As YouTube states it: `end` is the last byte, not the one after it.
     pub index_range: Option<Range<u32>>,
     /// Init range (used for DASH streaming)
+    ///
+    /// As YouTube states it: `end` is the last byte, not the one after it.
     pub init_range: Option<Range<u32>>,
     /// Video duration in milliseconds
     pub duration_ms: Option<u32>,
@@ -190,11 +194,15 @@ pub struct AudioStream {
     pub bitrate: u32,
     /// Average stream bitrate (in bits/second)
     pub average_bitrate: u32,
-    /// Audio file size in bytes
+    /// Audio file size in bytes, 0 if YouTube does not state it
     pub size: u64,
     /// Index range (used for DASH streaming)
+    ///
+    /// As YouTube states it: `end` is the last byte, not the one after it.
     pub index_range: Option<Range<u32>>,
     /// Init range (used for DASH streaming)
+    ///
+    /// As YouTube states it: `end` is the last byte, not the one after it.
     pub init_range: Option<Range<u32>>,
     /// Audio duration in milliseconds
     pub duration_ms: Option<u32>,
