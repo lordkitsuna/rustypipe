@@ -30,7 +30,8 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
         None => match channel {
             Some(channel_id) => {
                 validate::channel_id(&channel_id)?;
-                let channel = rp.query().channel_search(&channel_id, &query).await?;
+                let mut channel = rp.query().channel_search(&channel_id, &query).await?;
+                channel.content.extend_limit(rp.query(), limit).await?;
 
                 match format {
                     Some(format) => print_data(&channel, format, pretty)?,

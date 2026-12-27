@@ -351,10 +351,12 @@ async fn get_channel_playlists(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyh
     let GetArgs {
         format,
         pretty,
+        limit,
         tab,
         ..
     } = *args;
-    let channel = rp.query().channel_playlists(id).await?;
+    let mut channel = rp.query().channel_playlists(id).await?;
+    channel.content.extend_limit(rp.query(), limit).await?;
 
     match format {
         Some(format) => print_data(&channel, format, pretty)?,
