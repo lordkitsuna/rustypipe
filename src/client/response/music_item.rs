@@ -968,30 +968,15 @@ impl MusicListMapper {
                 Ok(Some(MusicItemType::Album))
             }
             MusicPageType::Playlist { is_podcast } => {
-                // Part 1 may be the "Playlist" label
-                let (channel_p, tcount_p) = match subtitle_p3 {
-                    Some(_) => (subtitle_p2, subtitle_p3),
-                    None => (subtitle_p1, subtitle_p2),
-                };
-
-                let from_ytm = channel_p
-                    .as_ref()
-                    .and_then(|p| p.0.first())
-                    .map(util::is_ytm)
-                    .unwrap_or_default();
-                let channel = channel_p
-                    .and_then(|p| p.0.into_iter().find_map(|c| ChannelId::try_from(c).ok()));
-                let track_count = tcount_p
-                    .filter(|_| from_ytm)
-                    .and_then(|p| util::parse_numeric(p.first_str()).ok());
+                let subtitle = map_playlist_subtitle([subtitle_p1, subtitle_p2, subtitle_p3]);
 
                 self.items.push(MusicItem::Playlist(MusicPlaylistItem {
                     id,
                     name: title,
                     thumbnail: item.thumbnail.into(),
-                    channel,
-                    track_count,
-                    from_ytm,
+                    channel: subtitle.channel,
+                    track_count: subtitle.track_count,
+                    from_ytm: subtitle.from_ytm.unwrap_or_default(),
                     is_podcast,
                 }));
                 Ok(Some(MusicItemType::Playlist))
@@ -1023,6 +1008,7 @@ impl MusicListMapper {
         let mut subtitle_parts = item.subtitle.split(util::DOT_SEPARATOR).into_iter();
         let subtitle_p1 = subtitle_parts.next();
         let subtitle_p2 = subtitle_parts.next();
+        let subtitle_p3 = subtitle_parts.next();
 
         match item.navigation_endpoint.music_page() {
             Some(music_page) => match music_page.typ {
@@ -1134,22 +1120,17 @@ impl MusicListMapper {
                     Ok(Some(MusicItemType::Album))
                 }
                 MusicPageType::Playlist { is_podcast } => {
-                    // When the playlist subtitle has only 1 part, it is a playlist from YT Music
-                    // (featured on the startpage or in genres)
-                    let from_ytm = subtitle_p2
-                        .as_ref()
-                        .and_then(|p| p.0.first())
-                        .is_none_or(util::is_ytm);
-                    let channel = subtitle_p2
-                        .and_then(|p| p.0.into_iter().find_map(|c| ChannelId::try_from(c).ok()));
+                    let subtitle = map_playlist_subtitle([subtitle_p1, subtitle_p2, subtitle_p3]);
 
                     self.items.push(MusicItem::Playlist(MusicPlaylistItem {
                         id: music_page.id,
                         name: item.title,
                         thumbnail: item.thumbnail_renderer.into(),
-                        channel,
-                        track_count: None,
-                        from_ytm,
+                        channel: subtitle.channel,
+                        track_count: subtitle.track_count,
+                        // When the subtitle names no owner, it is a playlist from YT Music
+                        // (featured on the startpage or in genres)
+                        from_ytm: subtitle.from_ytm.unwrap_or(true),
                         is_podcast,
                     }));
                     Ok(Some(MusicItemType::Playlist))
@@ -1273,22 +1254,15 @@ impl MusicListMapper {
                     Some(MusicItemType::Track)
                 }
                 MusicPageType::Playlist { is_podcast } => {
-                    let from_ytm = subtitle_p2
-                        .as_ref()
-                        .and_then(|p| p.0.first())
-                        .is_none_or(util::is_ytm);
-                    let channel = subtitle_p2
-                        .and_then(|p| p.0.into_iter().find_map(|c| ChannelId::try_from(c).ok()));
-                    let track_count =
-                        subtitle_p3.and_then(|p| util::parse_numeric(p.first_str()).ok());
+                    let subtitle = map_playlist_subtitle([subtitle_p1, subtitle_p2, subtitle_p3]);
 
                     self.items.push(MusicItem::Playlist(MusicPlaylistItem {
                         id: music_page.id,
                         name: card.title,
                         thumbnail: card.thumbnail.into(),
-                        channel,
-                        track_count,
-                        from_ytm,
+                        channel: subtitle.channel,
+                        track_count: subtitle.track_count,
+                        from_ytm: subtitle.from_ytm.unwrap_or(true),
                         is_podcast,
                     }));
                     Some(MusicItemType::Playlist)
@@ -1446,6 +1420,51 @@ pub(crate) fn map_artists(artists_p: Option<TextComponents>) -> (Vec<ArtistId>, 
         })
         .unwrap_or_default();
     (artists, by_va)
+}
+
+struct PlaylistSubtitle {
+    channel: Option<ChannelId>,
+    track_count: Option<u64>,
+    /// [`None`] if the subtitle names no owner
+    from_ytm: Option<bool>,
+}
+
+/// Map the parts of a playlist's subtitle: an optional label ("Playlist", "Podcast"), the
+/// owner and the number of tracks
+///
+/// Playlists of users may have the number of views in place of the tracks. These cannot be
+/// told apart, so only the number of YouTube Music's own playlists is used.
+fn map_playlist_subtitle(parts: [Option<TextComponents>; 3]) -> PlaylistSubtitle {
+    let [p1, p2, p3] = parts;
+
+    // A single part with several names is a list of featured artists
+    let starts_with_owner = p1.as_ref().is_some_and(|p| {
+        (p2.is_some() || p.0.len() == 1)
+            && p.0.iter().any(|c| {
+                util::is_ytm(c)
+                    || matches!(
+                        c,
+                        TextComponent::Browse {
+                            page_type: PageType::Channel | PageType::Artist,
+                            ..
+                        }
+                    )
+            })
+    });
+    let (owner, count) = if starts_with_owner {
+        (p1, p2)
+    } else {
+        (p2, p3)
+    };
+
+    let from_ytm = owner.as_ref().and_then(|p| p.0.first()).map(util::is_ytm);
+    PlaylistSubtitle {
+        channel: owner.and_then(|p| p.0.into_iter().find_map(|c| ChannelId::try_from(c).ok())),
+        track_count: count
+            .filter(|_| from_ytm == Some(true))
+            .and_then(|p| util::parse_numeric(p.first_str()).ok()),
+        from_ytm,
+    }
 }
 
 fn map_artist_id_fallback(
@@ -1606,6 +1625,74 @@ mod tests {
             })
             .collect();
         assert_eq!(counts, [Some(44_600_000), Some(541), None]);
+    }
+
+    #[test]
+    fn playlist_subtitles() {
+        let playlist = browse(
+            "VLPL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ",
+            "MUSIC_PAGE_TYPE_PLAYLIST",
+        );
+        let podcast = browse(
+            "MPSPPLF1nPSf9c6AdlQDKMe5gW0ztSNR4GPrcl",
+            "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE",
+        );
+        let user = serde_json::json!({
+            "text": "User",
+            "navigationEndpoint":
+                browse("UCIekuFeMaV78xYfvpmoCnPg", "MUSIC_PAGE_TYPE_USER_CHANNEL")
+        });
+        let dot = serde_json::json!({"text": " • "});
+        let ytm = serde_json::json!({"text": "YouTube Music"});
+        let label = serde_json::json!({"text": "Playlist"});
+        let songs = serde_json::json!({"text": "62 songs"});
+        let views = serde_json::json!({"text": "655K views"});
+
+        let subtitles = [
+            serde_json::json!([ytm, dot, songs]),
+            serde_json::json!([label, dot, ytm, dot, songs]),
+            serde_json::json!([user, dot, views]),
+            serde_json::json!([label, dot, user, dot, views]),
+            serde_json::json!([{"text": "Podcast"}, dot, user]),
+        ];
+        let mut mapper = MusicListMapper::new(Language::En);
+        for (i, subtitle) in subtitles.iter().enumerate() {
+            let endpoint = if i == 4 { &podcast } else { &playlist };
+            // The same subtitle as a row, a tile and the top result of a search
+            mapper.map_response(
+                serde_json::from_value(serde_json::json!([
+                    list_row(endpoint.clone(), subtitle.clone()),
+                    {"musicTwoRowItemRenderer": {
+                        "title": {"simpleText": "Title"},
+                        "subtitle": {"runs": subtitle},
+                        "navigationEndpoint": endpoint
+                    }}
+                ]))
+                .unwrap(),
+            );
+            mapper.map_card(
+                serde_json::from_value(serde_json::json!({
+                    "title": {"simpleText": "Title"},
+                    "subtitle": {"runs": subtitle},
+                    "onTap": endpoint
+                }))
+                .unwrap(),
+            );
+        }
+        let res = mapper.conv_items::<MusicPlaylistItem>();
+        assert!(res.warnings.is_empty(), "got {:?}", res.warnings);
+        assert_eq!(res.c.len(), 15);
+
+        for (i, playlist) in res.c.iter().enumerate() {
+            let from_ytm = i < 6;
+            assert_eq!(playlist.from_ytm, from_ytm, "item {i}");
+            assert_eq!(playlist.track_count, from_ytm.then_some(62), "item {i}");
+            assert_eq!(
+                playlist.channel.as_ref().map(|c| c.name.as_str()),
+                (!from_ytm).then_some("User"),
+                "item {i}"
+            );
+        }
     }
 
     #[test]
