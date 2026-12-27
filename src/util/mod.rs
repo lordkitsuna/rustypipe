@@ -22,7 +22,7 @@ pub(crate) mod tests;
 
 pub use base64::{b64_decode, b64_encode};
 pub use cookies::parse_netscape_cookies;
-pub use date::{now_sec, shift_months, shift_weeks_monday, shift_years};
+pub use date::{last_weekday, now_sec, shift_months, shift_weeks_monday, shift_years};
 pub use escape::{escape_html, escape_html_append, escape_markdown, escape_markdown_append};
 pub use identifiers::{
     country_from_name, ALBUM_ID_REGEX, ARTIST_DISCOGRAPHY_PREFIX, CHANNEL_HANDLE_REGEX,

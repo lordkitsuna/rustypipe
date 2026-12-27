@@ -109,14 +109,7 @@ impl TimeAgo {
             TimeUnit::LastWeek => {
                 ts.replace_date(util::shift_weeks_monday(ts.date(), -i32::from(self.n)))
             }
-            TimeUnit::LastWeekday => ts.replace_date(
-                Date::from_iso_week_date(
-                    ts.year(),
-                    ts.iso_week(),
-                    time::Weekday::Monday.nth_next(self.n),
-                )
-                .unwrap(),
-            ),
+            TimeUnit::LastWeekday => ts.replace_date(util::last_weekday(ts.date(), self.n)),
             _ => ts - Duration::from(self),
         }
     }
@@ -131,7 +124,7 @@ impl From<TimeAgo> for Duration {
 impl ParsedDate {
     fn into_datetime(self, utc_offset: UtcOffset) -> OffsetDateTime {
         match self {
-            ParsedDate::Absolute(date) => date.with_hms(0, 0, 0).unwrap().assume_offset(utc_offset),
+            ParsedDate::Absolute(date) => date.midnight().assume_offset(utc_offset),
             ParsedDate::Relative(timeago) => timeago.into_datetime(utc_offset),
         }
     }
