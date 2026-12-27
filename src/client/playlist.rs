@@ -52,6 +52,8 @@ impl RustyPipeQuery {
                     playlist.visitor_data.as_deref(),
                 )
                 .await?;
+            // The answer to a continuation does not state it
+            playlist.videos.count = playlist.videos.count.or(Some(playlist.video_count));
         }
 
         Ok(playlist)
