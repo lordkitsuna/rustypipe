@@ -11,10 +11,11 @@
 //! - The validation functions of this module are meant vor validating specific data (video IDs,
 //!   channel IDs, playlist IDs) and return [`true`] if the given input is valid
 
-use crate::error::Error;
-use crate::util::{self, CHANNEL_HANDLE_REGEX};
 use once_cell::sync::Lazy;
 use regex::Regex;
+
+use crate::error::Error;
+use crate::util::{self, CHANNEL_HANDLE_REGEX};
 
 /// Validate the given video ID
 ///
@@ -107,7 +108,7 @@ pub fn album_id<S: AsRef<str>>(album_id: S) -> Result<(), Error> {
 /// Validate the given radio ID
 ///
 /// YouTube radio IDs start with the characters `RD`,
-/// followed by at least 22 of these characters: `A-Za-z0-9_-`.
+/// followed by at least 13 of these characters: `A-Za-z0-9_-`.
 ///
 /// # Radio types
 ///
@@ -122,12 +123,14 @@ pub fn album_id<S: AsRef<str>>(album_id: S) -> Result<(), Error> {
 /// ```
 /// # use rustypipe::validate;
 /// assert!(validate::radio_id("RDEMSuoM_jxfse1_g8uCO7MCtg").is_ok());
+/// assert!(validate::radio_id("RDQM1xqCV6EdPUw").is_ok());
+/// assert!(validate::radio_id("RDAMVMZeerrnuLi5E").is_ok());
 /// assert!(validate::radio_id("Abcd").is_err());
 /// assert!(validate::radio_id("XYEMSuoM_jxfse1_g8uCO7MCtg").is_err());
 /// ```
 pub fn radio_id<S: AsRef<str>>(radio_id: S) -> Result<(), Error> {
     static RADIO_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^RD[A-Za-z0-9_-]{22,50}$").unwrap());
+        Lazy::new(|| Regex::new(r"^RD[A-Za-z0-9_-]{13,50}$").expect("valid pattern"));
 
     check(
         RADIO_ID_REGEX.is_match(radio_id.as_ref()),
@@ -150,7 +153,7 @@ pub fn radio_id<S: AsRef<str>>(radio_id: S) -> Result<(), Error> {
 /// ```
 pub fn genre_id<S: AsRef<str>>(genre_id: S) -> Result<(), Error> {
     static GENRE_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^ggMPO[A-Za-z0-9_-]{19}$").unwrap());
+        Lazy::new(|| Regex::new(r"^ggMPO[A-Za-z0-9_-]{19}$").expect("valid pattern"));
 
     check(
         GENRE_ID_REGEX.is_match(genre_id.as_ref()),
@@ -173,7 +176,7 @@ pub fn genre_id<S: AsRef<str>>(genre_id: S) -> Result<(), Error> {
 /// ```
 pub fn track_related_id<S: AsRef<str>>(related_id: S) -> Result<(), Error> {
     static RELATED_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^MPTRt_[A-Za-z0-9_-]{11}$").unwrap());
+        Lazy::new(|| Regex::new(r"^MPTRt_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
 
     check(
         RELATED_ID_REGEX.is_match(related_id.as_ref()),
@@ -196,7 +199,7 @@ pub fn track_related_id<S: AsRef<str>>(related_id: S) -> Result<(), Error> {
 /// ```
 pub fn track_lyrics_id<S: AsRef<str>>(lyrics_id: S) -> Result<(), Error> {
     static LYRICS_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^MPLYt_[A-Za-z0-9_-]{11}$").unwrap());
+        Lazy::new(|| Regex::new(r"^MPLYt_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
 
     check(
         LYRICS_ID_REGEX.is_match(lyrics_id.as_ref()),

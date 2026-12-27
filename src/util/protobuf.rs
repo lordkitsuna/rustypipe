@@ -80,41 +80,41 @@ impl ProtoBuilder {
     }
 }
 
+/// Bytes needed to store 64 bits in groups of 7
+const MAX_VARINT_LEN: u32 = 10;
+
+/// Read a varint. Returns [`None`] at the end of the data and if it is too long.
 fn parse_varint<P: Iterator<Item = u8>>(pb: &mut P) -> Option<u64> {
     let mut result = 0;
-    let mut num_read = 0;
 
-    for b in pb.by_ref() {
-        let value = b & 0x7f;
-        result |= u64::from(value) << (7 * num_read);
-        num_read += 1;
+    for i in 0..MAX_VARINT_LEN {
+        let b = pb.next()?;
+        result |= u64::from(b & 0x7f) << (7 * i);
 
         if b & 0x80 == 0 {
-            break;
+            return Some(result);
         }
     }
-    if num_read == 0 {
-        None
-    } else {
-        Some(result)
-    }
+    None
 }
 
 fn parse_field<P: Iterator<Item = u8>>(pb: &mut P) -> Option<(u32, u8)> {
-    parse_varint(pb).map(|v| {
-        let f = (v >> 3) as u32;
-        let w = (v & 0x07) as u8;
-        (f, w)
-    })
+    let v = parse_varint(pb)?;
+    let field = u32::try_from(v >> 3).ok()?;
+    let wire = u8::try_from(v & 0x07).ok()?;
+    Some((field, wire))
 }
 
+/// Get the first string field with the given number from a protobuf message
+///
+/// Returns [`None`] if there is no such field or the message is invalid.
 pub fn string_from_pb<P: IntoIterator<Item = u8>>(pb: P, field: u32) -> Option<String> {
     let mut pb = pb.into_iter();
     while let Some((this_field, wire)) = parse_field(&mut pb) {
         let to_skip = match wire {
             // varint
             0 => {
-                parse_varint(&mut pb);
+                parse_varint(&mut pb)?;
                 0
             }
             // fixed 64bit
@@ -136,7 +136,7 @@ pub fn string_from_pb<P: IntoIterator<Item = u8>>(pb: P, field: u32) -> Option<S
             _ => return None,
         };
         for _ in 0..to_skip {
-            pb.next();
+            pb.next()?;
         }
     }
     None
@@ -169,5 +169,17 @@ mod tests {
 
         let res = string_from_pb(p_bytes, 3).unwrap();
         assert_eq!(res, "UC9vrvNSL3xcWGSkV86REBSg");
+    }
+
+    #[test]
+    fn t_parse_invalid_proto() {
+        // Varint with more than 10 bytes
+        assert_eq!(string_from_pb([0xff; 20], 3), None);
+
+        // Skipped field which claims a length of 2^64-1 bytes: must stop at the end of the data
+        let mut skipped = vec![0x0a];
+        skipped.extend([0xff; 9]);
+        skipped.push(0x01);
+        assert_eq!(string_from_pb(skipped, 3), None);
     }
 }

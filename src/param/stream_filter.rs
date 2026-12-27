@@ -10,6 +10,10 @@ use crate::model::{
 
 /// The StreamFilter is used for selecting audio/video streams from an extracted video
 #[derive(Debug, Default, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "private fields; each builder method switches one independent option"
+)]
 pub struct StreamFilter {
     audio_max_bitrate: Option<u32>,
     audio_formats: Option<Vec<AudioFormat>>,
@@ -219,16 +223,18 @@ impl StreamFilter {
             match &stream.track {
                 Some(track) => match &track.lang {
                     Some(lang) => {
+                        let base_lang = lang.split_once('-').map(|(base, _)| base);
                         if self.audio_languages.contains(lang) {
                             10
-                        } else if let Some((lang, _)) = lang.split_once('-') {
-                            if self.audio_languages.contains(&lang.to_owned()) {
-                                5
-                            } else {
-                                -1
-                            }
+                        } else if self
+                            .audio_languages
+                            .iter()
+                            .any(|l| Some(l.as_str()) == base_lang)
+                        {
+                            5
                         } else {
-                            -10
+                            // The same for all languages, so the track type decides
+                            -1
                         }
                     }
                     None => 0,
@@ -400,11 +406,16 @@ impl VideoPlayer {
 pub(crate) fn cmp_bitrate(s: &AudioStream) -> u32 {
     match s.codec {
         // Opus is more efficient
-        AudioCodec::Opus | AudioCodec::Ac3 => (s.average_bitrate as f32 * 1.3) as u32,
+        AudioCodec::Opus | AudioCodec::Ac3 => scale_bitrate(s.average_bitrate, 13),
         // Dolby audio should be preferred
-        AudioCodec::Ec3 => (s.average_bitrate as f32 * 1.5) as u32,
+        AudioCodec::Ec3 => scale_bitrate(s.average_bitrate, 15),
         _ => s.average_bitrate,
     }
+}
+
+/// Multiply a bitrate by the given number of tenths
+fn scale_bitrate(bitrate: u32, tenths: u32) -> u32 {
+    u32::try_from(u64::from(bitrate) * u64::from(tenths) / 10).unwrap_or(u32::MAX)
 }
 
 #[cfg(test)]
@@ -471,6 +482,32 @@ mod tests {
             Some(expect_url) => assert_eq!(selection.unwrap().url, expect_url),
             None => assert_eq!(selection, None),
         }
+    }
+
+    /// A dubbed track with a regional language must not win over the original one if
+    /// neither matches the filter
+    #[test]
+    fn t_select_audio_no_language_match() {
+        let mut player = PLAYER_ML.clone();
+        for track in player
+            .audio_streams
+            .iter_mut()
+            .filter_map(|s| s.track.as_mut())
+        {
+            let lang = match track.track_type {
+                Some(AudioTrackType::Original) => "ko",
+                _ => "es-419",
+            };
+            track.lang = Some(lang.to_owned());
+        }
+
+        let selection = player
+            .select_audio_stream(&StreamFilter::new().audio_language("xx"))
+            .unwrap();
+        assert_eq!(
+            selection.track.as_ref().unwrap().track_type,
+            Some(AudioTrackType::Original)
+        );
     }
 
     #[rstest]

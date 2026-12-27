@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 
 use super::{AudioStream, AudioTrackType, VideoStream};
-use crate::param::cmp_bitrate;
+use crate::param;
 
 /// Trait for ordering YouTube video/audio streams by quality
 ///
@@ -37,7 +37,7 @@ impl QualityOrd for AudioStream {
                     .map(|t| track_type_rating(t.track_type)),
             )
             .then_with(|| self.channels.cmp(&other.channels))
-            .then_with(|| cmp_bitrate(self).cmp(&cmp_bitrate(other)))
+            .then_with(|| param::cmp_bitrate(self).cmp(&param::cmp_bitrate(other)))
     }
 }
 

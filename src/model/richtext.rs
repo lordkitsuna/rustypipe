@@ -87,18 +87,19 @@ impl Style {
     }
 
     fn html_close(&self, s: &mut String) {
-        if self.bold {
-            s.push_str("</b>");
+        // Reverse order of `html_open`: tags must be nested
+        if self.strikethrough {
+            s.push_str("</s>");
         }
         if self.italic {
             s.push_str("</i>");
         }
-        if self.strikethrough {
-            s.push_str("</s>");
+        if self.bold {
+            s.push_str("</b>");
         }
     }
 
-    fn md_tag(&self, s: &mut String) {
+    fn md_open(&self, s: &mut String) {
         if self.bold {
             s.push_str("**");
         }
@@ -107,6 +108,19 @@ impl Style {
         }
         if self.strikethrough {
             s.push_str("~~");
+        }
+    }
+
+    fn md_close(&self, s: &mut String) {
+        // Reverse order of `md_open`: markers must be nested
+        if self.strikethrough {
+            s.push_str("~~");
+        }
+        if self.italic {
+            s.push('*');
+        }
+        if self.bold {
+            s.push_str("**");
         }
     }
 }
@@ -198,14 +212,14 @@ impl ToHtml for TextComponent {
             TextComponent::Web { text, .. } => {
                 format!(
                     r#"<a href="{}" target="_blank" rel="noreferrer">{}</a>"#,
-                    self.get_url(yt_host),
+                    util::escape_html(&self.get_url(yt_host)),
                     util::escape_html(text)
                 )
             }
             _ => {
                 format!(
                     r#"<a href="{}">{}</a>"#,
-                    self.get_url(yt_host),
+                    util::escape_html(&self.get_url(yt_host)),
                     util::escape_html(self.get_text())
                 )
             }
@@ -218,9 +232,9 @@ impl ToMarkdown for TextComponent {
         match self {
             TextComponent::Text { text, style } => {
                 let mut md = String::with_capacity(text.len());
-                style.md_tag(&mut md);
+                style.md_open(&mut md);
                 util::escape_markdown_append(text, &mut md);
-                style.md_tag(&mut md);
+                style.md_close(&mut md);
                 md
             }
             TextComponent::Web { text, .. } | TextComponent::YouTube { text, .. } => {
@@ -352,7 +366,31 @@ mod tests {
         let html = richtext.to_html_yt_host("https://piped.kavin.rocks");
         assert_snapshot!(
             html,
-            @r###"🎧Listen and download aespa&#x27;s debut single &quot;Black Mamba&quot;: <a href="https://smarturl.it/aespa_BlackMamba" target="_blank" rel="noreferrer">https://smarturl.it/aespa_BlackMamba</a><br>🐍The Debut Stage <a href="https://piped.kavin.rocks/watch?v=Ky5RT5oGg0w">https://youtu.be/Ky5RT5oGg0w</a><br><br>🎟️ aespa Showcase SYNK in LA! Tickets now on sale: <a href="https://www.ticketmaster.com/event/0A005CCD9E871F6E" target="_blank" rel="noreferrer">https://www.ticketmaster.com/event/0A...</a><br><br>Subscribe to aespa Official YouTube Channel!<br><a href="https://www.youtube.com/aespa?sub_confirmation=1" target="_blank" rel="noreferrer">https://www.youtube.com/aespa?sub_con...</a><br><br>aespa official<br><a href="https://www.youtube.com/c/aespa" target="_blank" rel="noreferrer">https://www.youtube.com/c/aespa</a><br><a href="https://www.instagram.com/aespa_official" target="_blank" rel="noreferrer">https://www.instagram.com/aespa_official</a><br><a href="https://www.tiktok.com/@aespa_official" target="_blank" rel="noreferrer">https://www.tiktok.com/@aespa_official</a><br><a href="https://twitter.com/aespa_Official" target="_blank" rel="noreferrer">https://twitter.com/aespa_Official</a><br><a href="https://www.facebook.com/aespa.official" target="_blank" rel="noreferrer">https://www.facebook.com/aespa.official</a><br><a href="https://weibo.com/aespa" target="_blank" rel="noreferrer">https://weibo.com/aespa</a><br><br>#aespa #æspa #BlackMamba #블랙맘바 #에스파<br>aespa 에스파 &#x27;Black Mamba&#x27; MV ℗ SM Entertainment<br><br>Bold: <b>Awesome</b><br>Italic: <i>Great</i><br>Strikethrough: <s>Gone</s><br>Mixed: <b><i><s>Everything</b></i></s>"###
+            @r###"🎧Listen and download aespa&#x27;s debut single &quot;Black Mamba&quot;: <a href="https://smarturl.it/aespa_BlackMamba" target="_blank" rel="noreferrer">https://smarturl.it/aespa_BlackMamba</a><br>🐍The Debut Stage <a href="https://piped.kavin.rocks/watch?v=Ky5RT5oGg0w">https://youtu.be/Ky5RT5oGg0w</a><br><br>🎟️ aespa Showcase SYNK in LA! Tickets now on sale: <a href="https://www.ticketmaster.com/event/0A005CCD9E871F6E" target="_blank" rel="noreferrer">https://www.ticketmaster.com/event/0A...</a><br><br>Subscribe to aespa Official YouTube Channel!<br><a href="https://www.youtube.com/aespa?sub_confirmation=1" target="_blank" rel="noreferrer">https://www.youtube.com/aespa?sub_con...</a><br><br>aespa official<br><a href="https://www.youtube.com/c/aespa" target="_blank" rel="noreferrer">https://www.youtube.com/c/aespa</a><br><a href="https://www.instagram.com/aespa_official" target="_blank" rel="noreferrer">https://www.instagram.com/aespa_official</a><br><a href="https://www.tiktok.com/@aespa_official" target="_blank" rel="noreferrer">https://www.tiktok.com/@aespa_official</a><br><a href="https://twitter.com/aespa_Official" target="_blank" rel="noreferrer">https://twitter.com/aespa_Official</a><br><a href="https://www.facebook.com/aespa.official" target="_blank" rel="noreferrer">https://www.facebook.com/aespa.official</a><br><a href="https://weibo.com/aespa" target="_blank" rel="noreferrer">https://weibo.com/aespa</a><br><br>#aespa #æspa #BlackMamba #블랙맘바 #에스파<br>aespa 에스파 &#x27;Black Mamba&#x27; MV ℗ SM Entertainment<br><br>Bold: <b>Awesome</b><br>Italic: <i>Great</i><br>Strikethrough: <s>Gone</s><br>Mixed: <b><i><s>Everything</s></i></b>"###
+        );
+    }
+
+    #[test]
+    fn to_html_escapes_url() {
+        let link = TextComponent::Web {
+            text: "Link".to_owned(),
+            url: r#"javascript:"><b>&x"#.to_owned(),
+        };
+        assert_eq!(
+            link.to_html(),
+            r#"<a href="javascript:&quot;&gt;&lt;b&gt;&amp;x" target="_blank" rel="noreferrer">Link</a>"#
+        );
+
+        let video = TextComponent::YouTube {
+            text: "Video".to_owned(),
+            target: UrlTarget::Video {
+                id: "ZeerrnuLi5E".to_owned(),
+                start_time: 10,
+            },
+        };
+        assert_eq!(
+            video.to_html_yt_host("https://example.com"),
+            r#"<a href="https://example.com/watch?v=ZeerrnuLi5E&amp;t=10s">Video</a>"#
         );
     }
 
@@ -360,10 +398,9 @@ mod tests {
     fn to_markdown() {
         let richtext = RichText::from(TEXT_SOURCE.clone());
         let markdown = richtext.to_markdown_yt_host("https://piped.kavin.rocks");
-        println!("{markdown}");
         assert_snapshot!(
             markdown,
-            @r###"🎧Listen and download aespa's debut single "Black Mamba"\: [https\://smarturl.it/aespa\_BlackMamba](https://smarturl.it/aespa_BlackMamba)<br>🐍The Debut Stage [https\://youtu.be/Ky5RT5oGg0w](https://piped.kavin.rocks/watch?v=Ky5RT5oGg0w)<br><br>🎟️ aespa Showcase SYNK in LA! Tickets now on sale\: [https\://www.ticketmaster.com/event/0A...](https://www.ticketmaster.com/event/0A005CCD9E871F6E)<br><br>Subscribe to aespa Official YouTube Channel!<br>[https\://www.youtube.com/aespa?sub\_con...](https://www.youtube.com/aespa?sub_confirmation=1)<br><br>aespa official<br>[https\://www.youtube.com/c/aespa](https://www.youtube.com/c/aespa)<br>[https\://www.instagram.com/aespa\_official](https://www.instagram.com/aespa_official)<br>[https\://www.tiktok.com/@aespa\_official](https://www.tiktok.com/@aespa_official)<br>[https\://twitter.com/aespa\_Official](https://twitter.com/aespa_Official)<br>[https\://www.facebook.com/aespa.official](https://www.facebook.com/aespa.official)<br>[https\://weibo.com/aespa](https://weibo.com/aespa)<br><br>\#aespa \#æspa \#BlackMamba \#블랙맘바 \#에스파<br>aespa 에스파 'Black Mamba' MV ℗ SM Entertainment<br><br>Bold\: **Awesome**<br>Italic\: *Great*<br>Strikethrough\: ~~Gone~~<br>Mixed\: ***~~Everything***~~"###
+            @r###"🎧Listen and download aespa's debut single "Black Mamba"\: [https\://smarturl.it/aespa\_BlackMamba](https://smarturl.it/aespa_BlackMamba)<br>🐍The Debut Stage [https\://youtu.be/Ky5RT5oGg0w](https://piped.kavin.rocks/watch?v=Ky5RT5oGg0w)<br><br>🎟️ aespa Showcase SYNK in LA! Tickets now on sale\: [https\://www.ticketmaster.com/event/0A...](https://www.ticketmaster.com/event/0A005CCD9E871F6E)<br><br>Subscribe to aespa Official YouTube Channel!<br>[https\://www.youtube.com/aespa?sub\_con...](https://www.youtube.com/aespa?sub_confirmation=1)<br><br>aespa official<br>[https\://www.youtube.com/c/aespa](https://www.youtube.com/c/aespa)<br>[https\://www.instagram.com/aespa\_official](https://www.instagram.com/aespa_official)<br>[https\://www.tiktok.com/@aespa\_official](https://www.tiktok.com/@aespa_official)<br>[https\://twitter.com/aespa\_Official](https://twitter.com/aespa_Official)<br>[https\://www.facebook.com/aespa.official](https://www.facebook.com/aespa.official)<br>[https\://weibo.com/aespa](https://weibo.com/aespa)<br><br>\#aespa \#æspa \#BlackMamba \#블랙맘바 \#에스파<br>aespa 에스파 'Black Mamba' MV ℗ SM Entertainment<br><br>Bold\: **Awesome**<br>Italic\: *Great*<br>Strikethrough\: ~~Gone~~<br>Mixed\: ***~~Everything~~***"###
         );
     }
 }

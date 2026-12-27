@@ -5,7 +5,12 @@ use std::ops::Range;
 pub use super::convert::FromYtItem;
 pub use super::ordering::QualityOrd;
 
-use super::*;
+use super::{
+    AlbumId, AlbumItem, ArtistItem, AudioFormat, AudioStream, Channel, ChannelId, ChannelItem,
+    ChannelRss, ChannelRssVideo, ChannelTag, MusicAlbum, MusicArtist, MusicGenre, MusicGenreItem,
+    MusicItem, MusicItemType, MusicPlaylist, MusicPlaylistItem, Playlist, PlaylistItem, TrackItem,
+    UserItem, VideoDetails, VideoFormat, VideoId, VideoItem, VideoStream, YouTubeItem,
+};
 
 /// Trait for YouTube streams (video and audio)
 pub trait YtStream {

@@ -845,11 +845,9 @@ impl FromStr for Language {
             if let Ok(v) = serde_plain::from_str(sub) {
                 return Ok(v);
             }
-            match sub.rfind('-') {
-                Some(pos) => {
-                    sub = &sub[..pos];
-                }
-                None => return Err(Error::Other("could not parse language `{s}`".into())),
+            match sub.rsplit_once('-') {
+                Some((head, _)) => sub = head,
+                None => return Err(Error::Other(format!("could not parse language `{s}`").into())),
             }
         }
     }

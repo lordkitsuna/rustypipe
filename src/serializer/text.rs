@@ -9,7 +9,7 @@ use crate::client::response::url_endpoint::{
 };
 use crate::client::response::AttachmentRun;
 use crate::model::richtext::Style;
-use crate::model::{UrlTarget, Verification};
+use crate::model::{AlbumId, ArtistId, ChannelId, ChannelTag, UrlTarget, Verification};
 use crate::util;
 
 /// # Text
@@ -349,6 +349,72 @@ impl<'de> Deserialize<'de> for TextComponents {
     }
 }
 
+/// Prepare the text between two runs: no leading zero-width space, but a space after a link
+fn process_txt_before(components: &[TextComponent], txt_before: Cow<'_, str>) -> String {
+    // YouTube sometimes inserts zero-width spaces at the start of comments
+    let txt_before = match txt_before.strip_prefix('\u{200b}') {
+        Some(t) => Cow::Borrowed(t),
+        None => txt_before,
+    };
+    // Ensure that text after link components always begins with a space
+    if !txt_before
+        .chars()
+        .next()
+        .map(|c| c.is_whitespace())
+        .unwrap_or_default()
+        && components
+            .last()
+            .map(|c| {
+                !matches!(c, TextComponent::Text { .. })
+                    && !c
+                        .as_str()
+                        .chars()
+                        .last()
+                        .map(|c| c.is_whitespace())
+                        .unwrap_or_default()
+            })
+            .unwrap_or_default()
+    {
+        format!(" {txt_before}")
+    } else {
+        txt_before.into_owned()
+    }
+}
+
+/// Map a link in an [`AttributedText`]
+///
+/// The link text is trimmed:
+/// 3xnbsp, (/ •), nbsp, Name, 2xnbsp
+/// - Channel: `\u{a0}\u{a0}\u{a0}/\u{a0}aespa\u{a0}\u{a0}`
+/// - Video: `\u{a0}\u{a0}\u{a0}•\u{a0}aespa\u{a0}에스파\u{a0}'Black\u{a0}...\u{a0}\u{a0}`
+fn map_link(
+    text: &str,
+    link: NavigationEndpoint,
+    label: Option<&str>,
+    verification: Verification,
+) -> TextComponent {
+    // Replace no-break spaces, trim off whitespace and prefix character
+    let text = text.trim().replace('\u{a0}', " ");
+
+    let text = match text.strip_prefix(['/', '•']) {
+        Some(name) => {
+            let name = name.trim_start();
+            // Prefix chip-style web links with the service name from accessibility label
+            // Example: `Twitter: aespa_official`
+            let service = match (&link, label) {
+                (NavigationEndpoint::Url { .. }, Some(label)) => label.split_whitespace().next(),
+                _ => None,
+            };
+            match service {
+                Some(service) => format!("{service}: {name}"),
+                None => name.to_owned(),
+            }
+        }
+        None => text,
+    };
+    map_text_component(text, Style::default(), Some(link), verification)
+}
+
 impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
     fn deserialize_as<D>(deserializer: D) -> Result<TextComponents, D::Error>
     where
@@ -366,7 +432,8 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
                 return String::new();
             }
 
-            let mut buf = String::with_capacity(until - i_utf16);
+            // The index comes from the answer: do not reserve more than there is text
+            let mut buf = String::with_capacity((until - i_utf16).min(text.content.len()));
             for c in chars.by_ref() {
                 buf.push(c);
 
@@ -404,90 +471,19 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
             .unwrap_or_default();
         let mut components: Vec<TextComponent> = Vec::with_capacity(runs.len() + 1);
 
-        fn process_txt_before(components: &[TextComponent], txt_before: Cow<'_, str>) -> String {
-            // YouTube sometimes inserts zero-width spaces at the start of comments
-            let txt_before = match txt_before.strip_prefix('\u{200b}') {
-                Some(t) => Cow::Borrowed(t),
-                None => txt_before,
-            };
-            // Ensure that text after link components always begins with a space
-            if !txt_before
-                .chars()
-                .next()
-                .map(|c| c.is_whitespace())
-                .unwrap_or_default()
-                && components
-                    .last()
-                    .map(|c| {
-                        !matches!(c, TextComponent::Text { .. })
-                            && !c
-                                .as_str()
-                                .chars()
-                                .last()
-                                .map(|c| c.is_whitespace())
-                                .unwrap_or_default()
-                    })
-                    .unwrap_or_default()
-            {
-                format!(" {txt_before}")
-            } else {
-                txt_before.into_owned()
-            }
-        }
-
         for run in runs {
             let txt_before = process_txt_before(&components, take_chars(run.start_index).into());
-            let txt_run = take_chars(run.start_index + run.length);
+            let txt_run = take_chars(run.start_index.saturating_add(run.length));
 
             if !txt_before.is_empty() {
                 components.push(TextComponent::new(txt_before));
             }
             components.push(match run.content {
                 AttributedTextRunContent::Link(link, label) => {
-                    // Trim link text:
-                    // 3xnbsp, (/ •), nbsp, Name, 2xnbsp
-                    // Channel: `\u{a0}\u{a0}\u{a0}/\u{a0}aespa\u{a0}\u{a0}`
-                    // Video: `\u{a0}\u{a0}\u{a0}•\u{a0}aespa\u{a0}에스파\u{a0}'Black\u{a0}...\u{a0}\u{a0}`
-
-                    // Replace no-break spaces, trim off whitespace and prefix character
-                    let txt_link = txt_run.trim();
-                    let txt_link = txt_link.replace('\u{a0}', " ");
-
-                    if let Some(txt_link) = txt_link.strip_prefix(['/', '•']) {
-                        let txt_link = txt_link.trim_start();
-                        match (&link, label) {
-                            (NavigationEndpoint::Url { .. }, Some(label)) => {
-                                // Prefix chip-style web links with the service name from accessibility label
-                                // Example: `Twitter: aespa_official`
-                                if let Some(first_word) = label.split_whitespace().next() {
-                                    map_text_component(
-                                        format!("{first_word}: {txt_link}"),
-                                        Style::default(),
-                                        Some(link),
-                                        verification,
-                                    )
-                                } else {
-                                    map_text_component(
-                                        txt_link.to_owned(),
-                                        Style::default(),
-                                        Some(link),
-                                        verification,
-                                    )
-                                }
-                            }
-                            _ => map_text_component(
-                                txt_link.to_owned(),
-                                Style::default(),
-                                Some(link),
-                                verification,
-                            ),
-                        }
-                    } else {
-                        map_text_component(txt_link, Style::default(), Some(link), verification)
-                    }
+                    map_link(&txt_run, link, label.as_deref(), verification)
                 }
                 AttributedTextRunContent::Style(style) => {
-                    map_text_component(txt_run.to_string(), style, None, verification)
+                    map_text_component(txt_run, style, None, verification)
                 }
             })
         }
@@ -528,7 +524,7 @@ impl<'de> DeserializeAs<'de, String> for AttributedText {
     }
 }
 
-impl TryFrom<TextComponent> for crate::model::ChannelId {
+impl TryFrom<TextComponent> for ChannelId {
     type Error = ();
 
     fn try_from(value: TextComponent) -> Result<Self, Self::Error> {
@@ -538,7 +534,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelId {
                 page_type: PageType::Channel | PageType::Artist,
                 browse_id,
                 ..
-            } => Ok(crate::model::ChannelId {
+            } => Ok(ChannelId {
                 id: browse_id,
                 name: text,
             }),
@@ -547,7 +543,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelId {
     }
 }
 
-impl TryFrom<TextComponent> for crate::model::ChannelTag {
+impl TryFrom<TextComponent> for ChannelTag {
     type Error = ();
 
     fn try_from(value: TextComponent) -> Result<Self, Self::Error> {
@@ -557,7 +553,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelTag {
                 page_type: PageType::Channel | PageType::Artist,
                 browse_id,
                 verification,
-            } => Ok(crate::model::ChannelTag {
+            } => Ok(ChannelTag {
                 id: browse_id,
                 name: text,
                 avatar: Vec::new(),
@@ -569,7 +565,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelTag {
     }
 }
 
-impl TryFrom<TextComponent> for crate::model::AlbumId {
+impl TryFrom<TextComponent> for AlbumId {
     type Error = ();
 
     fn try_from(value: TextComponent) -> Result<Self, Self::Error> {
@@ -588,7 +584,7 @@ impl TryFrom<TextComponent> for crate::model::AlbumId {
     }
 }
 
-impl From<TextComponent> for crate::model::ArtistId {
+impl From<TextComponent> for ArtistId {
     fn from(component: TextComponent) -> Self {
         match component {
             TextComponent::Browse {
@@ -836,7 +832,6 @@ mod tests {
     fn t_deserialize_text(#[case] test_json: &str, #[case] exp: Vec<&str>) {
         #[serde_as]
         #[derive(Deserialize)]
-        #[allow(dead_code)]
         struct S {
             #[serde_as(as = "Text")]
             txt: String,
@@ -844,7 +839,6 @@ mod tests {
 
         #[serde_as]
         #[derive(Deserialize)]
-        #[allow(dead_code)]
         struct SVec {
             #[serde_as(as = "Text")]
             txt: Vec<String>,
@@ -858,20 +852,18 @@ mod tests {
     }
 
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "the link is only read through Debug")]
     struct SLink {
         ln: TextComponent,
     }
 
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
     struct SLinks {
         ln: TextComponents,
     }
 
     #[serde_as]
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
     struct SAttributed {
         #[serde_as(as = "AttributedText")]
         ln: TextComponents,
@@ -1123,6 +1115,31 @@ mod tests {
         let json_file = File::open(json_path).unwrap();
         let res: SAttributed = serde_json::from_reader(BufReader::new(json_file)).unwrap();
         insta::assert_debug_snapshot!(res);
+    }
+
+    /// Runs that lie outside of the text must neither overflow nor reserve memory for them
+    #[test]
+    fn t_attributed_invalid_range() {
+        let test_json = r#"{
+            "ln": {
+                "content": "Hello World",
+                "styleRuns": [
+                    {
+                        "startIndex": 6,
+                        "length": 18446744073709551615,
+                        "italic": true
+                    },
+                    {
+                        "startIndex": 18446744073709551615,
+                        "length": 1,
+                        "italic": true
+                    }
+                ]
+            }
+        }"#;
+
+        let res = serde_json::from_str::<SAttributed>(test_json).unwrap();
+        assert_eq!(res.ln.to_string(), "Hello World");
     }
 
     #[test]

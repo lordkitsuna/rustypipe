@@ -131,19 +131,17 @@ mod tests {
     use super::VecSkipErrorWrap;
 
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
     struct SLog {
         items: MapResult<Vec<Item>>,
     }
 
     #[derive(Deserialize)]
-    #[allow(dead_code)]
     struct SSkip {
         items: VecSkipErrorWrap<Item>,
     }
 
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "the name is only read through Debug")]
     struct Item {
         name: String,
     }
