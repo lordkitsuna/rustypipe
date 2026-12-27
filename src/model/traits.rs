@@ -90,7 +90,8 @@ impl YtStream for AudioStream {
     }
 
     fn size(&self) -> Option<u64> {
-        Some(self.size)
+        // The field is 0 if YouTube does not state the size
+        (self.size > 0).then_some(self.size)
     }
 
     fn index_range(&self) -> Option<Range<u32>> {
@@ -396,3 +397,25 @@ yt_entity! {MusicArtist, Some(MusicItemType::Artist)}
 yt_entity! {UserItem, Some(MusicItemType::User)}
 yt_entity! {MusicGenreItem, None}
 yt_entity! {MusicGenre, None}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use path_macro::path;
+
+    use crate::model::VideoPlayer;
+    use crate::util::tests::TESTFILES;
+
+    use super::*;
+
+    #[test]
+    fn unknown_audio_size_is_not_zero() {
+        let json = fs::read_to_string(path!(*TESTFILES / "player_model" / "surround.json")).unwrap();
+        let player = serde_json::from_str::<VideoPlayer>(&json).unwrap();
+        let mut stream = player.audio_streams[0].clone();
+        assert_eq!(YtStream::size(&stream), Some(stream.size));
+        stream.size = 0;
+        assert_eq!(YtStream::size(&stream), None);
+    }
+}
