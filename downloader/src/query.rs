@@ -186,7 +186,7 @@ impl DownloadQuery {
 
             match &err {
                 DownloadError::Forbidden { client_type, .. } => failed_client = Some(*client_type),
-                DownloadError::Http(e) if e.is_timeout() => {}
+                e if e.is_transient() => {}
                 _ => return Err(err),
             }
             if n >= self.dl.i.n_retries {

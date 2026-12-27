@@ -82,7 +82,7 @@ impl Transfer<'_> {
                 Ordering::Greater => {
                     return Err(DownloadError::Other(
                         format!(
-                            "Already downloaded file {} is larger than original",
+                            "Already downloaded file {} is larger than original, delete it to start again",
                             output_path_tmp.display()
                         )
                         .into(),
@@ -443,6 +443,38 @@ mod tests {
             "got {error}"
         );
         assert!(!output.exists(), "the broken file is not finished");
+    }
+
+    /// The server closes the connection in the middle of an answer
+    #[tokio::test]
+    async fn broken_connection_can_be_resumed() {
+        let dir = TempDir::default();
+        let output = dir.join("a.webm");
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/stream", listener.local_addr().unwrap());
+        let server = thread::spawn(move || {
+            let (mut connection, _) = listener.accept().unwrap();
+            for line in BufReader::new(&connection).lines() {
+                if line.unwrap().is_empty() {
+                    break;
+                }
+            }
+            let head = "HTTP/1.1 206 Partial Content\r\nContent-Length: 20\r\n\
+                        Content-Range: bytes 0-19/20\r\n\r\n";
+            connection.write_all(head.as_bytes()).unwrap();
+            connection.write_all(&STREAM[..5]).unwrap();
+        });
+        let error = download(&url, &output).await.unwrap_err();
+        server.join().unwrap();
+        assert!(error.is_transient(), "got {error:?}");
+
+        // What arrived is kept
+        assert_eq!(
+            std::fs::read(dir.join("a.webm.part")).unwrap(),
+            &STREAM[..5]
+        );
+        download(&serve(false), &output).await.unwrap();
+        assert_eq!(std::fs::read(&output).unwrap(), STREAM);
     }
 
     #[test]

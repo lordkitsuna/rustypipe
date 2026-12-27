@@ -49,6 +49,19 @@ pub enum DownloadError {
     Other(Cow<'static, str>),
 }
 
+impl DownloadError {
+    /// Whether the connection failed, not the request: another attempt goes on with the
+    /// partial file
+    pub(crate) fn is_transient(&self) -> bool {
+        match self {
+            Self::Http(e) => {
+                e.is_timeout() || e.is_connect() || e.is_request() || e.is_body() || e.is_decode()
+            }
+            _ => false,
+        }
+    }
+}
+
 impl From<reqwest::Error> for DownloadError {
     fn from(value: reqwest::Error) -> Self {
         Self::Http(value.without_url())
