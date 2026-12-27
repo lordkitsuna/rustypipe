@@ -26,7 +26,7 @@ use rustypipe::validate;
 //#PLAYER
 
 #[rstest]
-// #[case::desktop(ClientType::Desktop)] TODO: add SABR support
+#[case::desktop(ClientType::Desktop)]
 #[case::tv(ClientType::Tv)]
 #[case::mobile(ClientType::Mobile)]
 // #[case::android(ClientType::Android)] Removed since it requires Android device attestation
