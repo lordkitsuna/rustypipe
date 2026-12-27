@@ -15,6 +15,7 @@ use tracing_test::traced_test;
 use crate::cache::CacheStorage;
 use crate::error::{AuthError, Error};
 use crate::model::WatchLink;
+use crate::param::Language;
 
 use super::client_cache::{CacheEntry, ClientData};
 use super::login_cookie::AuthCookie;
@@ -23,8 +24,8 @@ use super::playback_report;
 use super::request_body;
 use super::request_context::QBody;
 use super::{
-    get_watch_request_layout, ClientType, OauthDeviceCode, PoToken, QBrowse, RustyPipe,
-    RustyPipeQuery, UserAuthCookie, WebPage, CONSENT_COOKIE,
+    get_watch_request_layout, ClientType, MapRespOptions, OauthDeviceCode, PoToken, QBrowse,
+    RustyPipe, RustyPipeQuery, UserAuthCookie, WebPage, CONSENT_COOKIE,
 };
 
 // ── Per-call credentials — offline ──────────────────────
@@ -207,6 +208,36 @@ async fn the_clicked_link_is_the_last_part_of_the_context() {
             .await;
         let json = serde_json::to_string(&context).unwrap();
         assert!(json.ends_with(expected_end), "{json}");
+    }
+}
+
+/// The numbers and dates of an answer are read in the language it was asked for in
+#[tokio::test]
+async fn answers_are_read_in_the_language_of_the_request() {
+    let rp = offline_client().await;
+    let query = rp.query().lang(Language::De);
+    for unlocalized in [false, true] {
+        let context = query
+            .get_context(
+                ClientType::Desktop,
+                !unlocalized,
+                "visitor",
+                WebPage::default(),
+            )
+            .await;
+        let context = serde_json::to_value(&context).unwrap();
+        let options = MapRespOptions {
+            unlocalized,
+            ..MapRespOptions::default()
+        };
+        let read = query
+            .map_context(ClientType::Desktop, "", &options, "visitor")
+            .unwrap();
+        assert_eq!(
+            context["client"]["hl"],
+            serde_json::to_value(read.lang).unwrap(),
+            "unlocalized: {unlocalized}"
+        );
     }
 }
 

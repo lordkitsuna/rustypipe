@@ -13,6 +13,7 @@ use serde::Serialize;
 use time::UtcOffset;
 
 use crate::error::{AuthError, Error, ExtractionError};
+use crate::param::Language;
 use crate::report::{HTTPRequest, Level, Report};
 use crate::serializer::MapResult;
 use crate::util;
@@ -80,6 +81,33 @@ fn is_recoverable(error: &Error) -> bool {
 }
 
 impl RustyPipeQuery {
+    /// What the mapper has to know about a request; must agree with the context
+    /// that [`RustyPipeQuery::get_context`] makes for it
+    pub(super) fn map_context<'a>(
+        &self,
+        ctype: ClientType,
+        id: &'a str,
+        options: &MapRespOptions<'a>,
+        visitor_data: &'a str,
+    ) -> Result<MapRespCtx<'a>, Error> {
+        Ok(MapRespCtx {
+            id,
+            lang: if options.unlocalized {
+                Language::En
+            } else {
+                self.opts.lang
+            },
+            utc_offset: UtcOffset::from_whole_seconds(i32::from(self.opts.utc_offset_minutes) * 60)
+                .map_err(|_| Error::Other("utc_offset overflow".into()))?,
+            deobf: options.deobf,
+            visitor_data: Some(visitor_data),
+            client_type: ctype,
+            artist: options.artist.clone(),
+            authenticated: self.opts.auth.unwrap_or_default(),
+            session_po_token: options.session_po_token.clone(),
+        })
+    }
+
     /// Execute a request to the YouTube API, then deobfuscate and map the response.
     ///
     /// Runs a single attempt, returns Ok with a erroneous RequestResult in case of a
@@ -110,18 +138,7 @@ impl RustyPipeQuery {
             .await;
         let req_body = QBody { context, body };
 
-        let ctx = MapRespCtx {
-            id,
-            lang: self.opts.lang,
-            utc_offset: UtcOffset::from_whole_seconds(i32::from(self.opts.utc_offset_minutes) * 60)
-                .map_err(|_| Error::Other("utc_offset overflow".into()))?,
-            deobf: ctx_src.deobf,
-            visitor_data: Some(&visitor_data),
-            client_type: ctype,
-            artist: ctx_src.artist.clone(),
-            authenticated: self.opts.auth.unwrap_or_default(),
-            session_po_token: ctx_src.session_po_token.clone(),
-        };
+        let ctx = self.map_context(ctype, id, ctx_src, &visitor_data)?;
 
         let request = self
             .request_builder(ctype, endpoint, ctx.visitor_data)
