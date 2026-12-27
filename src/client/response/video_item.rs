@@ -1175,7 +1175,7 @@ impl YouTubeListMapper<PlaylistItem> {
 mod tests {
     use super::*;
 
-    use crate::client::response::{
+    use crate::client::response::image::{
         ImageViewOl, ThumbnailBadgeViewModel, ThumbnailBottomOverlayViewModel,
         ThumbnailOverlayBadgeViewModel,
     };
