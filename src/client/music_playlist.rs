@@ -238,7 +238,9 @@ impl MapResponse<MusicPlaylist> for response::MusicPlaylist {
                                 c.on_tap
                                     .innertube_command
                                     .music_page()
-                                    .filter(|p| p.typ == MusicPageType::User)
+                                    .filter(|p| {
+                                        matches!(p.typ, MusicPageType::User | MusicPageType::Artist)
+                                    })
                                     .map(|p| p.id)
                             })
                             .map(|id| ChannelId {
@@ -612,6 +614,24 @@ mod tests {
         insta::assert_ron_snapshot!(format!("map_music_playlist_{name}"), map_res.c, {
             ".last_update" => "[date]"
         });
+    }
+
+    /// An artist's playlist links to the artist's page instead of a user channel
+    #[test]
+    fn playlist_of_an_artist_has_a_channel() {
+        let json_path = path!(*TESTFILES / "music_playlist" / "playlist_20241125_facepile.json");
+        let answer = std::fs::read_to_string(json_path)
+            .unwrap()
+            .replace("MUSIC_PAGE_TYPE_USER_CHANNEL", "MUSIC_PAGE_TYPE_ARTIST");
+
+        let playlist: response::MusicPlaylist = serde_json::from_str(&answer).unwrap();
+        let map_res: MapResult<model::MusicPlaylist> = playlist
+            .map_response(&MapRespCtx::test("PL1J-6JOckZtE_P9Xx8D3b2O6w0idhuKBe"))
+            .unwrap();
+
+        let channel = map_res.c.channel.expect("the playlist has a channel");
+        assert_eq!(channel.id, "UCQM0bS4_04-Y4JuYrgmnpZQ");
+        assert_eq!(channel.name, "Chaosflo44");
     }
 
     #[rstest]
