@@ -102,24 +102,29 @@ fn map_ytm_paginator<T: FromYtItem>(
 }
 
 fn continuation_items(response: response::Continuation) -> MapResult<Vec<YouTubeListItem>> {
-    response
-        .on_response_received_actions
-        .and_then(|actions| {
-            actions
-                .into_iter()
-                .map(|action| action.append_continuation_items_action.continuation_items)
-                .reduce(|mut acc, mut items| {
-                    acc.c.append(&mut items.c);
-                    acc.warnings.append(&mut items.warnings);
-                    acc
-                })
-        })
-        .or_else(|| {
-            response
-                .continuation_contents
-                .map(|contents| contents.rich_grid_continuation.contents)
-        })
-        .unwrap_or_default()
+    let actions = response.on_response_received_actions.unwrap_or_default();
+    let mut res = MapResult::default();
+
+    if actions.c.is_empty() {
+        if let Some(contents) = response.continuation_contents {
+            return contents.rich_grid_continuation.contents;
+        }
+        // Without any action the list has ended, also if there is only one for ads
+        if actions
+            .warnings
+            .iter()
+            .any(|action| !action.contains("adsControlFlowOpportunityReceivedCommand"))
+        {
+            res.warnings
+                .push("unknown action instead of continuation items".to_owned());
+        }
+    }
+    for action in actions.c {
+        let mut items = action.append_continuation_items_action.continuation_items;
+        res.c.append(&mut items.c);
+        res.warnings.append(&mut items.warnings);
+    }
+    res
 }
 
 impl MapResponse<Paginator<YouTubeItem>> for response::Continuation {
@@ -699,6 +704,25 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_{name}"), paginator);
+    }
+
+    /// An answer that cannot be read is not the end of the list
+    #[rstest]
+    #[case::renamed(r#"[{"renamedItemsAction": {"items": []}}]"#, 1)]
+    #[case::only_ads(r#"[{"adsControlFlowOpportunityReceivedCommand": {}}]"#, 0)]
+    #[case::next_to_items(
+        r#"[{"renamedCommand": {}},
+            {"appendContinuationItemsAction": {"continuationItems": []}}]"#,
+        0
+    )]
+    #[case::no_action("null", 0)]
+    fn unknown_continuation_action_warns(#[case] actions: &str, #[case] n_warnings: usize) {
+        let json = format!(r#"{{"onResponseReceivedActions": {actions}}}"#);
+        let items: response::Continuation = serde_json::from_str(&json).unwrap();
+        let map_res: MapResult<Paginator<YouTubeItem>> =
+            items.map_response(&MapRespCtx::test("")).unwrap();
+        assert!(map_res.c.items.is_empty());
+        assert_eq!(map_res.warnings.len(), n_warnings);
     }
 
     /// The proxy refuses every connection, so nothing leaves this machine

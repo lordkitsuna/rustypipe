@@ -99,8 +99,8 @@ pub(crate) struct Continuation {
         alias = "onResponseReceivedCommands",
         alias = "onResponseReceivedEndpoints"
     )]
-    #[serde_as(as = "Option<VecSkipError<_>>")]
-    pub on_response_received_actions: Option<Vec<ContinuationActionWrap<YouTubeListItem>>>,
+    pub on_response_received_actions:
+        Option<MapResult<Vec<ContinuationActionWrap<YouTubeListItem>>>>,
     /// Used for channel video rich grid renderer
     ///
     /// A/B test seen on 19.10.2022
