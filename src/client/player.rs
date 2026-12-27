@@ -1,11 +1,12 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Debug;
+use std::sync::Arc;
 
 use once_cell::sync::Lazy;
 use regex::Regex;
 use serde::Serialize;
-use time::OffsetDateTime;
+use time::{Duration, OffsetDateTime};
 use url::Url;
 
 use crate::deobfuscate::{DeobfData, Deobfuscator};
@@ -13,16 +14,17 @@ use crate::error::internal::DeobfError;
 use crate::error::{AuthError, Error, ExtractionError, UnavailabilityReason};
 use crate::model::traits::QualityOrd;
 use crate::model::{
-    AudioCodec, AudioFormat, AudioStream, AudioTrack, DrmLicense, DrmSystem, Frameset, Subtitle,
-    VideoCodec, VideoFormat, VideoPlayer, VideoPlayerDetails, VideoPlayerDrm, VideoStream,
-    WatchLink,
+    AudioCodec, AudioFormat, AudioStream, AudioTrack, DrmLicense, DrmSystem, Frameset,
+    PlaybackTracking, Subtitle, VideoCodec, VideoDetails, VideoFormat, VideoPlayer,
+    VideoPlayerDetails, VideoPlayerDrm, VideoStream, WatchLink,
 };
 use crate::util;
 
 use super::response;
-use super::response::player::{self, Format};
+use super::response::player::{self, Format, GetWatch, PlayabilityStatus};
 use super::{
     ClientType, MapRespCtx, MapRespOptions, MapResponse, MapResult, PoToken, RustyPipeQuery,
+    WebPage,
 };
 
 #[derive(Debug, Serialize)]
@@ -109,8 +111,8 @@ struct QWatchAmbientMode {
     watch_ambient_mode_enabled: bool,
 }
 
-/// The browser's `get_watch` body (rustpiped patch 23, capture
-/// 2026-12-27): the player and watch-next requests in one call.
+/// The browser's `get_watch` body (capture 2026-12-27): the player and
+/// watch-next requests in one call.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct QGetWatch<'a> {
@@ -286,9 +288,10 @@ impl RustyPipeQuery {
                 })
             } else {
                 let (po_tokens, valid_until) = self.get_po_tokens(&[video_id, &ident]).await?;
-                let mut po_tokens = po_tokens.into_iter();
-                let po_token = po_tokens.next().unwrap();
-                let session_po_token = po_tokens.next().unwrap();
+                let [po_token, session_po_token] =
+                    <[String; 2]>::try_from(po_tokens).map_err(|_| {
+                        ExtractionError::Botguard("wrong number of tokens returned".into())
+                    })?;
                 Ok(PlayerPoToken {
                     visitor_data,
                     session_po_token: Some(PoToken {
@@ -406,7 +409,7 @@ impl RustyPipeQuery {
                 deobf: deobf.as_ref(),
                 unlocalized: true,
                 session_po_token: player_po.session_po_token,
-                page: super::WebPage {
+                page: WebPage {
                     path: browser.then_some(page.as_str()),
                     client_screen: browser.then_some("WATCH"),
                     click_tracking_params: None,
@@ -419,7 +422,7 @@ impl RustyPipeQuery {
 
     /// The player and watch-next data of a video in one desktop WEB
     /// `get_watch` request, as the browser fetches a video it navigates to
-    /// (rustpiped patch 23; it never calls `player` for watching).
+    /// (it never calls `player` for watching).
     ///
     /// `racyCheckOk`/`contentCheckOk` are sent `true` (the browser's
     /// values after the viewer confirmed a content warning), so such videos
@@ -427,7 +430,7 @@ impl RustyPipeQuery {
     pub async fn get_watch<S: AsRef<str> + Debug>(
         &self,
         video_id: S,
-    ) -> Result<(VideoPlayer, crate::model::VideoDetails), Error> {
+    ) -> Result<(VideoPlayer, VideoDetails), Error> {
         self.get_watch_from_link(video_id, &WatchLink::default())
             .await
     }
@@ -442,7 +445,7 @@ impl RustyPipeQuery {
         &self,
         video_id: S,
         link: &WatchLink,
-    ) -> Result<(VideoPlayer, crate::model::VideoDetails), Error> {
+    ) -> Result<(VideoPlayer, VideoDetails), Error> {
         let video_id = video_id.as_ref();
         let client_type = ClientType::Desktop;
         let (deobf, player_po) = tokio::try_join!(self.client.get_deobf_data(), async {
@@ -461,7 +464,7 @@ impl RustyPipeQuery {
             link.player_params.as_deref(),
             player_po.content_po_token,
         );
-        self.execute_request_ctx::<response::player::GetWatch, _, _>(
+        self.execute_request_ctx::<GetWatch, _, _>(
             client_type,
             "get_watch",
             video_id,
@@ -472,7 +475,7 @@ impl RustyPipeQuery {
                 deobf: Some(&deobf),
                 unlocalized: true,
                 session_po_token: player_po.session_po_token,
-                page: super::WebPage {
+                page: WebPage {
                     path: Some(page.as_str()),
                     client_screen: None,
                     click_tracking_params: link.click_tracking_params.as_deref(),
@@ -547,15 +550,15 @@ impl MapResponse<VideoPlayer> for response::Player {
     fn map_response(
         self,
         ctx: &MapRespCtx<'_>,
-    ) -> Result<super::MapResult<VideoPlayer>, ExtractionError> {
+    ) -> Result<MapResult<VideoPlayer>, ExtractionError> {
         let mut warnings = vec![];
 
         // Check playability status
         let is_live = match self.playability_status {
-            response::player::PlayabilityStatus::Ok { live_streamability } => {
+            PlayabilityStatus::Ok { live_streamability } => {
                 live_streamability.is_some()
             }
-            response::player::PlayabilityStatus::Unplayable {
+            PlayabilityStatus::Unplayable {
                 reason,
                 error_screen,
             } => {
@@ -584,7 +587,7 @@ impl MapResponse<VideoPlayer> for response::Player {
                 };
                 return Err(ExtractionError::Unavailable { reason, msg });
             }
-            response::player::PlayabilityStatus::LoginRequired { reason, messages } => {
+            PlayabilityStatus::LoginRequired { reason, messages } => {
                 let mut msg = reason;
                 for m in &messages {
                     if !msg.is_empty() {
@@ -607,13 +610,13 @@ impl MapResponse<VideoPlayer> for response::Player {
                     .unwrap_or_default();
                 return Err(ExtractionError::Unavailable { reason, msg });
             }
-            response::player::PlayabilityStatus::LiveStreamOffline { reason } => {
+            PlayabilityStatus::LiveStreamOffline { reason } => {
                 return Err(ExtractionError::Unavailable {
                     reason: UnavailabilityReason::OfflineLivestream,
                     msg: reason,
                 });
             }
-            response::player::PlayabilityStatus::Error { reason } => {
+            PlayabilityStatus::Error { reason } => {
                 // reason (censored): "This video has been removed for violating YouTube's policy on hate speech. Learn more about combating hate speech in your country."
                 // reason: "This video is unavailable"
                 return Err(ExtractionError::Unavailable {
@@ -636,7 +639,7 @@ impl MapResponse<VideoPlayer> for response::Player {
             .and_then(|c| c.media_ustreamer_request_config.as_ref())
             .and_then(|c| c.video_playback_ustreamer_config.clone());
         let playback_tracking = self.playback_tracking.as_ref().and_then(|tracking| {
-            Some(crate::model::PlaybackTracking {
+            Some(PlaybackTracking {
                 playback_url: tracking.videostats_playback_url.as_ref()?.base_url.clone(),
                 watchtime_url: tracking.videostats_watchtime_url.as_ref()?.base_url.clone(),
                 cpn: util::generate_content_playback_nonce(),
@@ -656,7 +659,7 @@ impl MapResponse<VideoPlayer> for response::Player {
         }
         // Sometimes YouTube Desktop does not output any URLs for adaptive streams.
         // Since this is currently rare, it is best to retry the request in this case.
-        // rustpiped patch 10: web-family clients are SABR-only now (no per-format
+        // Web-family clients are SABR-only now (no per-format
         // URLs, only `serverAbrStreamingUrl`); that response is complete, not an error.
         if !is_live
             && server_abr_streaming_url.is_none()
@@ -692,12 +695,12 @@ impl MapResponse<VideoPlayer> for response::Player {
                 ctx.deobf,
                 ctx.session_po_token.as_ref().map(|t| t.po_token.as_str()),
             )?;
-            // rustpiped patch 10: a SABR-only response keeps its URL-less
+            // A SABR-only response keeps its URL-less
             // formats (their metadata drives the SABR session).
             mapper.sabr_only = server_abr_streaming_url.is_some();
             mapper.map_streams(streaming_data.formats);
             mapper.map_streams(streaming_data.adaptive_formats);
-            // rustpiped patch 10: the SABR URL's `n` needs the same transform
+            // The SABR URL's `n` needs the same transform
             // as a format URL's (web-family clients), or googlevideo answers 403.
             if let Some(url) = server_abr_streaming_url.take() {
                 server_abr_streaming_url = Some(mapper.map_sabr_url(url)?);
@@ -792,7 +795,7 @@ impl MapResponse<VideoPlayer> for response::Player {
             });
 
         let mut valid_until = OffsetDateTime::now_utc()
-            + time::Duration::seconds(streaming_data.expires_in_seconds.into());
+            + Duration::seconds(streaming_data.expires_in_seconds.into());
         if let Some(pot) = &ctx.session_po_token {
             valid_until = valid_until.min(pot.valid_until);
         }
@@ -828,7 +831,7 @@ impl MapResponse<VideoPlayer> for response::Player {
 /// the desktop request's `Referer` header names too
 const GET_WATCH_REFERER: &str = "https://www.youtube.com/";
 
-/// The browser's `get_watch` body for `video_id` (rustpiped patch 23).
+/// The browser's `get_watch` body for `video_id`
 fn get_watch_body<'a>(
     video_id: &'a str,
     page: &'a str,
@@ -884,8 +887,8 @@ fn get_watch_body<'a>(
 
 /// The `get_watch` body Renard sends for `video_id`, as JSON text in
 /// field order, with `signature_timestamp` and no PO token: for checking
-/// its layout against a browser capture (rustpiped patch 23). Never sent as
-/// is (the request adds the context and the token).
+/// its layout against a browser capture. Never sent as is
+/// (the request adds the context and the token).
 pub fn get_watch_request_layout(video_id: &str, signature_timestamp: &str) -> String {
     let page = format!("/watch?v={video_id}");
     serde_json::to_string(&get_watch_body(
@@ -898,11 +901,11 @@ pub fn get_watch_request_layout(video_id: &str, signature_timestamp: &str) -> St
     .unwrap_or_default()
 }
 
-impl MapResponse<(VideoPlayer, crate::model::VideoDetails)> for response::player::GetWatch {
+impl MapResponse<(VideoPlayer, VideoDetails)> for GetWatch {
     fn map_response(
         self,
         ctx: &MapRespCtx<'_>,
-    ) -> Result<MapResult<(VideoPlayer, crate::model::VideoDetails)>, ExtractionError> {
+    ) -> Result<MapResult<(VideoPlayer, VideoDetails)>, ExtractionError> {
         let mut player = None;
         let mut details = None;
         for part in self.parts {
@@ -931,7 +934,7 @@ impl MapResponse<(VideoPlayer, crate::model::VideoDetails)> for response::player
 }
 
 struct StreamsMapper<'a> {
-    deobf: Option<std::sync::Arc<Deobfuscator>>,
+    deobf: Option<Arc<Deobfuscator>>,
     session_po_token: Option<&'a str>,
     streams: Streams,
     warnings: Vec<String>,
@@ -943,7 +946,6 @@ struct StreamsMapper<'a> {
     last_nsig_deobf: String,
     /// The response streams over SABR only: a format without `url` and
     /// `signatureCipher` maps with an empty URL instead of failing
-    /// (rustpiped patch 10).
     sabr_only: bool,
 }
 
@@ -1065,8 +1067,8 @@ impl<'a> StreamsMapper<'a> {
         Ok((url_base, url_params))
     }
 
-    /// Apply the `n` transform to the `serverAbrStreamingUrl` (rustpiped
-    /// patch 10). Without deobfuscation data (IOS/TV) the URL is unchanged.
+    /// Apply the `n` transform to the `serverAbrStreamingUrl`. Without
+    /// deobfuscation data (IOS/TV) the URL is unchanged.
     fn map_sabr_url(&mut self, url: String) -> Result<String, DeobfError> {
         if self.deobf.is_none() {
             return Ok(url);
@@ -1159,6 +1161,14 @@ impl<'a> StreamsMapper<'a> {
             ));
         };
         let map_res = self.map_url(&f.url, &f.signature_cipher)?;
+        // `Format::is_video` is only true if all of them are there
+        let (Some(width), Some(height), Some(fps), Some(quality)) =
+            (f.width, f.height, f.fps, f.quality_label)
+        else {
+            return Err(ExtractionError::InvalidData(
+                format!("video format without size, fps or quality. itag: {}", f.itag).into(),
+            ));
+        };
 
         Ok(VideoStream {
             url: map_res.url,
@@ -1169,12 +1179,10 @@ impl<'a> StreamsMapper<'a> {
             index_range: f.index_range,
             init_range: f.init_range,
             duration_ms: f.approx_duration_ms,
-            // Note that the format has already been verified using
-            // is_video(), so these unwraps are safe
-            width: f.width.unwrap(),
-            height: f.height.unwrap(),
-            fps: f.fps.unwrap(),
-            quality: f.quality_label.unwrap(),
+            width,
+            height,
+            fps,
+            quality,
             hdr: f.color_info.unwrap_or_default().primaries
                 == player::Primaries::ColorPrimariesBt2020,
             format,
@@ -1203,7 +1211,7 @@ impl<'a> StreamsMapper<'a> {
             ExtractionError::InvalidData(format!("invalid audio format. itag: {}", f.itag).into())
         })?;
         let map_res = self.map_url(&f.url, &f.signature_cipher)?;
-        // renard patch 20: some videos (seen 2026-12-21 on an hour-long
+        // Some videos (seen 2026-12-21 on an hour-long
         // one, every client) carry audio formats without `contentLength`.
         // Failing here made the whole video unplayable; the size is only
         // informational (players read the index range), so it is 0.
@@ -1241,7 +1249,7 @@ impl<'a> StreamsMapper<'a> {
 
     fn map_audio_track(
         &mut self,
-        track: response::player::AudioTrack,
+        track: player::AudioTrack,
         xtags: Option<String>,
     ) -> AudioTrack {
         let mut lang = None;
@@ -1284,18 +1292,15 @@ struct UrlMapRes {
 }
 
 fn parse_mime(mime: &str) -> Option<(&str, Vec<&str>)> {
-    static PATTERN: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r#"(\w+/\w+);\scodecs="([a-zA-Z-0-9.,\s]*)""#).unwrap());
+    static PATTERN: Lazy<Regex> = Lazy::new(|| {
+        Regex::new(r#"(\w+/\w+);\scodecs="([a-zA-Z-0-9.,\s]*)""#)
+            .expect("the MIME type pattern is a valid regex")
+    });
 
     let captures = PATTERN.captures(mime)?;
     Some((
-        captures.get(1).unwrap().as_str(),
-        captures
-            .get(2)
-            .unwrap()
-            .as_str()
-            .split(", ")
-            .collect::<Vec<&str>>(),
+        captures.get(1)?.as_str(),
+        captures.get(2)?.as_str().split(", ").collect(),
     ))
 }
 

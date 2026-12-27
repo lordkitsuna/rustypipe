@@ -24,13 +24,13 @@ pub(crate) struct Player {
     pub player_config: PlayerConfig,
     #[serde(default)]
     pub heartbeat_params: HeartbeatParams,
-    /// The report URLs a player sends while playing (rustpiped patch 22).
+    /// The report URLs a player sends while playing
     #[serde(default)]
     #[serde_as(deserialize_as = "DefaultOnError")]
     pub playback_tracking: Option<PlaybackTracking>,
 }
 
-/// The `get_watch` answer (rustpiped patch 23): parts streamed as one JSON
+/// The `get_watch` answer: parts streamed as one JSON
 /// array, one carrying the player response and one the watch-next
 /// (`/next`) response.
 #[derive(Debug, Deserialize)]
@@ -48,8 +48,8 @@ pub(crate) struct GetWatchPart {
     pub watch_next_response: Option<super::VideoDetails>,
 }
 
-/// The `playbackTracking` URLs kept by rustpiped patch 22. Their query
-/// carries signed ids: treat them like tokens, never log them.
+/// The report URLs. Their query carries signed ids: treat them like tokens,
+/// never log them.
 #[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PlaybackTracking {
@@ -268,13 +268,15 @@ pub(crate) enum Primaries {
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-#[allow(clippy::enum_variant_names)]
 pub(crate) enum DrmTrackType {
-    DrmTrackTypeAudio,
-    DrmTrackTypeSd,
-    DrmTrackTypeHd,
-    DrmTrackTypeUhd1,
+    #[serde(rename = "DRM_TRACK_TYPE_AUDIO")]
+    Audio,
+    #[serde(rename = "DRM_TRACK_TYPE_SD")]
+    Sd,
+    #[serde(rename = "DRM_TRACK_TYPE_HD")]
+    Hd,
+    #[serde(rename = "DRM_TRACK_TYPE_UHD1")]
+    Uhd1,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -386,10 +388,10 @@ pub(crate) struct HeartbeatParams {
 impl From<DrmTrackType> for crate::model::DrmTrackType {
     fn from(value: DrmTrackType) -> Self {
         match value {
-            DrmTrackType::DrmTrackTypeAudio => Self::Audio,
-            DrmTrackType::DrmTrackTypeSd => Self::Sd,
-            DrmTrackType::DrmTrackTypeHd => Self::Hd,
-            DrmTrackType::DrmTrackTypeUhd1 => Self::Uhd1,
+            DrmTrackType::Audio => Self::Audio,
+            DrmTrackType::Sd => Self::Sd,
+            DrmTrackType::Hd => Self::Hd,
+            DrmTrackType::Uhd1 => Self::Uhd1,
         }
     }
 }

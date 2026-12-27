@@ -285,14 +285,14 @@ fn whole_milliseconds(duration: Duration) -> u64 {
     u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
 }
 
-/// An engine with a memory limit, and the timer that limits its scripts. No
-/// script runs before [`RunTimer::start`] is called.
+/// An engine with a memory limit, and the timer that limits its scripts:
+/// without limit until [`RunTimer::start`] is called.
 fn limited_runtime() -> Result<(Runtime, Arc<RunTimer>), rquickjs::Error> {
     let rt = Runtime::new()?;
     rt.set_memory_limit(MAX_MEMORY_BYTES);
     let timer = Arc::new(RunTimer {
         created: Instant::now(),
-        deadline: AtomicU64::new(0),
+        deadline: AtomicU64::new(u64::MAX),
     });
     let handler_timer = Arc::clone(&timer);
     rt.set_interrupt_handler(Some(Box::new(move || handler_timer.is_expired())));
