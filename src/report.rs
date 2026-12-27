@@ -11,7 +11,7 @@
 //! handle YouTube's changes to the response model.
 //!
 //! By default, RustyPipe stores the reports as JSON files
-//! (e.g `rustypipe_reports/2022-11-05_22-58-59_ERR`).
+//! (e.g `rustypipe_reports/2022-11-05_22-58-59_ERR.json`).
 //!
 //! By implementing the [`Reporter`] trait you can handle error reports in other ways
 //! (e.g. store them in a database, send them via mail, log to Sentry, etc).
@@ -119,12 +119,13 @@ impl fmt::Debug for HTTPRequest<'_> {
 /// Severity of the report
 #[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Level {
-    /// **Debug**: Operation successful, report generation was forced by setting
-    /// ``.report(true)``
+    /// **Debug**: Operation successful, or YouTube refused it (e.g. for a private video,
+    /// see [`Report::error`]). Report generation was forced with
+    /// [`RustyPipeQuery::report`](crate::client::RustyPipeQuery::report)
     DBG,
     /// **Warning**: Operation successful, but some parts could not be deserialized
     WRN,
-    /// **Error**: Operation failed
+    /// **Error**: Operation failed because of an HTTP error or an unreadable answer
     ERR,
 }
 

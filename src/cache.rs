@@ -2,6 +2,7 @@
 //!
 //! RustyPipe caches some information fetched from YouTube: specifically
 //! the client versions and the JavaScript code used to deobfuscate the stream URLs.
+//! It also holds the client-wide login (cookie and OAuth token), so keep it secret.
 //!
 //! Without a persistent cache storage, this information would have to be re-fetched
 //! with every new instantiation of the client. This would make operation a lot slower,
@@ -32,13 +33,19 @@ pub(crate) const DEFAULT_CACHE_FILE: &str = "rustypipe_cache.json";
 /// RustyPipe has to cache some information fetched from YouTube: specifically
 /// the client versions and the JavaScript code used to deobfuscate the stream URLs.
 ///
+/// **Secret:** the data also holds the client-wide login (cookie and OAuth token). Store
+/// it where only the user running RustyPipe can read it.
+///
 /// This trait is used to abstract the cache storage behavior so you can store
 /// cache data in your preferred way (File, SQL, Redis, etc).
 ///
 /// The cache is read when building the [`RustyPipe`](crate::client::RustyPipe)
-/// client and updated whenever additional data is fetched.
+/// client and updated whenever additional data is fetched or a login changes.
 pub trait CacheStorage: Sync + Send {
-    /// Write the given string to the cache
+    /// Write the given string to the cache, in place of the previous one
+    ///
+    /// An error cannot be returned, so log it: a login or logout that is not written
+    /// is lost with the next start.
     fn write(&self, data: &str);
     /// Read the string from the cache
     ///
