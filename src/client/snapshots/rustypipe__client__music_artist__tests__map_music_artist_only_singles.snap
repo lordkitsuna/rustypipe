@@ -449,6 +449,7 @@ MusicArtist(
       album_type: single,
       year: Some(2019),
       by_va: false,
+      playlist_id: None,
     ),
   ],
   playlists: [],

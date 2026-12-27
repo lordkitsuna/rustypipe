@@ -769,6 +769,7 @@ MusicRelated(
       album_type: album,
       year: Some(2022),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_ThKZWN8DQwp",
@@ -795,6 +796,7 @@ MusicRelated(
       album_type: ep,
       year: Some(2021),
       by_va: false,
+      playlist_id: None,
     ),
   ],
   artists: [

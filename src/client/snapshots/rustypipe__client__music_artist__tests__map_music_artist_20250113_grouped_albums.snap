@@ -502,6 +502,7 @@ MusicArtist(
       album_type: album,
       year: Some(2017),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_bi34SGT1xlc",
@@ -528,6 +529,7 @@ MusicArtist(
       album_type: album,
       year: Some(2014),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_5gkbwhqC4AJ",
@@ -554,6 +556,7 @@ MusicArtist(
       album_type: album,
       year: Some(2024),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_HPXN9BBzFpV",
@@ -580,6 +583,7 @@ MusicArtist(
       album_type: single,
       year: Some(2017),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_hcK0fXETEf9",
@@ -606,6 +610,7 @@ MusicArtist(
       album_type: single,
       year: Some(2017),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_R6EV2L1q0oc",
@@ -632,6 +637,7 @@ MusicArtist(
       album_type: single,
       year: Some(2017),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_oHieBHkXn3A",
@@ -658,6 +664,7 @@ MusicArtist(
       album_type: single,
       year: Some(2014),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_8PsIyll0LFV",
@@ -684,6 +691,7 @@ MusicArtist(
       album_type: single,
       year: Some(2014),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_POeT6m0bw9q",
@@ -710,6 +718,7 @@ MusicArtist(
       album_type: ep,
       year: Some(2014),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_tdFqP579jQz",
@@ -736,6 +745,7 @@ MusicArtist(
       album_type: single,
       year: Some(2024),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_kLvmX2AzYBL",
@@ -762,6 +772,7 @@ MusicArtist(
       album_type: single,
       year: Some(2014),
       by_va: false,
+      playlist_id: None,
     ),
   ],
   playlists: [],

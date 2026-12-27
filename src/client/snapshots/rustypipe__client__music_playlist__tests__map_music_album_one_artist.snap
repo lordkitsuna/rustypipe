@@ -446,6 +446,7 @@ MusicAlbum(
       album_type: album,
       year: None,
       by_va: false,
+      playlist_id: None,
     ),
   ],
 )

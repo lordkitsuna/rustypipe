@@ -41,6 +41,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2020),
         by_va: false,
+        playlist_id: Some("OLAK5uy_mqlH5GE7aO-Zfdvc_8pWJ2W1gGI-qDpgs"),
       ),
       AlbumItem(
         id: "MPREb_pvdHyqvGjbI",
@@ -77,6 +78,7 @@ MusicSearchResult(
         album_type: album,
         year: Some(2022),
         by_va: false,
+        playlist_id: Some("OLAK5uy_k2vy8IgtwqNMTL-y2HMAS9LSCRqs95xyk"),
       ),
       AlbumItem(
         id: "MPREb_CznUTKnATw6",
@@ -113,6 +115,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2020),
         by_va: false,
+        playlist_id: Some("OLAK5uy_k9mG4pUmK3kyL2Z9LjJ3ApmXu0JWU_Xhc"),
       ),
       AlbumItem(
         id: "MPREb_Sx4uifBuKyD",
@@ -149,6 +152,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2020),
         by_va: false,
+        playlist_id: Some("OLAK5uy_ny249js8I51W9ZgB9fjbS8gEgEu3GBw_Y"),
       ),
       AlbumItem(
         id: "MPREb_PdIIalyOQXF",
@@ -185,6 +189,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2018),
         by_va: false,
+        playlist_id: Some("OLAK5uy_k7uWfnVpBNJCbeJ5hvtAd-UoeYC91tFYg"),
       ),
       AlbumItem(
         id: "MPREb_9KdyuqvufOL",
@@ -221,6 +226,7 @@ MusicSearchResult(
         album_type: ep,
         year: Some(2022),
         by_va: false,
+        playlist_id: Some("OLAK5uy_n_4mrKJ4Ujj6PM7PrJ8yLgxXyGe7-5HoE"),
       ),
       AlbumItem(
         id: "MPREb_VDjWCOUvD7s",
@@ -257,6 +263,7 @@ MusicSearchResult(
         album_type: album,
         year: Some(2017),
         by_va: false,
+        playlist_id: Some("OLAK5uy_nxDxOaqRFzWMFbRtrrjRiHWJojcSvzg_I"),
       ),
       AlbumItem(
         id: "MPREb_xjJaY8xb2Rw",
@@ -293,6 +300,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2019),
         by_va: false,
+        playlist_id: Some("OLAK5uy_lvaV96CmDyfLVwmouWEVEjP2bawbrNAro"),
       ),
       AlbumItem(
         id: "MPREb_CH1VEbx7Lle",
@@ -329,6 +337,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2019),
         by_va: false,
+        playlist_id: Some("OLAK5uy_lZREl6qFt2G88MqcbbHH0AcjB84C2bs60"),
       ),
       AlbumItem(
         id: "MPREb_IfiMtX5CnWJ",
@@ -373,6 +382,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2022),
         by_va: false,
+        playlist_id: Some("OLAK5uy_l73XD_j4KoAwKcnJ9j1L0zLnpla6UpAI0"),
       ),
       AlbumItem(
         id: "MPREb_DeCImAQRYMO",
@@ -409,6 +419,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2022),
         by_va: false,
+        playlist_id: Some("OLAK5uy_laF-SWatUcXhHK3cdTNEYNdcxZtx3nKgU"),
       ),
       AlbumItem(
         id: "MPREb_vXAHel98vo2",
@@ -445,6 +456,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2018),
         by_va: false,
+        playlist_id: Some("OLAK5uy_mSdFw3s2FVbsDV0KkdLACCKgzdy5uOPZA"),
       ),
       AlbumItem(
         id: "MPREb_iAemzaCGXuo",
@@ -481,6 +493,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2022),
         by_va: false,
+        playlist_id: Some("OLAK5uy_kyZz8Rew0GV0J0-j4TH9FSFqW6mzG_pdk"),
       ),
       AlbumItem(
         id: "MPREb_CbIA5po2cn4",
@@ -517,6 +530,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2022),
         by_va: false,
+        playlist_id: Some("OLAK5uy_n8uloHXRCiXiU2ava52oWxfVZLZv2zpd0"),
       ),
       AlbumItem(
         id: "MPREb_yrsxU7t0h6l",
@@ -553,6 +567,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2013),
         by_va: false,
+        playlist_id: Some("OLAK5uy_mFfY8R-pM51BMHnJU5Ghx31_dxK-56KKU"),
       ),
       AlbumItem(
         id: "MPREb_fETChb2O2uR",
@@ -589,6 +604,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2020),
         by_va: false,
+        playlist_id: Some("OLAK5uy_n_A7cmrR07QzCeBxwWiK213zDJlnlaK9U"),
       ),
       AlbumItem(
         id: "MPREb_VcRKLYVgy11",
@@ -625,6 +641,7 @@ MusicSearchResult(
         album_type: album,
         year: Some(2011),
         by_va: false,
+        playlist_id: Some("OLAK5uy_nyu1A5Q7ic413WsXyETSG7adDNk_VLLjY"),
       ),
       AlbumItem(
         id: "MPREb_grtT3Ze8U2Z",
@@ -661,6 +678,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2022),
         by_va: false,
+        playlist_id: Some("OLAK5uy_m7-2nBLg-HMNBZ02kpzfIuL_R-es--kYo"),
       ),
       AlbumItem(
         id: "MPREb_hXasyBrDJm7",
@@ -697,6 +715,7 @@ MusicSearchResult(
         album_type: album,
         year: Some(2012),
         by_va: false,
+        playlist_id: Some("OLAK5uy_lGew16MFpEIiqax947xbxYXP1uk-LrOPg"),
       ),
       AlbumItem(
         id: "MPREb_jDiEDfz09CY",
@@ -733,6 +752,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2019),
         by_va: false,
+        playlist_id: Some("OLAK5uy_kmNuKM2T2lkt32dBn_cws2Bt2WJNutfes"),
       ),
     ],
     ctoken: Some("EoIGEgtibGFjayBtYW1iYRryBUVnV0tBUUlZQVVnVWFnd1FBeEFFRUFrUURoQUtFQVdDQVJoVlEyRjJabUpWTlc0emFEaHZXR2RSUzBkTlZqTkhXbEdDQVJoVlEzbE1XR2hVTWxGU1ZYRlJVbUZUY2tST1RVSmZNMmVDQVJoVlEyZG1SR2RXWVRsbE9EWm1TVTVZYTE5elpWOWxlWGVDQVJoVlEzZGlNekEyT0ZkQ1dYTlJjbkl5WDBSS1pIRlRaWGVDQVJoVlEwZEhWVVkwWHpjMFZuWkxSbmR1Y0ZCRU1FWndPRUdDQVJoVlEyaHBaMVprUkhVM1owTkpZWEJ0ZUZSeGEyZG1RM2VDQVJoVlEyd3laVFpzVXkwdGQzYzNabnBLWVMxV2QxQkJNbWVDQVJoVlF6Z3RhbmxoVkdsSU9VWlViVGRRZG10RllYa3hWVUdDQVJoVlF5MDBOSGRNWm04eldISmplbGROZFdsQ1JWbHJWVUdDQVJoVlEzWnVjVmw1UVdSUGJWRnZVMlpMZEV0SldYVm5NbEdDQVJoVlEyWmlhMFpCTjFSU01tMXhRbU5WVVZCWFZFaDBWWGVDQVJoVlEzcHlkM2RGZUhZeWQxUmFkUzFrVldobU9DMVdUbmVDQVJoVlEySmpNa2xCYmxOTE0zcDBWR0YyVGtkTFJrRk5UWGVDQVJoVlF6UnlSVGRPTW5sR2VrVXdNVVozY1ZwdVdrWm5RVUdDQVJoVlEwRTBORFF4YlZGaGNHazNTbU5RWmpkVVkxOHdSVUdDQVJoVlEzZHBZVjl1ZUc5QlkwRjFiVmgzUmpVeVVHeDFYMmVDQVJoVlF6QlZVMWhDU1VOcmJHbGlhSGxVUkhKaWVHUldMVkdDQVJoVlF6bERMV1pwVG1JM1FWWjJjRGRWZGxKdlEyMTJjMUdDQVJoVlEwZFZkMUJHWVVaMFdVRXRiamRhVERSSFlubHlYM2VDQVJoVlEySkdiRTR5Y0RCT1owbERlbVZYVFRNd1pIQTFaMmMlM0QY8erQLg%3D%3D"),

@@ -30,6 +30,7 @@ Paginator(
       album_type: album,
       year: None,
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_IRSjexVmMMl",
@@ -56,6 +57,7 @@ Paginator(
       album_type: album,
       year: None,
       by_va: false,
+      playlist_id: None,
     ),
   ],
   ctoken: None,

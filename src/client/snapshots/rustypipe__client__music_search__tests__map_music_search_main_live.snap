@@ -215,6 +215,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2024),
         by_va: false,
+        playlist_id: Some("OLAK5uy_kY_cb7-dqt_EK1268iKHfWffx0o8gkgKE"),
       )),
       Album(AlbumItem(
         id: "MPREb_nLZMWyIu23q",
@@ -251,6 +252,7 @@ MusicSearchResult(
         album_type: album,
         year: Some(2014),
         by_va: false,
+        playlist_id: Some("OLAK5uy_nmJrhVn98HgAn4XwCHqvrzMdTzFEj-5Ks"),
       )),
       Album(AlbumItem(
         id: "MPREb_W5z6dgGATp9",
@@ -287,6 +289,7 @@ MusicSearchResult(
         album_type: album,
         year: Some(2020),
         by_va: false,
+        playlist_id: Some("OLAK5uy_kUygZdmfLJz5id4eE9VljcfaVwI-wrUy0"),
       )),
       Playlist(MusicPlaylistItem(
         id: "RDCLAK5uy_nmS3YoxSwVVQk9lEQJ0UX4ZCjXsW_psU8",

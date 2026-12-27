@@ -122,6 +122,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2023),
         by_va: false,
+        playlist_id: Some("OLAK5uy_luZsRZpgOKVd2IKj_Nsu8XsG4uRHNn8so"),
       )),
       Track(TrackItem(
         id: "VmBoTeLsKfs",
@@ -326,6 +327,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2021),
         by_va: false,
+        playlist_id: Some("OLAK5uy_kOQIDYuXvt4Qb_g4dZDlbSs0iR-kYCuYU"),
       )),
       Album(AlbumItem(
         id: "MPREb_aTnRAnnwbvO",
@@ -362,6 +364,7 @@ MusicSearchResult(
         album_type: ep,
         year: Some(2019),
         by_va: false,
+        playlist_id: Some("OLAK5uy_n3C3cs6u_ukqxFQavobpWDwGD1UMMYmX8"),
       )),
       Album(AlbumItem(
         id: "MPREb_UGeXP8tVTb5",
@@ -398,6 +401,7 @@ MusicSearchResult(
         album_type: single,
         year: Some(2019),
         by_va: false,
+        playlist_id: Some("OLAK5uy_mkrhhTqspTi29J5E8-jrPtBVa38TLMhl8"),
       )),
       Playlist(MusicPlaylistItem(
         id: "RDCLAK5uy_k1272v-yXtLJm7gmMiAxjOl-vh5aEC11A",
