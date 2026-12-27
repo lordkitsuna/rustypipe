@@ -5,13 +5,23 @@ repos:
       - id: end-of-file-fixer
       - id: check-json
 
-  - repo: https://github.com/cathiele/pre-commit-rust
-    rev: v0.1.0
+  - repo: local
     hooks:
       - id: cargo-fmt
+        name: cargo-fmt
+        entry: cargo fmt --all --check
+        language: system
+        types: [rust]
+        pass_filenames: false
       - id: cargo-clippy
         name: cargo-clippy rustypipe
-        args: ["--package=rustypipe", "--tests", "--", "-D", "warnings"]
+        entry: cargo clippy --package=rustypipe --tests -- -D warnings
+        language: system
+        types: [rust]
+        pass_filenames: false
       - id: cargo-clippy
         name: cargo-clippy workspace
-        args: ["--all", "--tests", "--features=rss,userdata,indicatif,audiotag", "--", "-D", "warnings"]
+        entry: cargo clippy --all --tests --features=rss,userdata,indicatif,audiotag -- -D warnings
+        language: system
+        types: [rust]
+        pass_filenames: false
