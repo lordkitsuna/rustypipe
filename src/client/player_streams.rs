@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -20,6 +21,11 @@ use crate::util;
 use super::response::player::{self, Format, Secret};
 use super::MapResult;
 
+/// Longest run of the solver for all streams of one answer (normally some
+/// milliseconds). Mapping runs on the async threads, and the solver's own limit is
+/// for one value: an answer can have thousands of them.
+const SOLVER_TIME_LIMIT: Duration = Duration::from_secs(10);
+
 pub(super) struct StreamsMapper<'a> {
     deobf: Option<Arc<Deobfuscator>>,
     session_po_token: Option<&'a str>,
@@ -31,6 +37,8 @@ pub(super) struct StreamsMapper<'a> {
     last_nsig: String,
     /// Last deobfuscated nsig parameter
     last_nsig_deobf: String,
+    /// What is left of [`SOLVER_TIME_LIMIT`]
+    solver_time_left: Duration,
     /// The response streams over SABR only: a format without `url` and
     /// `signatureCipher` maps with an empty URL instead of failing
     pub(super) sabr_only: bool,
@@ -61,6 +69,7 @@ impl<'a> StreamsMapper<'a> {
             first_err: None,
             last_nsig: String::new(),
             last_nsig_deobf: String::new(),
+            solver_time_left: SOLVER_TIME_LIMIT,
             sabr_only: false,
         })
     }
@@ -128,8 +137,24 @@ impl<'a> StreamsMapper<'a> {
             .ok_or(DeobfError::Other("no deobfuscator".into()))
     }
 
+    /// Run one transform of the solver, unless this answer has used up its time
+    fn solve(
+        &mut self,
+        transform: impl FnOnce(&Deobfuscator) -> Result<String, DeobfError>,
+    ) -> Result<String, DeobfError> {
+        if self.solver_time_left.is_zero() {
+            return Err(DeobfError::Other(
+                "the streams take too long to solve".into(),
+            ));
+        }
+        let start = Instant::now();
+        let res = transform(self.deobf()?);
+        self.solver_time_left = self.solver_time_left.saturating_sub(start.elapsed());
+        res
+    }
+
     pub(super) fn cipher_to_url_params(
-        &self,
+        &mut self,
         signature_cipher: &str,
     ) -> Result<(Url, BTreeMap<String, String>), DeobfError> {
         let params: HashMap<Cow<str>, Cow<str>> =
@@ -148,7 +173,7 @@ impl<'a> StreamsMapper<'a> {
         let (url_base, mut url_params) =
             util::url_to_params(raw_url).or(Err(DeobfError::Extraction("url params")))?;
 
-        let deobf_sig = self.deobf()?.deobfuscate_sig(sig)?;
+        let deobf_sig = self.solve(|deobf| deobf.deobfuscate_sig(sig))?;
         url_params.insert(sp.to_string(), deobf_sig);
 
         Ok((url_base, url_params))
@@ -179,7 +204,7 @@ impl<'a> StreamsMapper<'a> {
             let nsig = if n == &self.last_nsig {
                 self.last_nsig_deobf.to_owned()
             } else {
-                let nsig = self.deobf()?.deobfuscate_nsig(n)?;
+                let nsig = self.solve(|deobf| deobf.deobfuscate_nsig(n))?;
                 self.last_nsig.clone_from(n);
                 self.last_nsig_deobf.clone_from(&nsig);
                 nsig
@@ -454,4 +479,34 @@ fn get_audio_codec(codecs: Vec<&str>) -> AudioCodec {
         }
     }
     AudioCodec::Unknown
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn one_answer_cannot_keep_the_solver_busy() {
+        // Every `n` value takes 20 ms
+        let deobf_data = DeobfData {
+            sig_fn: "var deobf_nsig=function(a){var end=Date.now()+20;\
+                     while(Date.now()<end){}return 'x'+a.slice(1)};"
+                .to_owned(),
+            ..DeobfData::default()
+        };
+        let mut mapper = StreamsMapper::new(Some(&deobf_data), None).unwrap();
+        mapper.solver_time_left = Duration::from_millis(10);
+
+        let url = "https://rr1.googlevideo.com/videoplayback?n=";
+        let first = mapper.map_url(Some(&format!("{url}abc")), None).unwrap();
+        assert_eq!(first.url, format!("{url}xbc"));
+        assert!(
+            mapper.map_url(Some(&format!("{url}def")), None).is_err(),
+            "the time of this answer is used up"
+        );
+        assert!(
+            mapper.map_url(Some(&format!("{url}abc")), None).is_ok(),
+            "a solved value needs no more time"
+        );
+    }
 }
