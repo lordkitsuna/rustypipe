@@ -1,8 +1,8 @@
 use std::fmt::Debug;
 
 use crate::error::{Error, ExtractionError};
-use crate::model::ChannelRss;
-use crate::report::Report;
+use crate::model::{ChannelRss, ChannelRssVideo};
+use crate::report::{HTTPRequest, Level, Report};
 use crate::util;
 
 use super::{response, RustyPipeQuery};
@@ -44,12 +44,12 @@ impl RustyPipeQuery {
                 if let Some(reporter) = &self.client.inner.reporter {
                     let report = Report {
                         info: self.rp_info(),
-                        level: crate::report::Level::ERR,
+                        level: Level::ERR,
                         operation: "channel_rss",
                         error: Some(e.to_string()),
                         msgs: Vec::new(),
                         deobf_data: None,
-                        http_request: crate::report::HTTPRequest {
+                        http_request: HTTPRequest {
                             url: &url,
                             method: "GET",
                             status: 200,
@@ -69,34 +69,24 @@ impl RustyPipeQuery {
 
 impl response::ChannelRss {
     fn map_response(self, id: &str) -> Result<ChannelRss, ExtractionError> {
-        let channel_id = if self.channel_id.is_empty() {
-            self.entry
-                .iter()
-                .find_map(|entry| {
-                    Some(entry.channel_id.as_str())
-                        .filter(|id| id.is_empty())
-                        .map(str::to_owned)
-                })
-                .or_else(|| {
-                    self.author
-                        .uri
-                        .strip_prefix("https://www.youtube.com/channel/")
-                        .and_then(|id| {
-                            if util::CHANNEL_ID_REGEX.is_match(id) {
-                                Some(id.to_owned())
-                            } else {
-                                None
-                            }
-                        })
-                })
-                .ok_or(ExtractionError::InvalidData(
-                    "could not get channel id".into(),
-                ))?
-        } else if self.channel_id.len() == 22 {
-            // As of November 2023, YouTube seems to output channel IDs without the UC prefix
-            format!("UC{}", self.channel_id)
+        let channel_id = [self.channel_id.as_str()]
+            .into_iter()
+            .chain(self.entry.iter().map(|entry| entry.channel_id.as_str()))
+            .find(|id| !id.is_empty())
+            .or_else(|| {
+                self.author
+                    .uri
+                    .strip_prefix("https://www.youtube.com/channel/")
+                    .filter(|id| util::CHANNEL_ID_REGEX.is_match(id))
+            })
+            .ok_or(ExtractionError::InvalidData(
+                "could not get channel id".into(),
+            ))?;
+        // As of November 2023, YouTube seems to output channel IDs without the UC prefix
+        let channel_id = if channel_id.len() == 22 {
+            format!("UC{channel_id}")
         } else {
-            self.channel_id
+            channel_id.to_owned()
         };
 
         if channel_id != id {
@@ -111,7 +101,7 @@ impl response::ChannelRss {
             videos: self
                 .entry
                 .into_iter()
-                .map(|item| crate::model::ChannelRssVideo {
+                .map(|item| ChannelRssVideo {
                     id: item.video_id,
                     name: item.title,
                     description: item.media_group.description,
@@ -152,5 +142,17 @@ mod tests {
 
         let map_res = feed.map_response(id).unwrap();
         insta::assert_ron_snapshot!(format!("map_channel_rss_{}", name), map_res);
+    }
+    /// A feed without a channel ID of its own takes the ID of its entries
+    #[test]
+    fn channel_id_from_entries() {
+        let xml_path = path!(*TESTFILES / "channel_rss" / "no_channel_id.xml");
+        let xml = std::fs::read_to_string(xml_path)
+            .unwrap()
+            .replace("https://www.youtube.com/channel/", "https://www.youtube.com/user/");
+        let feed: response::ChannelRss = quick_xml::de::from_str(&xml).unwrap();
+
+        let id = "UCHnyfMqiRRG1u-2MsSQLbXA";
+        assert_eq!(feed.map_response(id).unwrap().id, id);
     }
 }

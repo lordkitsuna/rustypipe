@@ -70,7 +70,10 @@ pub(crate) enum YouTubeListItem {
     /// GridRenderer: contains videos on channel page
     #[serde(alias = "expandedShelfContentsRenderer", alias = "gridRenderer")]
     ItemSectionRenderer {
+        /// `None` if it is another kind of header, which must not cost the items
         #[cfg(feature = "userdata")]
+        #[serde(default)]
+        #[serde_as(deserialize_as = "DefaultOnError")]
         header: Option<ItemSectionHeader>,
         #[serde(alias = "items")]
         contents: MapResult<Vec<YouTubeListItem>>,
@@ -161,17 +164,17 @@ pub(crate) struct ReelItemRenderer {
 pub(crate) struct ShortsLockupViewModel {
     /// `shorts-shelf-item-[video_id]`
     pub entity_id: String,
-    /// rustpiped patch 18: absent since 12-2026, see `thumbnail_view_model`.
+    /// Absent since 12-2026, see `thumbnail_view_model`.
     #[serde(default)]
     pub thumbnail: Thumbnails,
-    /// rustpiped patch 18: the thumbnail as
+    /// The thumbnail as
     /// `thumbnailViewModel.thumbnailViewModel.image.sources` (12-2026).
     #[serde(default)]
     pub thumbnail_view_model: Option<ShortsThumbnailWrap>,
     pub overlay_metadata: ShortsOverlayMetadata,
 }
 
-/// rustpiped patch 18: `{"thumbnailViewModel": {"image": {...}}}`.
+/// `{"thumbnailViewModel": {"image": {...}}}`.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ShortsThumbnailWrap {
@@ -189,7 +192,7 @@ pub(crate) struct ShortsOverlayMetadata {
     #[serde(default)]
     #[serde_as(as = "Option<AttributedText>")]
     pub secondary_text: Option<String>,
-    /// rustpiped patch 18: the view count as `secondRow.metadataParts`
+    /// The view count as `secondRow.metadataParts`
     /// (12-2026, replaces `secondaryText`).
     #[serde(default)]
     pub second_row: Option<super::PhMetadataRow>,
@@ -255,7 +258,10 @@ impl WatchCommand {
 
 #[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-#[allow(clippy::enum_variant_names)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the variants are named like YouTube's values"
+)]
 pub(crate) enum LockupContentType {
     LockupContentTypePlaylist,
     LockupContentTypeVideo,
@@ -417,7 +423,7 @@ pub(crate) struct VideoBadgeRenderer {
 pub(crate) enum VideoBadgeStyle {
     /// Active livestream
     BadgeStyleTypeLiveNow,
-    /// For channel members only (rustpiped patch)
+    /// For channel members only
     BadgeStyleTypeMembersOnly,
 }
 
@@ -511,7 +517,7 @@ trait IsShort {
     fn is_short(&self) -> bool;
 }
 
-/// rustpiped patch: the members-only badge of a `videoRenderer`.
+/// The members-only badge of a `videoRenderer`.
 trait IsMembersOnly {
     fn is_members_only(&self) -> bool;
 }
@@ -731,7 +737,7 @@ impl<T> YouTubeListMapper<T> {
 
     fn map_short_video2(&mut self, video: ShortsLockupViewModel) -> Option<VideoItem> {
         if let Some(video_id) = video.entity_id.strip_prefix("shorts-shelf-item-") {
-            // rustpiped patch 18: the 12-2026 field names first.
+            // The 12-2026 field names first
             let thumbnail = match video.thumbnail_view_model {
                 Some(wrap) => wrap.thumbnail_view_model.image,
                 None => video.thumbnail,
@@ -897,7 +903,7 @@ impl<T> YouTubeListMapper<T> {
             }
             LockupContentType::LockupContentTypeVideo => {
                 let (duration, is_live, is_upcoming) = lockup_overlay_info(&tn.overlays);
-                // rustpiped patch: members-only badge in the metadata rows
+                // Members-only badge in the metadata rows
                 // (NewPipe, yt-dlp: `badgeViewModel.badgeStyle`).
                 let is_members_only = md
                     .metadata
@@ -906,12 +912,11 @@ impl<T> YouTubeListMapper<T> {
                     .iter()
                     .flat_map(|row| row.badges.iter())
                     .any(|badge| badge.badge_view_model.badge_style == "BADGE_MEMBERS_ONLY");
-                let mut rows = md.metadata.content_metadata_view_model.metadata_rows;
-                // rustpiped patch 17: on a channel's own Videos tab the
+                let mut rows = md.metadata.content_metadata_view_model.into_text_rows();
+                // On a channel's own Videos tab the
                 // lockup has only the "views · date" row (the channel is
-                // implicit), which used to be read as the channel row and
-                // left views and date empty. A single row whose first part
-                // is a count is that row; the page's channel fills in.
+                // implicit). A single row whose first part is a count is that
+                // row; the page's channel fills in.
                 let stats_only = rows.len() == 1
                     && rows[0].metadata_parts.first().is_some_and(|p| {
                         util::parse_large_numstr::<u64>(p.as_str(), self.lang).is_some()
@@ -959,8 +964,6 @@ impl<T> YouTubeListMapper<T> {
                     }),
                     publish_date_txt,
                     view_count,
-                    // rustpiped patch 7 (restored 12-11): the badge
-                    // evidence `lockup_overlay_info` found.
                     is_live,
                     is_short: false,
                     is_upcoming,
@@ -979,99 +982,69 @@ impl<T> YouTubeListMapper<T> {
     }
 }
 
-impl YouTubeListMapper<YouTubeItem> {
-    fn map_item(&mut self, item: YouTubeListItem) {
+/// An entity that a [`YouTubeListMapper`] can collect
+pub(crate) trait ListEntity: Sized {
+    /// Map a list item, or return `None` if it is another kind of entity
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self>;
+}
+
+impl ListEntity for YouTubeItem {
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self> {
         match item {
-            YouTubeListItem::VideoRenderer(video) => {
-                let mapped = YouTubeItem::Video(self.map_video(video));
-                self.items.push(mapped);
+            YouTubeListItem::VideoRenderer(video) => Some(Self::Video(mapper.map_video(video))),
+            YouTubeListItem::ReelItemRenderer(video) => {
+                Some(Self::Video(mapper.map_short_video(video)))
             }
             YouTubeListItem::ShortsLockupViewModel(video) => {
-                if let Some(mapped) = self.map_short_video2(video) {
-                    self.items.push(YouTubeItem::Video(mapped));
-                }
-            }
-            YouTubeListItem::ReelItemRenderer(video) => {
-                let mapped = self.map_short_video(video);
-                self.items.push(YouTubeItem::Video(mapped));
+                mapper.map_short_video2(video).map(Self::Video)
             }
             YouTubeListItem::PlaylistVideoRenderer(video) => {
-                let mapped = self.map_playlist_video(video);
-                self.items.push(YouTubeItem::Video(mapped));
+                Some(Self::Video(mapper.map_playlist_video(video)))
             }
             YouTubeListItem::PlaylistRenderer(playlist) => {
-                let mapped = YouTubeItem::Playlist(self.map_playlist(playlist));
-                self.items.push(mapped);
+                Some(Self::Playlist(mapper.map_playlist(playlist)))
             }
             YouTubeListItem::ChannelRenderer(channel) => {
-                let mapped = YouTubeItem::Channel(self.map_channel(channel));
-                self.items.push(mapped);
+                Some(Self::Channel(mapper.map_channel(channel)))
             }
-            YouTubeListItem::LockupViewModel(lockup) => {
-                if let Some(mapped) = self.map_lockup(lockup) {
-                    self.items.push(mapped);
-                }
-            }
-            YouTubeListItem::ContinuationItemRenderer(r) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = r.continuation_endpoint.into_token();
-                }
-            }
-            YouTubeListItem::ContinuationItemViewModel(v) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = Some(
-                        v.continuation_command
-                            .innertube_command
-                            .continuation_command
-                            .token,
-                    );
-                }
-            }
-            YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
-                self.corrected_query = Some(corrected_query);
-            }
-            YouTubeListItem::RichItemRenderer { content } => {
-                self.map_item(*content);
-            }
-            YouTubeListItem::ItemSectionRenderer { mut contents, .. } => {
-                self.warnings.append(&mut contents.warnings);
-                contents.c.into_iter().for_each(|it| self.map_item(it));
-            }
-            YouTubeListItem::None | YouTubeListItem::ChannelAgeGateRenderer { .. } => {}
+            YouTubeListItem::LockupViewModel(lockup) => mapper.map_lockup(lockup),
+            _ => None,
         }
-    }
-
-    pub(crate) fn map_response(&mut self, mut res: MapResult<Vec<YouTubeListItem>>) {
-        self.warnings.append(&mut res.warnings);
-        res.c.into_iter().for_each(|item| self.map_item(item));
     }
 }
 
-impl YouTubeListMapper<VideoItem> {
+impl ListEntity for VideoItem {
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self> {
+        match item {
+            YouTubeListItem::VideoRenderer(video) => Some(mapper.map_video(video)),
+            YouTubeListItem::ReelItemRenderer(video) => Some(mapper.map_short_video(video)),
+            YouTubeListItem::ShortsLockupViewModel(video) => mapper.map_short_video2(video),
+            YouTubeListItem::PlaylistVideoRenderer(video) => Some(mapper.map_playlist_video(video)),
+            YouTubeListItem::LockupViewModel(lockup) => match mapper.map_lockup(lockup) {
+                Some(YouTubeItem::Video(video)) => Some(video),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+}
+
+impl ListEntity for PlaylistItem {
+    fn from_list_item(mapper: &mut YouTubeListMapper<Self>, item: YouTubeListItem) -> Option<Self> {
+        match item {
+            YouTubeListItem::PlaylistRenderer(playlist) => Some(mapper.map_playlist(playlist)),
+            YouTubeListItem::LockupViewModel(lockup) => match mapper.map_lockup(lockup) {
+                Some(YouTubeItem::Playlist(playlist)) => Some(playlist),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+}
+
+impl<T: ListEntity> YouTubeListMapper<T> {
     fn map_item(&mut self, item: YouTubeListItem) {
         match item {
-            YouTubeListItem::VideoRenderer(video) => {
-                let mapped = self.map_video(video);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::ReelItemRenderer(video) => {
-                let mapped = self.map_short_video(video);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::ShortsLockupViewModel(video) => {
-                if let Some(mapped) = self.map_short_video2(video) {
-                    self.items.push(mapped);
-                }
-            }
-            YouTubeListItem::PlaylistVideoRenderer(video) => {
-                let mapped = self.map_playlist_video(video);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::LockupViewModel(lockup) => {
-                if let Some(YouTubeItem::Video(mapped)) = self.map_lockup(lockup) {
-                    self.items.push(mapped);
-                }
-            }
             YouTubeListItem::ContinuationItemRenderer(r) => {
                 if self.ctoken.is_none() {
                     self.ctoken = r.continuation_endpoint.into_token();
@@ -1079,34 +1052,32 @@ impl YouTubeListMapper<VideoItem> {
             }
             YouTubeListItem::ContinuationItemViewModel(v) => {
                 if self.ctoken.is_none() {
-                    self.ctoken = Some(
-                        v.continuation_command
-                            .innertube_command
-                            .continuation_command
-                            .token,
-                    );
+                    self.ctoken = Some(v.into_token());
                 }
             }
             YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
                 self.corrected_query = Some(corrected_query);
             }
-            YouTubeListItem::RichItemRenderer { content } => {
-                self.map_item(*content);
+            YouTubeListItem::RichItemRenderer { content } => self.map_item(*content),
+            YouTubeListItem::ItemSectionRenderer { contents, .. } => self.map_response(contents),
+            item => {
+                if let Some(entity) = T::from_list_item(self, item) {
+                    self.items.push(entity);
+                }
             }
-            YouTubeListItem::ItemSectionRenderer { mut contents, .. } => {
-                self.warnings.append(&mut contents.warnings);
-                contents.c.into_iter().for_each(|it| self.map_item(it));
-            }
-            _ => {}
         }
     }
 
     pub(crate) fn map_response(&mut self, mut res: MapResult<Vec<YouTubeListItem>>) {
         self.warnings.append(&mut res.warnings);
-        res.c.into_iter().for_each(|item| self.map_item(item));
+        for item in res.c {
+            self.map_item(item);
+        }
     }
+}
 
-    #[cfg(feature = "userdata")]
+#[cfg(feature = "userdata")]
+impl YouTubeListMapper<VideoItem> {
     pub(crate) fn conv_history_items(
         self,
         date_txt: Option<String>,
@@ -1124,58 +1095,11 @@ impl YouTubeListMapper<VideoItem> {
     }
 }
 
-impl YouTubeListMapper<PlaylistItem> {
-    fn map_item(&mut self, item: YouTubeListItem) {
-        match item {
-            YouTubeListItem::PlaylistRenderer(playlist) => {
-                let mapped = self.map_playlist(playlist);
-                self.items.push(mapped);
-            }
-            YouTubeListItem::LockupViewModel(lockup) => {
-                if let Some(YouTubeItem::Playlist(mapped)) = self.map_lockup(lockup) {
-                    self.items.push(mapped);
-                }
-            }
-            YouTubeListItem::ContinuationItemRenderer(r) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = r.continuation_endpoint.into_token();
-                }
-            }
-            YouTubeListItem::ContinuationItemViewModel(v) => {
-                if self.ctoken.is_none() {
-                    self.ctoken = Some(
-                        v.continuation_command
-                            .innertube_command
-                            .continuation_command
-                            .token,
-                    );
-                }
-            }
-            YouTubeListItem::ShowingResultsForRenderer { corrected_query } => {
-                self.corrected_query = Some(corrected_query);
-            }
-            YouTubeListItem::RichItemRenderer { content } => {
-                self.map_item(*content);
-            }
-            YouTubeListItem::ItemSectionRenderer { mut contents, .. } => {
-                self.warnings.append(&mut contents.warnings);
-                contents.c.into_iter().for_each(|it| self.map_item(it));
-            }
-            _ => {}
-        }
-    }
-
-    pub(crate) fn map_response(&mut self, mut res: MapResult<Vec<YouTubeListItem>>) {
-        self.warnings.append(&mut res.warnings);
-        res.c.into_iter().for_each(|item| self.map_item(item));
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    use crate::client::response::{
+    use crate::client::response::image::{
         ImageViewOl, ThumbnailBadgeViewModel, ThumbnailBottomOverlayViewModel,
         ThumbnailOverlayBadgeViewModel,
     };
@@ -1300,6 +1224,23 @@ mod tests {
         assert!(!is_live && !is_upcoming);
     }
 
+    #[test]
+    fn unknown_section_header_keeps_the_items() {
+        let items: MapResult<Vec<YouTubeListItem>> = serde_json::from_str(
+            r#"[{"itemSectionRenderer": {
+                "header": {"otherHeaderRenderer": {}},
+                "contents": [{"playlistRenderer": {
+                    "playlistId": "PL", "title": {"simpleText": "A playlist"}
+                }}]
+            }}]"#,
+        )
+        .unwrap();
+        let mut mapper = YouTubeListMapper::<PlaylistItem>::new(Language::En);
+        mapper.map_response(items);
+        assert_eq!(mapper.items.len(), 1);
+        assert!(mapper.warnings.is_empty(), "{:?}", mapper.warnings);
+    }
+
     /// The link of a lockup is the command its click runs (captures 2026-12-24
     /// and 2026-12-27: `get_watch` repeats both values).
     #[test]
@@ -1337,7 +1278,7 @@ mod tests {
         );
     }
 
-    /// rustpiped patch: a lockup video with `rows` as its metadata rows.
+    /// A lockup video with `rows` as its metadata rows.
     fn lockup_video(rows: &str) -> Option<YouTubeItem> {
         let json = format!(
             r#"{{
@@ -1380,6 +1321,30 @@ mod tests {
         ]}]"#;
         assert!(!members_only(lockup_video(other)));
         assert!(!members_only(lockup_video("[]")));
+    }
+
+    /// On a channel's Videos tab the row with the badge is not a second text row
+    #[test]
+    fn lockup_badge_row_keeps_the_stats() {
+        for badge_row in [r#""metadataParts": [], "#, ""] {
+            let rows = format!(
+                r#"[
+                {{"metadataParts": [
+                    {{"text": {{"content": "1.2K views"}}}},
+                    {{"text": {{"content": "2 days ago"}}}}
+                ]}},
+                {{{badge_row}"badges": [
+                    {{"badgeViewModel": {{"badgeStyle": "BADGE_MEMBERS_ONLY"}}}}
+                ]}}
+            ]"#
+            );
+            let Some(YouTubeItem::Video(video)) = lockup_video(&rows) else {
+                panic!("not a video: {rows}");
+            };
+            assert!(video.is_members_only, "{rows}");
+            assert_eq!(video.view_count, Some(1200));
+            assert_eq!(video.publish_date_txt.as_deref(), Some("2 days ago"));
+        }
     }
 
     #[test]

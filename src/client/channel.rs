@@ -5,7 +5,7 @@ use time::OffsetDateTime;
 use url::Url;
 
 use crate::client::response::YouTubeListItem;
-use crate::error::{Error, ExtractionError};
+use crate::error::{Error, ExtractionError, UnavailabilityReason};
 use crate::model::paginator::{ContinuationEndpoint, Paginator};
 use crate::model::{Channel, ChannelInfo, PlaylistItem, Verification, VideoItem};
 use crate::param::{ChannelOrder, ChannelVideoTab, Language};
@@ -306,9 +306,11 @@ impl MapResponse<ChannelInfo> for response::ChannelAbout {
             .metadata
             .about_channel_view_model;
         let mut warnings = continuations.warnings;
+        let mut about_links = about.links;
+        warnings.append(&mut about_links.warnings);
 
-        let links = about
-            .links
+        let links = about_links
+            .c
             .into_iter()
             .filter_map(|l| {
                 let lv = l.channel_external_link_view_model;
@@ -439,7 +441,7 @@ fn map_channel(
                     avatar: hdata.map(|hdata| hdata.1.into()).unwrap_or_default(),
                     // Since the carousel header is only used for YT-internal channels or special events
                     // (World Cup, Coachella, etc.) we can assume the channel to be verified
-                    verification: crate::model::Verification::Verified,
+                    verification: Verification::Verified,
                     description: metadata.description,
                     tags: microformat.microformat_data_renderer.tags,
                     banner: Vec::new(),
@@ -452,7 +454,7 @@ fn map_channel(
             response::channel::Header::PageHeaderRenderer(header) => {
                 let hdata = header.content.page_header_view_model;
                 // channel handle - subscriber count - video count
-                let md_rows = hdata.metadata.content_metadata_view_model.metadata_rows;
+                let md_rows = hdata.metadata.content_metadata_view_model.into_text_rows();
                 let (sub_part, vc_part) = if md_rows.len() > 1 {
                     let mp = &md_rows[1].metadata_parts;
                     (mp.first(), mp.get(1))
@@ -474,10 +476,12 @@ fn map_channel(
                     name: metadata.title,
                     handle: handle.or_else(|| {
                         md_rows
-                            .first()
-                            .and_then(|md| md.metadata_parts.get(1))
-                            .map(|txt| txt.as_str().to_owned())
-                            .filter(|txt| util::CHANNEL_HANDLE_REGEX.is_match(txt))
+                            .first()?
+                            .metadata_parts
+                            .iter()
+                            .map(response::MetadataPart::as_str)
+                            .find(|txt| util::CHANNEL_HANDLE_REGEX.is_match(txt))
+                            .map(str::to_owned)
                     }),
                     subscriber_count,
                     video_count,
@@ -555,7 +559,7 @@ fn map_channel_content(
                         .and_then(|c| c.contents.c.first())
                     {
                         return Err(ExtractionError::Unavailable {
-                            reason: crate::error::UnavailabilityReason::AgeRestricted,
+                            reason: UnavailabilityReason::AgeRestricted,
                             msg: format!("{channel_title}: {main_text}"),
                         });
                     }
@@ -757,6 +761,27 @@ mod tests {
         }
     }
 
+    /// Without a vanity URL the handle comes from the page header
+    #[rstest]
+    #[case::two_rows(
+        "videos_20240324_pageheader2",
+        "UC2DjFE7Xf11URZqWBigcVOQ",
+        "@EEVblog"
+    )]
+    #[case::one_row("shorts_20240129_pageheader", "UCh8gHdtzO2tXd593_bjErWg", "@Doobydobap")]
+    fn handle_from_page_header(#[case] name: &str, #[case] id: &str, #[case] handle: &str) {
+        let json_path = path!(*TESTFILES / "channel" / format!("channel_{name}.json"));
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        json["metadata"]["channelMetadataRenderer"]["vanityChannelUrl"] = serde_json::Value::Null;
+
+        let channel: response::Channel = serde_json::from_value(json).unwrap();
+        let map_res: MapResult<Channel<Paginator<VideoItem>>> =
+            channel.map_response(&MapRespCtx::test(id)).unwrap();
+        assert_eq!(map_res.c.handle.as_deref(), Some(handle));
+    }
+
     #[test]
     fn channel_agegate() {
         let json_path = path!(*TESTFILES / "channel" / "channel_agegate.json");
@@ -812,6 +837,31 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!("map_channel_info", map_res.c);
+    }
+
+    /// One unreadable link does not cost the rest of the channel info
+    #[test]
+    fn channel_info_skips_unknown_link() {
+        let json_path = path!(*TESTFILES / "channel" / "channel_info.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let links = json
+            .pointer_mut(
+                "/onResponseReceivedEndpoints/0/appendContinuationItemsAction/continuationItems/0\
+                 /aboutChannelRenderer/metadata/aboutChannelViewModel/links",
+            )
+            .and_then(serde_json::Value::as_array_mut)
+            .unwrap();
+        links[0] = serde_json::json!({"renamedLinkViewModel": {}});
+        let n_links = links.len();
+
+        let channel: response::ChannelAbout = serde_json::from_value(json).unwrap();
+        let map_res: MapResult<ChannelInfo> = channel
+            .map_response(&MapRespCtx::test("UC2DjFE7Xf11U-RZqWBigcVOQ"))
+            .unwrap();
+        assert_eq!(map_res.c.links.len(), n_links - 1);
+        assert_eq!(map_res.warnings.len(), 1);
     }
 
     #[test]

@@ -10,6 +10,7 @@ use super::{
 };
 use crate::model::Verification;
 use crate::serializer::text::{AttributedText, Text, TextComponent};
+use crate::serializer::MapResult;
 
 #[serde_as]
 #[derive(Debug, Deserialize)]
@@ -75,7 +76,10 @@ pub(crate) struct ChannelTabWebCommandMetadata {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[allow(clippy::enum_variant_names)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the variants are named like YouTube's fields"
+)]
 pub(crate) enum Header {
     C4TabbedHeaderRenderer(HeaderRenderer),
     /// Used for special channels like YouTube Music
@@ -250,7 +254,7 @@ pub(crate) struct ChannelMetadataView {
     #[serde_as(as = "Option<Text>")]
     pub view_count_text: Option<String>,
     #[serde(default)]
-    pub links: Vec<ExternalLink>,
+    pub links: MapResult<Vec<ExternalLink>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -269,7 +273,7 @@ pub(crate) struct ExternalLinkInner {
     pub link: TextComponent,
 }
 
-impl From<PhTitleView> for crate::model::Verification {
+impl From<PhTitleView> for Verification {
     fn from(value: PhTitleView) -> Self {
         value
             .dynamic_text_view_model

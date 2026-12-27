@@ -8,8 +8,7 @@ use crate::model::paginator::{ContinuationEndpoint, Paginator};
 use crate::model::{ChannelItem, HistoryItem, Playlist, PlaylistItem, VideoItem};
 use crate::serializer::MapResult;
 
-use self::response::YouTubeListMapper;
-
+use super::response::{YouTubeListItem, YouTubeListMapper};
 use super::{MapRespOptions, QContinuation};
 
 #[derive(Debug, Serialize)]
@@ -168,6 +167,41 @@ impl RustyPipeQuery {
     }
 }
 
+/// Map the date sections of the playback history
+///
+/// Returns the items and the token of the next page.
+pub(super) fn map_history_items(
+    items: MapResult<Vec<YouTubeListItem>>,
+    ctx: &MapRespCtx<'_>,
+) -> (MapResult<Vec<HistoryItem<VideoItem>>>, Option<String>) {
+    let mut map_res = MapResult {
+        c: Vec::new(),
+        warnings: items.warnings,
+    };
+    let mut ctoken = None;
+    for item in items.c {
+        match item {
+            YouTubeListItem::ItemSectionRenderer { header, contents } => {
+                let mut mapper = YouTubeListMapper::<VideoItem>::new(ctx.lang);
+                mapper.map_response(contents);
+                mapper.conv_history_items(
+                    header.map(|h| h.item_section_header_renderer.title),
+                    ctx.utc_offset,
+                    &mut map_res,
+                );
+            }
+            YouTubeListItem::ContinuationItemRenderer(item) if ctoken.is_none() => {
+                ctoken = item.continuation_endpoint.into_token();
+            }
+            YouTubeListItem::ContinuationItemViewModel(item) if ctoken.is_none() => {
+                ctoken = Some(item.into_token());
+            }
+            _ => {}
+        }
+    }
+    (map_res, ctoken)
+}
+
 impl MapResponse<Paginator<HistoryItem<VideoItem>>> for response::History {
     fn map_response(
         self,
@@ -187,28 +221,7 @@ impl MapResponse<Paginator<HistoryItem<VideoItem>>> for response::History {
             .section_list_renderer
             .contents;
 
-        let mut map_res = MapResult {
-            warnings: items.warnings,
-            ..Default::default()
-        };
-        let mut ctoken = None;
-        for item in items.c {
-            match item {
-                response::YouTubeListItem::ItemSectionRenderer { header, contents } => {
-                    let mut mapper = YouTubeListMapper::<VideoItem>::new(ctx.lang);
-                    mapper.map_response(contents);
-                    mapper.conv_history_items(
-                        header.map(|h| h.item_section_header_renderer.title),
-                        ctx.utc_offset,
-                        &mut map_res,
-                    );
-                }
-                response::YouTubeListItem::ContinuationItemRenderer(ep) if ctoken.is_none() => {
-                    ctoken = ep.continuation_endpoint.into_token();
-                }
-                _ => {}
-            }
-        }
+        let (map_res, ctoken) = map_history_items(items, ctx);
 
         Ok(MapResult {
             c: Paginator::new_ext(
@@ -216,7 +229,7 @@ impl MapResponse<Paginator<HistoryItem<VideoItem>>> for response::History {
                 map_res.c,
                 ctoken,
                 ctx.visitor_data.map(str::to_owned),
-                crate::model::paginator::ContinuationEndpoint::Browse,
+                ContinuationEndpoint::Browse,
                 true,
             ),
             warnings: map_res.warnings,
@@ -243,7 +256,7 @@ impl MapResponse<Paginator<VideoItem>> for response::History {
             .section_list_renderer
             .contents;
 
-        let mut mapper = response::YouTubeListMapper::<VideoItem>::new(ctx.lang);
+        let mut mapper = YouTubeListMapper::<VideoItem>::new(ctx.lang);
         mapper.map_response(items);
 
         Ok(MapResult {
@@ -252,7 +265,7 @@ impl MapResponse<Paginator<VideoItem>> for response::History {
                 mapper.items,
                 mapper.ctoken,
                 ctx.visitor_data.map(str::to_owned),
-                crate::model::paginator::ContinuationEndpoint::Browse,
+                ContinuationEndpoint::Browse,
                 true,
             ),
             warnings: mapper.warnings,

@@ -7,10 +7,12 @@ use crate::error::{Error, ExtractionError};
 use crate::model::paginator::{ContinuationEndpoint, Paginator};
 use crate::model::{ChannelTag, Chapter, Comment, Verification, VideoDetails, VideoItem};
 use crate::param::Language;
+use crate::serializer::text::TextComponent;
 use crate::serializer::MapResult;
 use crate::util::{self, timeago, TryRemove};
 
-use super::response::video_details::Payload;
+use super::response::url_endpoint::PageType;
+use super::response::video_details::{Payload, TopLevelButton};
 use super::response::{self, IconType};
 use super::{ClientType, MapRespCtx, MapResponse, QContinuation, RustyPipeQuery};
 
@@ -117,26 +119,28 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
         let mut comment_count_section = None;
         let mut comment_ctoken_section = None;
 
-        primary_results.c.into_iter().for_each(|r| match r {
-            response::video_details::VideoResultsItem::VideoPrimaryInfoRenderer { .. } => {
-                primary_info = Some(r);
-            }
-            response::video_details::VideoResultsItem::VideoSecondaryInfoRenderer { .. } => {
-                secondary_info = Some(r);
-            }
-            response::video_details::VideoResultsItem::ItemSectionRenderer(section) => {
-                match section {
-                    response::video_details::ItemSection::CommentsEntryPoint { contents } => {
-                        comment_count_section = contents.into_iter().next();
-                    }
-                    response::video_details::ItemSection::CommentItemSection { contents } => {
-                        comment_ctoken_section = contents.into_iter().next();
-                    }
-                    response::video_details::ItemSection::None => {}
+        for r in primary_results.c {
+            match r {
+                response::video_details::VideoResultsItem::VideoPrimaryInfoRenderer { .. } => {
+                    primary_info = Some(r);
                 }
+                response::video_details::VideoResultsItem::VideoSecondaryInfoRenderer { .. } => {
+                    secondary_info = Some(r);
+                }
+                response::video_details::VideoResultsItem::ItemSectionRenderer(section) => {
+                    match section {
+                        response::video_details::ItemSection::CommentsEntryPoint { contents } => {
+                            comment_count_section = contents.into_iter().next();
+                        }
+                        response::video_details::ItemSection::CommentContinuation { contents } => {
+                            comment_ctoken_section = contents.into_iter().next();
+                        }
+                        response::video_details::ItemSection::None => {}
+                    }
+                }
+                response::video_details::VideoResultsItem::None => {}
             }
-            response::video_details::VideoResultsItem::None => {}
-        });
+        }
 
         let (title, view_count, like_count, publish_date, publish_date_txt, is_live) =
             match primary_info {
@@ -146,23 +150,7 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                     video_actions,
                     date_text,
                 }) => {
-                    let like_text = video_actions
-                    .menu_renderer
-                    .top_level_buttons
-                    .into_iter()
-                    .find_map(|button| {
-                        let (icon, text) = match button {
-                            response::video_details::TopLevelButton::ToggleButtonRenderer(btn) => (btn.default_icon.icon_type, btn.accessibility_data),
-                            response::video_details::TopLevelButton::SegmentedLikeDislikeButtonRenderer { like_button } => (like_button.toggle_button_renderer.default_icon.icon_type, like_button.toggle_button_renderer.accessibility_data),
-                            response::video_details::TopLevelButton::SegmentedLikeDislikeButtonViewModel { like_button_view_model } => {
-                                (IconType::Like, like_button_view_model.like_button_view_model.toggle_button_view_model.toggle_button_view_model.default_button_view_model.button_view_model.accessibility_text)
-                            },
-                        };
-                        match icon {
-                            IconType::Like => Some(text),
-                            _ => None
-                        }
-                    });
+                    let like_text = like_text(video_actions.menu_renderer.top_level_buttons);
                     (
                         title,
                         // view count field contains `No views` if the view count is zero
@@ -221,12 +209,9 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                     .map(|c| {
                         c.metadata_row_container_renderer.rows.iter().any(|cr| {
                             cr.metadata_row_renderer.contents.iter().any(|links| {
-                                links.0.iter().any(|link| match link {
-                                    crate::serializer::text::TextComponent::Web {
-                                        text: _,
-                                        url,
-                                    } => url == "https://www.youtube.com/t/creative_commons",
-                                    _ => false,
+                                links.0.iter().any(|link| {
+                                    matches!(link, TextComponent::Web { url, .. }
+                                        if url == "https://www.youtube.com/t/creative_commons")
                                 })
                             })
                         })
@@ -257,13 +242,13 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                 .ok_or_else(|| ExtractionError::InvalidData("invalid channel link".into()))?,
         };
         let (channel_id, channel_name) = match owner_title {
-            crate::serializer::text::TextComponent::Browse {
+            TextComponent::Browse {
                 text,
                 page_type,
                 browse_id,
                 ..
             } => match page_type {
-                response::url_endpoint::PageType::Channel => (browse_id, text),
+                PageType::Channel => (browse_id, text),
                 _ => {
                     return Err(ExtractionError::InvalidData(
                         "invalid channel link type".into(),
@@ -299,15 +284,17 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
 
         let mut chapter_panel = None;
         let mut comment_panel = None;
-        engagement_panels.c.into_iter().for_each(|panel| match panel.engagement_panel_section_list_renderer {
-            response::video_details::EngagementPanelRenderer::EngagementPanelMacroMarkersDescriptionChapters { content } => {
-                chapter_panel = Some(content);
-            },
-            response::video_details::EngagementPanelRenderer::EngagementPanelCommentsSection { header } => {
-                comment_panel = Some(header);
-            },
-            response::video_details::EngagementPanelRenderer::None => {},
-        });
+        for panel in engagement_panels.c {
+            match panel.engagement_panel_section_list_renderer {
+                response::video_details::EngagementPanelRenderer::EngagementPanelMacroMarkersDescriptionChapters { content } => {
+                    chapter_panel = Some(content);
+                },
+                response::video_details::EngagementPanelRenderer::EngagementPanelCommentsSection { header } => {
+                    comment_panel = Some(header);
+                },
+                response::video_details::EngagementPanelRenderer::None => {},
+            }
+        }
 
         let chapters = chapter_panel
             .map(|chapters| {
@@ -391,7 +378,7 @@ impl MapResponse<Paginator<Comment>> for response::VideoComments {
         ctx: &MapRespCtx<'_>,
     ) -> Result<MapResult<Paginator<Comment>>, ExtractionError> {
         let received_endpoints = self.on_response_received_endpoints;
-        let mut warnings = Vec::new();
+        let mut warnings = received_endpoints.warnings;
 
         let mut comments = Vec::new();
         let mut comment_count = None;
@@ -405,74 +392,105 @@ impl MapResponse<Paginator<Comment>> for response::VideoComments {
             HashMap::new()
         };
 
-        received_endpoints.c.into_iter().for_each(|citem| {
+        for citem in received_endpoints.c {
             let mut items = citem.append_continuation_items_action.continuation_items;
             warnings.append(&mut items.warnings);
-            items.c.into_iter().for_each(|item| match item {
-                response::video_details::CommentListItem::CommentThreadRenderer(thread) => {
-                    if let Some(comment) = thread.comment {
+            for item in items.c {
+                match item {
+                    response::video_details::CommentListItem::CommentThreadRenderer(thread) => {
+                        if let Some(comment) = thread.comment {
+                            comments.push(map_comment(
+                                comment.comment_renderer,
+                                Some(thread.replies),
+                                thread.rendering_priority,
+                                ctx.lang,
+                                &mut warnings,
+                            ));
+                        } else if let Some(vm) = thread.comment_view_model {
+                            if let Some(c) = map_comment_vm(
+                                vm.comment_view_model,
+                                &mut mutations,
+                                Some(thread.replies),
+                                thread.rendering_priority,
+                                ctx.lang,
+                                &mut warnings,
+                            ) {
+                                comments.push(c);
+                            }
+                        } else {
+                            warnings.push(
+                                "comment does not contain comment or commentViewModel field".to_owned(),
+                            );
+                        }
+                    }
+                    response::video_details::CommentListItem::CommentRenderer(comment) => {
                         comments.push(map_comment(
-                            comment.comment_renderer,
-                            Some(thread.replies),
-                            thread.rendering_priority,
+                            comment,
+                            None,
+                            response::video_details::CommentPriority::RenderingPriorityUnknown,
                             ctx.lang,
                             &mut warnings,
                         ));
-                    } else if let Some(vm) = thread.comment_view_model {
+                    }
+                    response::video_details::CommentListItem::CommentViewModel(vm) => {
                         if let Some(c) = map_comment_vm(
-                            vm.comment_view_model,
+                            vm,
                             &mut mutations,
-                            Some(thread.replies),
-                            thread.rendering_priority,
+                            None,
+                            response::video_details::CommentPriority::RenderingPriorityUnknown,
                             ctx.lang,
                             &mut warnings,
                         ) {
                             comments.push(c);
                         }
-                    } else {
-                        warnings.push(
-                            "comment does not contain comment or commentViewModel field".to_owned(),
-                        );
+                    }
+                    response::video_details::CommentListItem::ContinuationItemRenderer(cont) => {
+                        if ctoken.is_none() {
+                            ctoken = cont.into_token();
+                        }
+                    }
+                    response::video_details::CommentListItem::CommentsHeaderRenderer { count_text } => {
+                        comment_count = count_text
+                            .and_then(|txt| util::parse_numeric_or_warn::<u64>(&txt, &mut warnings));
                     }
                 }
-                response::video_details::CommentListItem::CommentRenderer(comment) => {
-                    comments.push(map_comment(
-                        comment,
-                        None,
-                        response::video_details::CommentPriority::RenderingPriorityUnknown,
-                        ctx.lang,
-                        &mut warnings,
-                    ));
-                }
-                response::video_details::CommentListItem::CommentViewModel(vm) => {
-                    if let Some(c) = map_comment_vm(
-                        vm,
-                        &mut mutations,
-                        None,
-                        response::video_details::CommentPriority::RenderingPriorityUnknown,
-                        ctx.lang,
-                        &mut warnings,
-                    ) {
-                        comments.push(c);
-                    }
-                }
-                response::video_details::CommentListItem::ContinuationItemRenderer(cont) => {
-                    if ctoken.is_none() {
-                        ctoken = cont.into_token();
-                    }
-                }
-                response::video_details::CommentListItem::CommentsHeaderRenderer { count_text } => {
-                    comment_count = count_text
-                        .and_then(|txt| util::parse_numeric_or_warn::<u64>(&txt, &mut warnings));
-                }
-            });
-        });
+            }
+        }
 
         Ok(MapResult {
             c: Paginator::new(comment_count, comments, ctoken),
             warnings,
         })
     }
+}
+
+/// The accessibility text of the like button, which contains the like count
+fn like_text(buttons: Vec<TopLevelButton>) -> Option<String> {
+    for button in buttons {
+        let (icon, text) = match button {
+            TopLevelButton::ToggleButtonRenderer(button) => {
+                (button.default_icon.icon_type, button.accessibility_data)
+            }
+            TopLevelButton::SegmentedLikeDislikeButtonRenderer { like_button } => {
+                let button = like_button.toggle_button_renderer;
+                (button.default_icon.icon_type, button.accessibility_data)
+            }
+            TopLevelButton::SegmentedLikeDislikeButtonViewModel {
+                like_button_view_model,
+            } => {
+                let toggle = like_button_view_model
+                    .like_button_view_model
+                    .toggle_button_view_model
+                    .toggle_button_view_model;
+                let button = toggle.default_button_view_model.button_view_model;
+                (IconType::Like, button.accessibility_text)
+            }
+        };
+        if icon == IconType::Like {
+            return Some(text);
+        }
+    }
+    None
 }
 
 fn map_recommendations(
@@ -570,7 +588,7 @@ fn map_comment(
             Some(txt) => util::parse_numeric_or_warn(&txt, warnings),
             None => Some(0),
         },
-        reply_count: c.reply_count as u32,
+        reply_count: u32::try_from(c.reply_count).unwrap_or(u32::MAX),
         replies: Paginator::new(Some(c.reply_count), replies, reply_ctoken),
         by_owner: c.author_is_channel_owner,
         pinned: priority.into(),
@@ -593,9 +611,7 @@ fn map_comment_vm(
 ) -> Option<Comment> {
     let (replies, reply_ctoken) = map_replies(replies, lang, warnings);
 
-    let ce = if let Some(Payload::CommentEntityPayload(ce)) = mutations.remove(&vm.comment_key) {
-        ce
-    } else {
+    let Some(Payload::CommentEntityPayload(ce)) = mutations.remove(&vm.comment_key) else {
         warnings.push(format!(
             "comment `{}` does not have entity payload (key: `{}`)",
             vm.comment_id, vm.comment_key
@@ -688,13 +704,10 @@ fn map_comment_vm(
     })
 }
 
-/// rustpiped patch: the uploader of a collaboration video. YouTube sends no
-/// `title` then, only an `attributedTitle` ("A and B") whose tap opens a
+/// The uploader of a collaboration video. YouTube sends no `title` then, only an `attributedTitle` ("A and B") whose tap opens a
 /// dialog listing each collaborator; the first one is the uploader link,
 /// the whole text the name shown.
-fn collab_owner(
-    attributed_title: Option<&serde_json::Value>,
-) -> Option<crate::serializer::text::TextComponent> {
+fn collab_owner(attributed_title: Option<&serde_json::Value>) -> Option<TextComponent> {
     let title = attributed_title?;
     let text = title.get("content")?.as_str()?.to_owned();
     let first = title
@@ -705,16 +718,16 @@ fn collab_owner(
         .pointer("/commandRuns/0/onTap/innertubeCommand/browseEndpoint/browseId")?
         .as_str()?
         .to_owned();
-    Some(crate::serializer::text::TextComponent::Browse {
+    Some(TextComponent::Browse {
         text,
-        page_type: response::url_endpoint::PageType::Channel,
+        page_type: PageType::Channel,
         browse_id,
         verification: Verification::None,
     })
 }
 
-/// rustpiped patch: the first avatar of a collaboration video's avatar
-/// stack (the uploader's), for the channel thumbnail.
+/// The first avatar of a collaboration video's avatar stack (the uploader's),
+/// for the channel thumbnail.
 fn collab_avatar(avatar_stack: Option<&serde_json::Value>) -> response::Thumbnails {
     let thumbnails = avatar_stack
         .and_then(|stack| {
@@ -754,6 +767,7 @@ mod tests {
     use rstest::rstest;
 
     use crate::client::{response, MapRespCtx, MapResponse};
+    use crate::error::ExtractionError;
     use crate::util::tests::TESTFILES;
 
     #[rstest]
@@ -797,7 +811,7 @@ mod tests {
         let err = details.map_response(&MapRespCtx::test("")).unwrap_err();
         assert!(matches!(
             err,
-            crate::error::ExtractionError::NotFound { .. }
+            ExtractionError::NotFound { .. }
         ));
     }
 
@@ -823,5 +837,59 @@ mod tests {
         insta::assert_ron_snapshot!(format!("map_comments_{name}"), map_res.c, {
             ".items[].publish_date" => "[date]",
         });
+    }
+    #[test]
+    fn unknown_comment_endpoint_warns() {
+        let comments: response::VideoComments = serde_json::from_str(
+            r#"{"onResponseReceivedEndpoints": [{"renamedItemsAction": {}}]}"#,
+        )
+        .unwrap();
+        let map_res = comments.map_response(&MapRespCtx::test("")).unwrap();
+        assert_eq!(map_res.warnings.len(), 1);
+    }
+    #[test]
+    fn video_details_without_engagement_panels() {
+        let json_path = path!(*TESTFILES / "video_details" / "video_details_mv.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        json.as_object_mut().unwrap().remove("engagementPanels");
+
+        let details: response::VideoDetails = serde_json::from_value(json).unwrap();
+        let map_res = details
+            .map_response(&MapRespCtx::test("ZeerrnuLi5E"))
+            .unwrap();
+        assert!(!map_res.c.recommended.items.is_empty());
+        assert!(map_res.c.chapters.is_empty());
+    }
+
+    /// The avatar then comes from the author's `avatarThumbnailUrl`
+    #[test]
+    fn comment_avatar_without_image() {
+        let json_path =
+            path!(*TESTFILES / "video_details" / "comments_20240401_frameworkupd.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let mutations = json
+            .pointer_mut("/frameworkUpdates/entityBatchUpdate/mutations")
+            .and_then(serde_json::Value::as_array_mut)
+            .unwrap();
+        for mutation in mutations {
+            if let Some(avatar) = mutation
+                .pointer_mut("/payload/commentEntityPayload/avatar")
+                .and_then(serde_json::Value::as_object_mut)
+            {
+                avatar.remove("image");
+            }
+        }
+
+        let comments: response::VideoComments = serde_json::from_value(json).unwrap();
+        let map_res = comments.map_response(&MapRespCtx::test("")).unwrap();
+        assert!(map_res.warnings.is_empty(), "{:?}", map_res.warnings);
+        assert!(!map_res.c.items.is_empty());
+        for comment in map_res.c.items {
+            assert_eq!(comment.author.unwrap().avatar.len(), 1);
+        }
     }
 }

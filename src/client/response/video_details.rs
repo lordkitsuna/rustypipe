@@ -1,5 +1,3 @@
-#![allow(clippy::enum_variant_names)]
-
 use serde::Deserialize;
 use serde_with::rust::deserialize_ignore_any;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
@@ -31,6 +29,7 @@ pub(crate) struct VideoDetails {
     /// Video ID
     pub current_video_endpoint: Option<CurrentVideoEndpoint>,
     /// Video chapters + comment section
+    #[serde(default)]
     pub engagement_panels: MapResult<Vec<EngagementPanel>>,
     pub response_context: ResponseContext,
 }
@@ -225,17 +224,17 @@ pub(crate) struct VideoOwner {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct VideoOwnerRenderer {
-    /// rustpiped patch: absent on collaboration videos (see
+    /// Absent on collaboration videos (see
     /// `attributed_title`).
     #[serde(default)]
     pub title: Option<TextComponent>,
     #[serde(default)]
     pub thumbnail: Thumbnails,
-    /// rustpiped patch: a collaboration video names its channels here
+    /// A collaboration video names its channels here
     /// ("A and B", with a dialog listing each collaborator).
     #[serde(default)]
     pub attributed_title: Option<serde_json::Value>,
-    /// rustpiped patch: the collaborators' avatars.
+    /// The collaborators' avatars
     #[serde(default)]
     pub avatar_stack: Option<serde_json::Value>,
     #[serde_as(as = "Option<Text>")]
@@ -309,7 +308,8 @@ pub(crate) enum ItemSection {
         #[serde_as(as = "VecSkipError<_>")]
         contents: Vec<ItemSectionCommentCount>,
     },
-    CommentItemSection {
+    #[serde(rename = "comment-item-section")]
+    CommentContinuation {
         #[serde_as(as = "VecSkipError<_>")]
         contents: Vec<ItemSectionComments>,
     },
@@ -725,7 +725,10 @@ pub(crate) struct CommentEntityPayload {
     #[serde_as(as = "DefaultOnError")]
     pub author: Option<CommentAuthor>,
     pub toolbar: CommentToolbar,
+    /// Present without an image on newer pages, see
+    /// [`CommentAuthor::avatar_thumbnail_url`]
     #[serde(default)]
+    #[serde_as(as = "DefaultOnError")]
     pub avatar: ImageView,
 }
 

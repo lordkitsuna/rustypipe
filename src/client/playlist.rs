@@ -42,7 +42,7 @@ impl RustyPipeQuery {
             inner.string(3, "CADCBgIIAA%3D%3D");
             inner.string(35, playlist_id);
             let mut outer = util::ProtoBuilder::new();
-            outer.embedded(80226972, inner);
+            outer.embedded(80_226_972, inner);
             let token = outer.to_base64();
 
             playlist.videos = self
@@ -126,9 +126,12 @@ impl MapResponse<Playlist> for response::Playlist {
         let (name, playlist_id, channel, n_videos_txt, description2, thumbnails2, last_update_txt2) =
             match header {
                 response::playlist::Header::PlaylistHeaderRenderer(header_renderer) => {
-                    let mut byline = header_renderer.byline;
-                    let last_update_txt = byline
-                        .try_swap_remove(1)
+                    // video count, view count (may be absent), last update
+                    let last_update_txt = header_renderer
+                        .byline
+                        .into_iter()
+                        .skip(1)
+                        .next_back()
                         .map(|b| b.playlist_byline_renderer.text);
 
                     (
@@ -149,7 +152,7 @@ impl MapResponse<Playlist> for response::Playlist {
                 }
                 response::playlist::Header::PageHeaderRenderer(content_renderer) => {
                     let h = content_renderer.content.page_header_view_model;
-                    let rows = h.metadata.content_metadata_view_model.metadata_rows;
+                    let rows = h.metadata.content_metadata_view_model.into_text_rows();
                     let n_videos_txt = rows
                         .get(1)
                         .and_then(|r| r.metadata_parts.get(1))
@@ -219,18 +222,16 @@ impl MapResponse<Playlist> for response::Playlist {
             .ok_or(ExtractionError::InvalidData(Cow::Borrowed(
                 "no thumbnail found",
             )))?;
-        let last_update = last_update_txt
-            .as_deref()
-            .or(last_update_txt2.as_deref())
-            .and_then(|txt| {
-                timeago::parse_textual_date_or_warn(
-                    ctx.lang,
-                    ctx.utc_offset,
-                    txt,
-                    &mut mapper.warnings,
-                )
-                .map(OffsetDateTime::date)
-            });
+        let last_update_txt = last_update_txt.or(last_update_txt2);
+        let last_update = last_update_txt.as_deref().and_then(|txt| {
+            timeago::parse_textual_date_or_warn(
+                ctx.lang,
+                ctx.utc_offset,
+                txt,
+                &mut mapper.warnings,
+            )
+            .map(OffsetDateTime::date)
+        });
 
         Ok(MapResult {
             c: Playlist {
@@ -296,5 +297,25 @@ mod tests {
             ".last_update" => "[date]",
             ".videos.items[].publish_date" => "[date]",
         });
+    }
+    /// Without a sidebar the date comes from the header, after the view count
+    #[test]
+    fn last_update_from_header() {
+        let json_path = path!(*TESTFILES / "playlist" / "playlist_long.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        json.as_object_mut().unwrap().remove("sidebar");
+
+        let playlist: response::Playlist = serde_json::from_value(json).unwrap();
+        let map_res = playlist
+            .map_response(&MapRespCtx::test("PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ"))
+            .unwrap();
+        assert!(map_res.warnings.is_empty(), "{:?}", map_res.warnings);
+        assert_eq!(
+            map_res.c.last_update_txt.as_deref(),
+            Some("Last updated on Sep 1, 2022")
+        );
+        assert!(map_res.c.last_update.is_some());
     }
 }
