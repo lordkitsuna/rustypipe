@@ -144,8 +144,20 @@ impl RustyPipe {
     }
 
     /// Execute the given http request, returning the response body as a string.
+    ///
+    /// Also repeated if the body does not arrive completely.
     pub(super) async fn http_request_txt(&self, request: &Request) -> Result<String, Error> {
-        util::read_text(self.http_request_estatus(request).await?).await
+        let mut n_retries = 0;
+        loop {
+            let response = self.http_request_estatus(request).await?;
+            match util::read_text(response).await {
+                Err(Error::Http(reason)) if n_retries < self.inner.n_http_retries => {
+                    retry_pause(n_retries, &reason).await;
+                    n_retries += 1;
+                }
+                res => return res,
+            }
+        }
     }
 
     /// Get the version string (e.g. `rustypipe-botguard 0.1.1`) of the used botguard binary

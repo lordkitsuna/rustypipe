@@ -1,5 +1,6 @@
 //! Offline tests of the requests the client builds, and live ones of what it extracts
 
+use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -494,6 +495,33 @@ async fn requests_are_repeated_after_a_timeout() {
         let connections = std::iter::from_fn(|| listener.accept().ok()).count();
         assert_eq!(connections, n_retries as usize + 1);
     }
+}
+
+/// A local server that gives each connection the next of `answers`; returns its address
+fn answering_server(answers: &'static [&'static str]) -> String {
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/", listener.local_addr().unwrap());
+    thread::spawn(move || {
+        for answer in answers {
+            let (mut stream, _) = listener.accept().unwrap();
+            let read = stream.read(&mut [0; 4096]).unwrap();
+            assert_ne!(read, 0, "a request was sent");
+            stream.write_all(answer.as_bytes()).unwrap();
+        }
+    });
+    url
+}
+
+/// The connection is lost in the middle of the first answer
+#[tokio::test]
+async fn requests_are_repeated_after_half_an_answer() {
+    let url = answering_server(&[
+        "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhe",
+        "HTTP/1.1 200 OK\r\nContent-Length: 5\r\nConnection: close\r\n\r\nhello",
+    ]);
+    let rp = offline_client().await;
+    let request = rp.inner.http.get(url).build().unwrap();
+    assert_eq!(rp.http_request_txt(&request).await.unwrap(), "hello");
 }
 
 /// A storage that notices when two writes overlap

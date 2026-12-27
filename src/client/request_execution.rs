@@ -73,6 +73,12 @@ fn redacted_body(body: &str) -> String {
         .into_owned()
 }
 
+/// Whether a request is repeated after an attempt that got an answer and failed with
+/// `error`. An HTTP error means here that the answer did not arrive completely.
+fn is_recoverable(error: &Error) -> bool {
+    error.should_retry() || matches!(error, Error::Http(_))
+}
+
 impl RustyPipeQuery {
     /// Execute a request to the YouTube API, then deobfuscate and map the response.
     ///
@@ -125,7 +131,12 @@ impl RustyPipeQuery {
         let response = self.client.http_request_after_timeouts(&request).await?;
 
         let status = response.status();
-        let body = util::read_text(response).await?;
+        let (body, read_error) = match util::read_text(response).await {
+            Ok(body) => (body, None),
+            // The body did not arrive completely; a status that is an error says enough
+            Err(e @ Error::Http(_)) => (String::new(), Some(e)),
+            Err(e) => return Err(e),
+        };
         tracing::debug!("fetched {} bytes from YT", body.len());
         if ctype == ClientType::Desktop && status.is_success() {
             self.store_consistency_token(&body);
@@ -146,6 +157,8 @@ impl RustyPipeQuery {
                 StatusCode::UNAUTHORIZED => Error::Auth(AuthError::NoLogin),
                 _ => Error::HttpStatus(status.as_u16(), error_msg.unwrap_or_default()),
             })
+        } else if let Some(e) = read_error {
+            Err(e)
         } else {
             match serde_json::from_str::<R>(&body) {
                 Ok(deserialized) => match deserialized.map_response(&ctx) {
@@ -191,7 +204,7 @@ impl RustyPipeQuery {
             let err = match &resp.res {
                 Ok(_) => return Ok(resp),
                 Err(e) => {
-                    if !e.should_retry() {
+                    if !is_recoverable(e) {
                         return Ok(resp);
                     }
                     e
@@ -199,8 +212,8 @@ impl RustyPipeQuery {
             };
 
             // Remove the used visitor data from cache if the request resulted in a recoverable error
-            // A login keeps its ID, as a browser does
-            if self.login_key(ctype).is_none() {
+            // A login keeps its ID, as a browser does. A lost connection says nothing about the ID.
+            if !matches!(err, Error::Http(_)) && self.login_key(ctype).is_none() {
                 self.remove_visitor_data(&resp.visitor_data);
             }
 
@@ -388,6 +401,13 @@ mod tests {
             redacted_body(body),
             r#"{"visitorData":"[redacted]","a":[{"encryptedTokenJarContents":"[redacted]"}],"b":"c","poToken":"[redacted]"}"#
         );
+    }
+
+    #[test]
+    fn incomplete_answers_are_fetched_again() {
+        assert!(is_recoverable(&Error::Http("timeout".into())), "timeout");
+        assert!(is_recoverable(&Error::HttpStatus(500, "".into())), "500");
+        assert!(!is_recoverable(&Error::HttpStatus(403, "".into())), "403");
     }
 
     /// The body of `RustyPipeQuery::drm_license`
