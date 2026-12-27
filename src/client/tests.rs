@@ -13,6 +13,7 @@ use tracing_test::traced_test;
 
 use crate::cache::CacheStorage;
 use crate::error::{AuthError, Error};
+use crate::model::WatchLink;
 
 use super::client_cache::{CacheEntry, ClientData};
 use super::login_cookie::AuthCookie;
@@ -637,6 +638,13 @@ fn a_damaged_cache_is_not_quoted_in_the_log() {
         .unwrap();
     assert!(logs_contain("could not deserialize the cache"));
     assert!(!logs_contain("SECRET"));
+}
+
+#[test]
+fn a_watch_link_hides_its_values() {
+    let link = WatchLink::new(Some("SECRET".to_owned()), Some("SECRET".to_owned()));
+    let debug = format!("{link:?}");
+    assert!(!debug.contains("SECRET"), "{debug}");
 }
 
 /// The client-wide login may be replaced while a request is under way

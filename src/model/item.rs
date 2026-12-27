@@ -100,7 +100,7 @@ pub struct VideoItem {
 ///
 /// The browser repeats both values when the link is clicked. They belong to the
 /// answer they came with: only use them for requests of the same login.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct WatchLink {
     /// The link's `watchEndpoint.playerParams` (only some links have one)
@@ -110,6 +110,12 @@ pub struct WatchLink {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub click_tracking_params: Option<String>,
 }
+
+util::debug_redacted!(
+    WatchLink,
+    shown: [],
+    secret: [player_params, click_tracking_params]
+);
 
 impl WatchLink {
     /// Create a link from its values, e.g. after storing them elsewhere
