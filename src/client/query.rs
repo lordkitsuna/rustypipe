@@ -22,8 +22,8 @@ pub(super) struct RustyPipeOpts {
     pub(super) strict: bool,
     pub(super) auth: Option<bool>,
     pub(super) visitor_data: Option<String>,
-    /// Per-query login cookie (patch 11); replaces every client-wide
-    /// credential while set.
+    /// Per-query login cookie; replaces every client-wide credential
+    /// while set.
     pub(super) auth_cookie_override: Option<Arc<AuthCookie>>,
 }
 
@@ -212,7 +212,7 @@ impl RustyPipeQuery {
     }
 
     /// Use a caller-owned login cookie for this query instead of the
-    /// client-wide credentials (patch 11).
+    /// client-wide credentials.
     ///
     /// The cookie authenticates browser-based clients (Desktop,
     /// DesktopMusic, Mobile) whenever authentication is on for the query

@@ -21,7 +21,6 @@ impl RustyPipeQuery {
     ///
     /// # Parameters
     /// - `ctype`: Client type (`Desktop`, `DesktopMusic`, `Android`, ...)
-    /// - `method`: HTTP method
     /// - `endpoint`: YouTube API endpoint (`https://www.youtube.com/youtubei/v1/<XYZ>?key=...`)
     /// - `visitor_data`: YouTube visitor data ID
     pub(super) async fn request_builder(
@@ -148,7 +147,7 @@ impl RustyPipeQuery {
     }
 
     /// A desktop WEB request as the browser of [`browser_profile`] sends it
-    /// (rustpiped patch 21; header set of capture 2026-12-24).
+    /// (header set of capture 2026-12-24).
     async fn desktop_request_builder(
         &self,
         endpoint: &str,

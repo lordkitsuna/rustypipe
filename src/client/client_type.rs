@@ -66,7 +66,7 @@ pub enum ClientType {
     ///
     /// - no obfuscated stream URLs
     Ios,
-    /// Client used by the YouTube app on Apple Vision Pro (renard patch 19)
+    /// Client used by the YouTube app on Apple Vision Pro
     ///
     /// - no obfuscated stream URLs
     /// - its stream URLs serve the whole file without a PO token (the IOS
@@ -104,8 +104,8 @@ pub struct InnertubeClientIdentity {
 
 /// The Innertube client identity for `ctype` (see [`InnertubeClientIdentity`]).
 ///
-/// The values mirror `get_context` and `user_agent` below; keep the three
-/// in sync when bumping client versions.
+/// The values mirror those of `RustyPipeQuery::get_context`: change both
+/// together.
 pub fn innertube_client_identity(ctype: ClientType) -> InnertubeClientIdentity {
     match ctype {
         ClientType::Desktop => InnertubeClientIdentity {

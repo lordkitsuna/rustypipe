@@ -10,7 +10,7 @@ use super::endpoints::{CONSENT_COOKIE, YOUTUBE_HOME_URL};
 use super::{browser_profile, ClientType, RustyPipeQuery};
 
 impl RustyPipeQuery {
-    /// Sends one playback report (rustpiped patch 22): `url` is a
+    /// Sends one playback report: `url` is a
     /// [`crate::model::PlaybackTracking`] URL with the player's report
     /// parameters added. A GET from the desktop browser of
     /// [`browser_profile`], with this query's login cookie when it is

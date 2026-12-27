@@ -10,7 +10,7 @@ use serde::Serialize;
 use time::UtcOffset;
 
 use crate::error::{AuthError, Error, ExtractionError};
-use crate::report::{Level, Report};
+use crate::report::{HTTPRequest, Level, Report};
 use crate::serializer::MapResult;
 use crate::util;
 
@@ -192,7 +192,6 @@ impl RustyPipeQuery {
     /// - `id`: ID of the requested entity (Video ID, Channel ID, ...).
     ///   The ID is included in reports and is also passed to the mapper for validating the response.
     ///   Set it to an empty string if you are not requesting an entity with an ID.
-    /// - `method`: HTTP method
     /// - `endpoint`: YouTube API endpoint (`https://www.youtube.com/youtubei/v1/<XYZ>?key=...`)
     /// - `body`: Serializable request body to be sent in json format
     /// - `ctx_src`: Context source (additional parameters for fetching and mapping, used to build the MapRespCtx)
@@ -215,9 +214,6 @@ impl RustyPipeQuery {
             .execute_request_inner::<R, M, B>(ctype, id, endpoint, body, &ctx_src)
             .await?;
         let request = req_res.request;
-
-        // Uncomment to debug response text
-        // println!("{}", &req_res.body);
 
         let (level, error, msgs, res) = match req_res.res {
             Ok(mapres) => {
@@ -247,7 +243,7 @@ impl RustyPipeQuery {
                     error,
                     msgs,
                     deobf_data: ctx_src.deobf.cloned(),
-                    http_request: crate::report::HTTPRequest {
+                    http_request: HTTPRequest {
                         url: request.url().as_str(),
                         method: request.method().as_str(),
                         req_header: Some(
@@ -291,7 +287,6 @@ impl RustyPipeQuery {
     /// - `id`: ID of the requested entity (Video ID, Channel ID, ...).
     ///   The ID is included in reports and is also passed to the mapper for validating the response.
     ///   Set it to an empty string if you are not requesting an entity with an ID.
-    /// - `method`: HTTP method
     /// - `endpoint`: YouTube API endpoint (`https://www.youtube.com/youtubei/v1/<XYZ>?key=...`)
     /// - `body`: Serializable request body to be sent in json format
     pub(super) async fn execute_request<

@@ -13,7 +13,7 @@ use crate::util;
 use crate::util::VisitorDataCache;
 
 use super::client_cache::CacheHolder;
-use super::consistency;
+use super::consistency::ConsistencyTokens;
 use super::po_token::BotguardCfg;
 use super::query::RustyPipeOpts;
 use super::response;
@@ -38,7 +38,7 @@ pub(super) struct RustyPipeRef {
     pub(super) default_opts: RustyPipeOpts,
     pub(super) user_agent: Cow<'static, str>,
     pub(super) visitor_data_cache: VisitorDataCache,
-    pub(super) consistency_tokens: consistency::ConsistencyTokens,
+    pub(super) consistency_tokens: ConsistencyTokens,
     pub(super) botguard: Option<BotguardCfg>,
 }
 

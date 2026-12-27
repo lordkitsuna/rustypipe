@@ -6,13 +6,13 @@ use serde::Serialize;
 
 use crate::param::{Country, Language};
 
-use super::browser;
+use super::browser::BrowserClientInfo;
 use super::client_type::{
     ANDROID_CLIENT_VERSION, ANDROID_VERSION, IOS_CLIENT_VERSION, IOS_DEVICE_MODEL,
     IOS_VERSION_BUILD, VISIONOS_CLIENT_VERSION, VISIONOS_DEVICE_MAKE, VISIONOS_DEVICE_MODEL,
     VISIONOS_OS_NAME, VISIONOS_OS_VERSION,
 };
-use super::consistency;
+use super::consistency::ConsistencyTokenJar;
 use super::endpoints::{YOUTUBE_MOBILE_HOME_URL, YOUTUBE_MUSIC_HOME_URL, YOUTUBE_TV_URL};
 use super::{browser_profile, ClientType, RustyPipeQuery};
 
@@ -83,13 +83,13 @@ impl Default for ClientInfo<'_> {
     }
 }
 
-/// `context.client`: the desktop WEB client describes its browser
-/// (rustpiped patch 21), the others send their fixed fields.
+/// `context.client`: the desktop WEB client describes its browser, the
+/// others send their fixed fields.
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
 enum ContextClient<'a> {
     Plain(ClientInfo<'a>),
-    Browser(Box<browser::BrowserClientInfo<'a>>),
+    Browser(Box<BrowserClientInfo<'a>>),
 }
 
 impl<'a> From<ClientInfo<'a>> for ContextClient<'a> {
@@ -104,7 +104,7 @@ pub(super) struct RequestYT {
     use_ssl: bool,
     /// only sent by the desktop client, whose page always sends the list
     #[serde(skip_serializing_if = "Option::is_none")]
-    consistency_token_jars: Option<Vec<consistency::ConsistencyTokenJar>>,
+    consistency_token_jars: Option<Vec<ConsistencyTokenJar>>,
     internal_experiment_flags: Vec<String>,
 }
 
@@ -197,7 +197,7 @@ impl RustyPipeQuery {
 
         match ctype {
             ClientType::Desktop => YTContext {
-                client: ContextClient::Browser(Box::new(browser::BrowserClientInfo::new(
+                client: ContextClient::Browser(Box::new(BrowserClientInfo::new(
                     &browser_profile(),
                     page.path.unwrap_or("/"),
                     page.client_screen,

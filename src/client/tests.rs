@@ -16,7 +16,7 @@ use super::{
     WebPage, CONSENT_COOKIE,
 };
 
-// ── Per-call credentials (patch 11) — offline ──────────────────────
+// ── Per-call credentials — offline ──────────────────────
 // Fake cookie values only; nothing here is a credential.
 
 const USER_COOKIE: &str = "SAPISID=user-sapisid; SID=user-sid";

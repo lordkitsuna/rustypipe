@@ -1,5 +1,7 @@
 //! Login cookies of the web clients: client-wide, or owned by the caller
 
+use std::fmt;
+
 use once_cell::sync::Lazy;
 use regex::Regex;
 use reqwest::header;
@@ -53,8 +55,7 @@ impl AuthCookie {
 
 /// A YouTube login cookie owned by the caller and attached to individual
 /// queries with
-/// [`RustyPipeQuery::user_auth_cookie`](super::RustyPipeQuery::user_auth_cookie) (rustpiped patch 11:
-/// per-call credentials).
+/// [`RustyPipeQuery::user_auth_cookie`](super::RustyPipeQuery::user_auth_cookie).
 ///
 /// Unlike [`RustyPipe::user_auth_set_cookie`], it is never stored in the
 /// client cache or written to the storage directory, and a query carrying
@@ -97,8 +98,8 @@ impl UserAuthCookie {
     }
 }
 
-impl std::fmt::Debug for UserAuthCookie {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl fmt::Debug for UserAuthCookie {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("UserAuthCookie")
             .field("cookie_len", &self.0.cookie.len())
             .field("has_session_headers", &self.has_session_headers())
@@ -177,7 +178,7 @@ impl RustyPipe {
     /// Resolve the session headers of a caller-owned login cookie (one
     /// request to the YouTube website). Fails with an authentication error
     /// when YouTube does not accept the cookie as logged in, so this also
-    /// checks the cookie. Nothing is cached or stored (patch 11).
+    /// checks the cookie. Nothing is cached or stored.
     pub async fn user_auth_resolve_cookie(
         &self,
         cookie: &UserAuthCookie,

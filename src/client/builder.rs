@@ -17,7 +17,7 @@ use crate::report::{FileReporter, Reporter, DEFAULT_REPORT_DIR};
 use crate::util::VisitorDataCache;
 
 use super::client_cache::{CacheData, CacheHolder};
-use super::consistency;
+use super::consistency::ConsistencyTokens;
 use super::po_token::{detect_botguard_bin, BotguardCfg};
 use super::query::{local_tz_offset, validate_country, RustyPipeOpts};
 use super::rusty_pipe::RustyPipeRef;
@@ -186,7 +186,7 @@ impl RustyPipeBuilder {
                 default_opts: self.default_opts,
                 user_agent,
                 visitor_data_cache,
-                consistency_tokens: consistency::ConsistencyTokens::default(),
+                consistency_tokens: ConsistencyTokens::default(),
                 botguard,
             }),
         })
@@ -273,7 +273,7 @@ impl RustyPipeBuilder {
 
     /// Set the user agent used for making requests to the web API.
     ///
-    /// **Default value**: `Mozilla/5.0 (X11; Linux x86_64; rv:102.0) Gecko/20100101 Firefox/102.0`
+    /// **Default value**: `Mozilla/5.0 (X11; Linux x86_64; rv:128.0) Gecko/20100101 Firefox/128.0`
     /// (Firefox ESR on Debian)
     #[must_use]
     pub fn user_agent<S: Into<String>>(mut self, user_agent: S) -> Self {

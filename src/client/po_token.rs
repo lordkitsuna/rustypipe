@@ -2,8 +2,10 @@
 
 use std::ffi::OsString;
 use std::path::PathBuf;
+use std::time::Instant;
 
 use time::OffsetDateTime;
+use tokio::process::Command;
 
 use crate::error::{Error, ExtractionError};
 
@@ -78,8 +80,8 @@ impl RustyPipeQuery {
             .as_ref()
             .ok_or(ExtractionError::Botguard("not enabled".into()))?;
 
-        let start = std::time::Instant::now();
-        let cmd = tokio::process::Command::new(&bg.program)
+        let start = Instant::now();
+        let cmd = Command::new(&bg.program)
             .arg("--snapshot-file")
             .arg(&bg.snapshot_file)
             .arg("--")
