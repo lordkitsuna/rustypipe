@@ -2,13 +2,12 @@ use std::collections::BTreeMap;
 
 use anyhow::{bail, ensure, Context, Result};
 use futures_util::{stream, StreamExt, TryStreamExt};
-use ordered_hash_map::OrderedHashMap;
 use path_macro::path;
 use rustypipe::client::RustyPipe;
 use rustypipe::param::{Language, LANGUAGES};
 use serde::{Deserialize, Serialize};
 
-use crate::util::{self, DICT_DIR};
+use crate::util::{self, Dictionary, DICT_DIR};
 
 type CollectedDates = BTreeMap<Language, BTreeMap<DateCase, String>>;
 
@@ -151,19 +150,28 @@ fn number_order(text: &str, (year, month, day): (u32, u32, u32)) -> Result<Strin
 /// and write the results to `dictionary.json`.
 ///
 /// The ND (no digit) tokens (today, tomorrow) of some languages cannot be
-/// parsed automatically and require manual work.
+/// parsed automatically and require manual work. New ones are printed.
 pub fn write_samples_to_dict() -> Result<()> {
     let json_path = path!(*DICT_DIR / "playlist_samples.json");
     let collected_dates: CollectedDates = util::read_json(&json_path)?;
     let mut dict = util::read_dict()?;
+    add_samples(&mut dict, &collected_dates)?;
+    util::write_dict(dict)
+}
+
+/// Add the words found in the samples to the dictionary.
+///
+/// Words that are already there stay: most month names, the weekdays and "last week" come
+/// from other sources, and some words were added by hand.
+fn add_samples(dict: &mut Dictionary, collected_dates: &CollectedDates) -> Result<()> {
     let langs = dict.keys().copied().collect::<Vec<_>>();
 
     for lang in langs {
         let dict_entry = dict.entry(lang).or_default();
 
-        let mut datestr_tables = vec![util::get_sample(&collected_dates, &lang)?];
+        let mut datestr_tables = vec![util::get_sample(collected_dates, &lang)?];
         for equivalent in &dict_entry.equivalent {
-            datestr_tables.push(util::get_sample(&collected_dates, equivalent)?);
+            datestr_tables.push(util::get_sample(collected_dates, equivalent)?);
         }
 
         let mut num_order = String::new();
@@ -173,12 +181,6 @@ pub fn write_samples_to_dict() -> Result<()> {
             // ND tokens of these languages must be edited manually
             Language::Ja | Language::ZhCn | Language::ZhHk | Language::ZhTw
         );
-
-        dict_entry.months = BTreeMap::new();
-
-        if collect_nd_tokens {
-            dict_entry.timeago_nd_tokens = OrderedHashMap::new();
-        }
 
         for datestr_table in &datestr_tables {
             let get_text = |case: DateCase| {
@@ -225,20 +227,50 @@ pub fn write_samples_to_dict() -> Result<()> {
                         2 => "1D",
                         _ => continue,
                     };
-                    dict_entry.timeago_nd_tokens.insert(word, token.to_owned());
-                }
-
-                if datestr_tables.len() == 1 && dict_entry.timeago_nd_tokens.len() > 2 {
-                    println!(
-                        "INFO: {} has {} nd_tokens. Check manually.",
-                        lang,
-                        dict_entry.timeago_nd_tokens.len()
-                    );
+                    let is_known = dict_entry
+                        .timeago_nd_tokens
+                        .iter()
+                        .any(|(known, value)| *known == word && value == token);
+                    if !is_known {
+                        println!(
+                            "INFO: {lang} has a new nd_token `{word}`: {token}. Check manually."
+                        );
+                        dict_entry.timeago_nd_tokens.insert(word, token.to_owned());
+                    }
                 }
             }
         }
         dict_entry.date_order = num_order;
     }
+    Ok(())
+}
 
-    util::write_dict(dict)
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn samples_do_not_remove_other_words() {
+        let json_path = path!(*DICT_DIR / "playlist_samples.json");
+        let collected_dates: CollectedDates = util::read_json(&json_path).unwrap();
+        let before = util::read_dict().unwrap();
+        let mut dict = util::read_dict().unwrap();
+
+        add_samples(&mut dict, &collected_dates).unwrap();
+
+        for (lang, entry) in &before {
+            for (word, month) in &entry.months {
+                assert_eq!(dict[lang].months.get(word), Some(month), "{lang}: {word}");
+            }
+            for (word, token) in entry.timeago_nd_tokens.iter() {
+                assert!(
+                    dict[lang]
+                        .timeago_nd_tokens
+                        .iter()
+                        .any(|(w, t)| w == word && t == token),
+                    "{lang}: `{word}` is gone"
+                );
+            }
+        }
+    }
 }

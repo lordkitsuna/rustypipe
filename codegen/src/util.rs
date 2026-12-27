@@ -27,7 +27,7 @@ pub static DICT_DIR: Lazy<PathBuf> = Lazy::new(|| path!(*TESTFILES_DIR / "dict")
 /// Get the path of the `src` directory
 pub static SRC_DIR: Lazy<PathBuf> = Lazy::new(|| path!(env!("CARGO_MANIFEST_DIR") / ".." / "src"));
 
-type Dictionary = BTreeMap<Language, DictEntry>;
+pub type Dictionary = BTreeMap<Language, DictEntry>;
 type DictionaryOverride = BTreeMap<Language, DictOverrideEntry>;
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -44,12 +44,13 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
         .with_context(|| format!("could not parse {}", path.display()))
 }
 
-/// Write a value to a pretty-printed JSON file, replacing its content
+/// Write a value to a pretty-printed JSON file, replacing its content.
+///
+/// If the value cannot be serialized, the file stays as it was.
 pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
-    let file =
-        File::create(path).with_context(|| format!("could not create {}", path.display()))?;
-    serde_json::to_writer_pretty(file, value)
-        .with_context(|| format!("could not write {}", path.display()))
+    let json = serde_json::to_string_pretty(value)
+        .with_context(|| format!("could not serialize {}", path.display()))?;
+    fs::write(path, json).with_context(|| format!("could not write {}", path.display()))
 }
 
 /// Write a value to a pretty-printed JSON file like [`write_json`], without the IP address
@@ -266,6 +267,20 @@ mod tests {
         assert_eq!(parse_video_length("2:02"), Some(122));
         assert_eq!(parse_video_length("1:48:18"), Some(6498));
         assert_eq!(parse_video_length("no length"), None);
+    }
+
+    #[test]
+    fn value_that_is_no_json_keeps_the_file() {
+        let path =
+            std::env::temp_dir().join(format!("rustypipe-codegen-{}.json", std::process::id()));
+        write_json(&path, &["old"]).unwrap();
+        // JSON has no lists as keys
+        let res = write_json(&path, &BTreeMap::from([([1, 2], "new")]));
+        let content = read_json::<Vec<String>>(&path);
+        fs::remove_file(&path).unwrap();
+
+        assert!(res.is_err(), "a list became a key");
+        assert_eq!(content.unwrap(), ["old"]);
     }
 
     #[test]
