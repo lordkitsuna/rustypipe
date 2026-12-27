@@ -453,6 +453,24 @@ mod tests {
     }
 
     #[test]
+    fn to_markdown_makes_no_images() {
+        let richtext = RichText(vec![
+            TextComponent::Text {
+                text: "Hi! Look!".to_owned(),
+                style: Style::default(),
+            },
+            TextComponent::Web {
+                text: "Link".to_owned(),
+                url: "https://example.com/x.png".to_owned(),
+            },
+        ]);
+        assert_eq!(
+            richtext.to_markdown(),
+            r"Hi! Look\![Link](https://example.com/x.png)"
+        );
+    }
+
+    #[test]
     fn to_markdown() {
         let richtext = RichText::from(TEXT_SOURCE.clone());
         let markdown = richtext.to_markdown_yt_host("https://piped.kavin.rocks");

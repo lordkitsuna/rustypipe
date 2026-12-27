@@ -53,8 +53,11 @@ pub fn escape_markdown(input: &str) -> String {
 }
 
 pub fn escape_markdown_append(input: &str, buf: &mut String) {
-    for c in input.chars() {
+    let mut chars = input.chars().peekable();
+    while let Some(c) = chars.next() {
         match c {
+            // A link which follows the text would become an image, which loads by itself
+            '!' if chars.peek().is_none() => buf.push_str("\\!"),
             '<' => buf.push_str("&lt;"),
             '>' => buf.push_str("&gt;"),
             '\n' => buf.push_str("<br>"),
