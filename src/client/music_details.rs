@@ -340,22 +340,25 @@ impl MapResponse<MusicRelated> for response::MusicRelated {
             None => MusicListMapper::new(ctx.lang),
         };
 
-        let mut sections = contents.into_iter();
-        if let Some(response::music_item::ItemSection::MusicCarouselShelfRenderer(shelf)) =
-            sections.next()
-        {
-            mapper_tracks.map_response(shelf.contents);
-        }
-
-        for section in sections {
-            match section {
-                response::music_item::ItemSection::MusicShelfRenderer(shelf) => {
-                    mapper.map_response(shelf.contents);
-                }
+        for (i, section) in contents.into_iter().enumerate() {
+            let items = match section {
+                response::music_item::ItemSection::MusicShelfRenderer(shelf) => shelf.contents,
                 response::music_item::ItemSection::MusicCarouselShelfRenderer(shelf) => {
-                    mapper.map_response(shelf.contents);
+                    shelf.contents
                 }
-                _ => {}
+                _ => continue,
+            };
+            // The first shelf has the related tracks, which are rows. Without related tracks
+            // it is one of the others: playlists, artists or albums, which are tiles.
+            let is_tracks = i == 0
+                && !matches!(
+                    items.c.first(),
+                    Some(response::music_item::MusicResponseItem::MusicTwoRowItemRenderer(_))
+                );
+            if is_tracks {
+                mapper_tracks.map_response(items);
+            } else {
+                mapper.map_response(items);
             }
         }
 
@@ -477,5 +480,27 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!("map_music_related", map_res.c);
+    }
+
+    #[test]
+    fn related_without_tracks_keeps_the_first_shelf() {
+        let json_path = path!(*TESTFILES / "music_details" / "related.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut answer: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        answer["contents"]["sectionListRenderer"]["contents"]
+            .as_array_mut()
+            .unwrap()
+            .remove(0);
+
+        let related: response::MusicRelated = serde_json::from_value(answer).unwrap();
+        let map_res: MapResult<MusicRelated> = related.map_response(&MapRespCtx::test("")).unwrap();
+
+        assert!(map_res.warnings.is_empty(), "got {:?}", map_res.warnings);
+        assert_eq!(map_res.c.tracks.len(), 0);
+        assert_eq!(map_res.c.playlists.len(), 10);
+        assert_eq!(map_res.c.other_versions.len(), 4);
+        assert_eq!(map_res.c.artists.len(), 10);
+        assert_eq!(map_res.c.albums.len(), 2);
     }
 }
