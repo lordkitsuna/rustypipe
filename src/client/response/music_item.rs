@@ -262,6 +262,8 @@ pub(crate) struct CoverMusicItem {
     ///
     /// `"Album", " • ", <"Oonagh">` Album variants, new releases
     ///
+    /// `"Album", " • ", <"Oonagh">, " • ", "2022"` Saved albums
+    ///
     /// `"Album", " • ", "2022"` Artist albums
     ///
     /// `"2022"` Artist singles
@@ -1089,8 +1091,11 @@ impl MusicListMapper {
                             // Album on artist page with unknown year
                             (None, None, Some(artists), true) => artists.clone(),
                             // "Album", <"Oonagh"> (Album variants, new releases)
+                            // "Album", <"Oonagh">, "2022" (Saved albums)
                             (Some(atype_txt), Some(p2), _, false) => {
                                 album_type = map_album_type(atype_txt.first_str(), self.lang);
+                                year = subtitle_p3
+                                    .and_then(|p| util::parse_numeric(p.first_str()).ok());
                                 map_artists(Some(p2))
                             }
                             // "Album" (Album variants, no artist)
@@ -1693,6 +1698,26 @@ mod tests {
                 "item {i}"
             );
         }
+    }
+
+    #[test]
+    fn saved_albums_have_a_year() {
+        let json_path = path!(*TESTFILES / "music_userdata" / "saved_albums.json");
+        let json_file = File::open(json_path).unwrap();
+        let answer: serde_json::Value = serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let grid = &answer["continuationContents"]["sectionListContinuation"]["contents"][0];
+        let items = map_items(
+            MusicListMapper::new(Language::En),
+            grid["gridRenderer"]["items"].clone(),
+        );
+        let years: Vec<_> = items
+            .iter()
+            .map(|item| match item {
+                MusicItem::Album(album) => album.year,
+                _ => panic!("got {item:?}"),
+            })
+            .collect();
+        assert_eq!(years, [Some(2022), Some(2011)]);
     }
 
     #[test]
