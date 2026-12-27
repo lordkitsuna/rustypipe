@@ -83,7 +83,7 @@ async fn get_lyrics(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<
             let lyrics = rp.query().music_lyrics(lyrics_id).await?;
             match format {
                 Some(format) => print_data(&lyrics, format, pretty)?,
-                None => println!("{}\n\n{}", lyrics.body, lyrics.footer.blue()),
+                None => anstream::println!("{}\n\n{}", lyrics.body, lyrics.footer.blue()),
             }
         }
         None => eprintln!("no lyrics found"),
@@ -379,8 +379,9 @@ async fn get_channel_info(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::R
         Some(format) => print_data(&info, format, pretty)?,
         None => {
             anstream::println!(
-                "{}\n<b>ID:</b>{}",
+                "{}\n{} {}",
                 "[Channel info]".on_green().black(),
+                "ID:".blue(),
                 info.id
             );
             print_description(Some(info.description));
