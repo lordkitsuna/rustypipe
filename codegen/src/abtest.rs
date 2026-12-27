@@ -292,7 +292,7 @@ pub async fn track_viewcount(rp: &RustyPipeQuery) -> Result<bool> {
             }
         })
         .unwrap_or_else(|| {
-            panic!("could not find track, got {:#?}", &res.items.items);
+            panic!("could not find track, got {:#?}", res.items.items);
         });
 
     Ok(track.view_count.is_some())

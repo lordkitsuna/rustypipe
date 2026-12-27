@@ -1108,7 +1108,7 @@ impl<'a> StreamsMapper<'a> {
             return Err(ExtractionError::InvalidData(
                 format!(
                     "Invalid mime type `{}` in video format {:?}",
-                    &f.mime_type, &f
+                    f.mime_type, f
                 )
                 .into(),
             ));
@@ -1154,7 +1154,7 @@ impl<'a> StreamsMapper<'a> {
             return Err(ExtractionError::InvalidData(
                 format!(
                     "Invalid mime type `{}` in video format {:?}",
-                    &f.mime_type, &f
+                    f.mime_type, f
                 )
                 .into(),
             ));
@@ -1385,7 +1385,7 @@ mod sabr_tests {
 
         let player: response::Player =
             serde_json::from_value(value).expect("fixture deserializes as a player response");
-        let mut map_res = player
+        let map_res = player
             .map_response(&MapRespCtx {
                 id: "dQw4w9WgXcQ",
                 lang: Language::En,

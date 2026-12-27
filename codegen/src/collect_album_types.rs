@@ -49,7 +49,7 @@ pub async fn collect_album_types(concurrency: usize) {
 
                 for (album_type, id) in album_types {
                     let atype_txt = get_album_type(&query, id).await;
-                    println!("collected {}-{:?} ({})", lang, album_type, &atype_txt);
+                    println!("collected {}-{:?} ({})", lang, album_type, atype_txt);
                     data.insert(album_type, atype_txt);
                 }
 
@@ -58,13 +58,13 @@ pub async fn collect_album_types(concurrency: usize) {
                     "collected {}-{:?} ({})",
                     lang,
                     AlbumTypeX::AlbumRow,
-                    &albums_txt
+                    albums_txt
                 );
                 println!(
                     "collected {}-{:?} ({})",
                     lang,
                     AlbumTypeX::SingleRow,
-                    &singles_txt
+                    singles_txt
                 );
                 data.insert(AlbumTypeX::AlbumRow, albums_txt);
                 data.insert(AlbumTypeX::SingleRow, singles_txt);

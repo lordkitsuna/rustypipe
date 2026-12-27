@@ -3298,8 +3298,7 @@ mod tests {
         let err = query
             .request_builder(ClientType::Tv, "player", None)
             .await
-            .err()
-            .expect("an authenticated TV request with a per-call cookie must fail");
+            .expect_err("an authenticated TV request with a per-call cookie must fail");
         assert!(matches!(err, Error::Auth(AuthError::NoLogin)), "{err:?}");
     }
 

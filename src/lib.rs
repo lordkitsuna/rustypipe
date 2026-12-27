@@ -2,7 +2,6 @@
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![forbid(unsafe_code)]
 #![warn(missing_docs, clippy::todo, clippy::dbg_macro)]
-#![allow(warnings)]
 
 //! ## Go to
 //!

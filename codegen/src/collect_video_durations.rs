@@ -296,29 +296,6 @@ async fn get_channel_vlengths(
     Ok(())
 }
 
-#[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
-enum PluralCategory {
-    Zero,
-    One,
-    Two,
-    Few,
-    Many,
-    Other,
-}
-
-impl From<intl_pluralrules::PluralCategory> for PluralCategory {
-    fn from(value: intl_pluralrules::PluralCategory) -> Self {
-        match value {
-            intl_pluralrules::PluralCategory::ZERO => Self::Zero,
-            intl_pluralrules::PluralCategory::ONE => Self::One,
-            intl_pluralrules::PluralCategory::TWO => Self::Two,
-            intl_pluralrules::PluralCategory::FEW => Self::Few,
-            intl_pluralrules::PluralCategory::MANY => Self::Many,
-            intl_pluralrules::PluralCategory::OTHER => Self::Other,
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -328,6 +305,29 @@ mod tests {
 
     use intl_pluralrules::{PluralRuleType, PluralRules};
     use unic_langid::LanguageIdentifier;
+
+    #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
+    enum PluralCategory {
+        Zero,
+        One,
+        Two,
+        Few,
+        Many,
+        Other,
+    }
+
+    impl From<intl_pluralrules::PluralCategory> for PluralCategory {
+        fn from(value: intl_pluralrules::PluralCategory) -> Self {
+            match value {
+                intl_pluralrules::PluralCategory::ZERO => Self::Zero,
+                intl_pluralrules::PluralCategory::ONE => Self::One,
+                intl_pluralrules::PluralCategory::TWO => Self::Two,
+                intl_pluralrules::PluralCategory::FEW => Self::Few,
+                intl_pluralrules::PluralCategory::MANY => Self::Many,
+                intl_pluralrules::PluralCategory::OTHER => Self::Other,
+            }
+        }
+    }
 
     /// Verify that the duration sample set covers all pluralization variants of the languages
     #[test]

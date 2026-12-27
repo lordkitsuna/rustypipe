@@ -1209,12 +1209,13 @@ async fn download_single_file(
         .open(&output_path_tmp)
         .await?;
 
-    let res = if is_gvideo && size.is_some() {
+    let gvideo_size = size.filter(|_| is_gvideo);
+    let res = if let Some(size) = gvideo_size {
         download_chunks_by_param(
             http,
             &mut file,
             url,
-            size.unwrap(),
+            size,
             offset,
             user_agent,
             #[cfg(feature = "indicatif")]
