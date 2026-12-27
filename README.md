@@ -1,5 +1,8 @@
 # ![RustyPipe](https://codeberg.org/ThetaDev/rustypipe/raw/branch/main/notes/logo.svg)
 
+> This is the fork used by [Renard](https://github.com/lordkitsuna/Renard), based on
+> rustypipe 0.11.4. `RENARD-CHANGES.md` lists every change.
+
 [![Current crates.io version](https://img.shields.io/crates/v/rustypipe.svg)](https://crates.io/crates/rustypipe)
 [![License](https://img.shields.io/badge/License-GPL--3-blue.svg?style=flat)](https://opensource.org/licenses/GPL-3.0)
 [![Docs](https://img.shields.io/docsrs/rustypipe/latest?style=flat)](https://docs.rs/rustypipe)

@@ -6,7 +6,7 @@ YouTube's player JavaScript hides two transforms that every web-family client
 longer match YouTube's current player (yt-sabr-4b, 2026-12-06). These two files
 are yt-dlp's maintained solver, run inside the QuickJS engine rustypipe already
 links (`rquickjs`), so no new crate is involved. See
-`vendor/rustypipe/PATCHES.md` (patch 10) for how rustypipe uses them.
+`RENARD-CHANGES.md` (patch 10) for how rustypipe uses them.
 
 | File | Contents | sha256 |
 |---|---|---|

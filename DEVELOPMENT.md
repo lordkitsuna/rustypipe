@@ -12,9 +12,10 @@
 
 **Testing**
 
-- `just test` Run unit+integration tests
+- `just test` Run all tests that need no network
 - `just unittest` Run unit tests
-- `just testyt` Run YouTube integration tests
+- `just testyt` Run YouTube integration tests (they talk to YouTube and are ignored by
+  default; ask the owner before running them)
 - `just testintl` Run YouTube integration tests for all supported languages (this takes
   a long time and is therefore not run in CI)
 - `YT_LANG=de just testyt` Run YouTube integration tests for a specific language
