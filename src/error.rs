@@ -227,7 +227,9 @@ impl Error {
             self,
             Self::HttpStatus(_, _)
                 | Self::Extraction(
-                    ExtractionError::InvalidData(_) | ExtractionError::WrongResult(_)
+                    ExtractionError::InvalidData(_)
+                        | ExtractionError::Deobfuscation(_)
+                        | ExtractionError::WrongResult(_)
                 )
         )
     }
@@ -282,6 +284,23 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn answers_that_cannot_be_read_are_reported() {
+        let unreadable = [
+            ExtractionError::InvalidData("no streaming data".into()),
+            ExtractionError::from(internal::DeobfError::Extraction("sabr url params")),
+            ExtractionError::WrongResult("another video".to_owned()),
+        ];
+        for error in unreadable {
+            let error = Error::from(error);
+            assert!(error.should_report(), "{error}");
+        }
+        let unavailable = ExtractionError::Unavailable {
+            reason: UnavailabilityReason::Private,
+            msg: String::new(),
+        };
+        assert!(!Error::from(unavailable).should_report());
+    }
     /// Nothing listens on port 1 of this machine, so the request fails at once
     #[tokio::test]
     async fn http_errors_do_not_name_the_query() {
