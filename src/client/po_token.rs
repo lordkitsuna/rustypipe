@@ -193,7 +193,7 @@ impl RustyPipeQuery {
             po_token: tokens
                 .into_iter()
                 .next()
-                .expect("get_po_tokens returns one token per identifier"),
+                .ok_or(ExtractionError::Botguard("too few tokens returned".into()))?,
             valid_until,
         })
     }

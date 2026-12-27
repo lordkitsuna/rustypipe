@@ -165,7 +165,11 @@ impl VisitorDataCache {
             let vds = self.inner.visitor_data.read().expect(LOCK_MSG);
             if !vds.is_empty() {
                 let i = rand::rng().random_range(0..vds.len());
-                tracing::debug!("visitor data picked from cache ({} of {})", i + 1, vds.len());
+                tracing::debug!(
+                    "visitor data picked from cache ({} of {})",
+                    i + 1,
+                    vds.len()
+                );
                 return Ok(vds[i].clone());
             }
         }

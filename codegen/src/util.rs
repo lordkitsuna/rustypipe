@@ -46,7 +46,8 @@ pub fn read_json<T: DeserializeOwned>(path: &Path) -> Result<T> {
 
 /// Write a value to a pretty-printed JSON file, replacing its content
 pub fn write_json<T: Serialize>(path: &Path, value: &T) -> Result<()> {
-    let file = File::create(path).with_context(|| format!("could not create {}", path.display()))?;
+    let file =
+        File::create(path).with_context(|| format!("could not create {}", path.display()))?;
     serde_json::to_writer_pretty(file, value)
         .with_context(|| format!("could not write {}", path.display()))
 }
@@ -230,9 +231,7 @@ pub fn parse_video_length(text: &str) -> Option<u32> {
     let minutes = captures[2].parse::<u32>().ok()?;
     let seconds = captures[3].parse::<u32>().ok()?;
 
-    hours
-        .checked_mul(3600)?
-        .checked_add(minutes * 60 + seconds)
+    hours.checked_mul(3600)?.checked_add(minutes * 60 + seconds)
 }
 
 #[cfg(test)]

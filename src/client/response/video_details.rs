@@ -705,6 +705,10 @@ pub(crate) struct AuthorCommentBadgeRenderer {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the variants are named like YouTube's fields"
+)]
 pub(crate) enum Payload {
     CommentEntityPayload(CommentEntityPayload),
     CommentSurfaceEntityPayload(CommentSurfaceEntityPayload),

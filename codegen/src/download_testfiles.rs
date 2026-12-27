@@ -42,7 +42,6 @@ pub async fn download_testfiles() -> Result<()> {
         search_playlists,
         search_empty,
         trending,
-
         music_playlist,
         music_playlist_cont,
         music_playlist_related,
@@ -65,12 +64,10 @@ pub async fn download_testfiles() -> Result<()> {
         music_charts,
         music_genres,
         music_genre,
-
-    // User data
+        // User data
         history,
         subscriptions,
         subscription_feed,
-
         music_history,
         music_saved_artists,
         music_saved_albums,
@@ -395,7 +392,10 @@ async fn channel_videos_cont() -> Result<()> {
     }
 
     let rp = RustyPipe::new();
-    let videos = rp.query().channel_videos("UC2DjFE7Xf11URZqWBigcVOQ").await?;
+    let videos = rp
+        .query()
+        .channel_videos("UC2DjFE7Xf11URZqWBigcVOQ")
+        .await?;
 
     let rp = rp_testfile(&json_path)?;
     videos

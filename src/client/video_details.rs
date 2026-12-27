@@ -124,7 +124,9 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                 response::video_details::VideoResultsItem::VideoPrimaryInfoRenderer { .. } => {
                     primary_info = Some(r);
                 }
-                response::video_details::VideoResultsItem::VideoSecondaryInfoRenderer { .. } => {
+                response::video_details::VideoResultsItem::VideoSecondaryInfoRenderer {
+                    ..
+                } => {
                     secondary_info = Some(r);
                 }
                 response::video_details::VideoResultsItem::ItemSectionRenderer(section) => {
@@ -419,7 +421,8 @@ impl MapResponse<Paginator<Comment>> for response::VideoComments {
                             }
                         } else {
                             warnings.push(
-                                "comment does not contain comment or commentViewModel field".to_owned(),
+                                "comment does not contain comment or commentViewModel field"
+                                    .to_owned(),
                             );
                         }
                     }
@@ -449,9 +452,12 @@ impl MapResponse<Paginator<Comment>> for response::VideoComments {
                             ctoken = cont.into_token();
                         }
                     }
-                    response::video_details::CommentListItem::CommentsHeaderRenderer { count_text } => {
-                        comment_count = count_text
-                            .and_then(|txt| util::parse_numeric_or_warn::<u64>(&txt, &mut warnings));
+                    response::video_details::CommentListItem::CommentsHeaderRenderer {
+                        count_text,
+                    } => {
+                        comment_count = count_text.and_then(|txt| {
+                            util::parse_numeric_or_warn::<u64>(&txt, &mut warnings)
+                        });
                     }
                 }
             }
@@ -809,10 +815,7 @@ mod tests {
         let details: response::VideoDetails =
             serde_json::from_reader(BufReader::new(json_file)).unwrap();
         let err = details.map_response(&MapRespCtx::test("")).unwrap_err();
-        assert!(matches!(
-            err,
-            ExtractionError::NotFound { .. }
-        ));
+        assert!(matches!(err, ExtractionError::NotFound { .. }));
     }
 
     #[rstest]
@@ -866,8 +869,7 @@ mod tests {
     /// The avatar then comes from the author's `avatarThumbnailUrl`
     #[test]
     fn comment_avatar_without_image() {
-        let json_path =
-            path!(*TESTFILES / "video_details" / "comments_20240401_frameworkupd.json");
+        let json_path = path!(*TESTFILES / "video_details" / "comments_20240401_frameworkupd.json");
         let json_file = File::open(json_path).unwrap();
         let mut json: serde_json::Value =
             serde_json::from_reader(BufReader::new(json_file)).unwrap();

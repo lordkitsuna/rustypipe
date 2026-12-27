@@ -478,11 +478,7 @@ mod tests {
         };
         let build = || slot.get_or_build(&data).unwrap();
         let solvers = thread::scope(|scope| {
-            let handles = [
-                scope.spawn(&build),
-                scope.spawn(&build),
-                scope.spawn(&build),
-            ];
+            let handles = [scope.spawn(build), scope.spawn(build), scope.spawn(build)];
             handles.map(|handle| handle.join().unwrap())
         });
         for solver in &solvers {
@@ -528,20 +524,14 @@ mod tests {
         };
         let a = slot.get_or_build(&first).unwrap();
         let b = slot.get_or_build(&first).unwrap();
-        assert!(
-            Arc::ptr_eq(&a, &b),
-            "the same player reuses one solver"
-        );
+        assert!(Arc::ptr_eq(&a, &b), "the same player reuses one solver");
         let second = DeobfData {
             js_url: "https://www.youtube.com/s/player/bbbb/base.js".to_owned(),
             sig_fn: ejs_wrapper("_result.sig=(a)=>a+'2';_result.n=(a)=>'2'+a;"),
             ..first
         };
         let c = slot.get_or_build(&second).unwrap();
-        assert!(
-            !Arc::ptr_eq(&a, &c),
-            "a new player gets a new solver"
-        );
+        assert!(!Arc::ptr_eq(&a, &c), "a new player gets a new solver");
         assert_eq!(c.deobfuscate_sig("x").unwrap(), "x2");
         let used_elsewhere = thread::spawn(move || a.deobfuscate_sig("x").unwrap())
             .join()

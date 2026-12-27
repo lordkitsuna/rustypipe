@@ -847,7 +847,11 @@ impl FromStr for Language {
             }
             match sub.rsplit_once('-') {
                 Some((head, _)) => sub = head,
-                None => return Err(Error::Other(format!("could not parse language `{s}`").into())),
+                None => {
+                    return Err(Error::Other(
+                        format!("could not parse language `{s}`").into(),
+                    ))
+                }
             }
         }
     }

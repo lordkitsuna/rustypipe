@@ -96,14 +96,12 @@ pub enum IconName {
 
 impl From<Vec<ChannelBadge>> for Verification {
     fn from(badges: Vec<ChannelBadge>) -> Self {
-        badges
-            .first()
-            .map_or(Verification::None, |b| {
-                match b.metadata_badge_renderer.style {
-                    ChannelBadgeStyle::BadgeStyleTypeVerified => Self::Verified,
-                    ChannelBadgeStyle::BadgeStyleTypeVerifiedArtist => Self::Artist,
-                }
-            })
+        badges.first().map_or(Verification::None, |b| {
+            match b.metadata_badge_renderer.style {
+                ChannelBadgeStyle::BadgeStyleTypeVerified => Self::Verified,
+                ChannelBadgeStyle::BadgeStyleTypeVerifiedArtist => Self::Artist,
+            }
+        })
     }
 }
 

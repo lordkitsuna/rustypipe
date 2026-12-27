@@ -224,13 +224,8 @@ impl MapResponse<Playlist> for response::Playlist {
             )))?;
         let last_update_txt = last_update_txt.or(last_update_txt2);
         let last_update = last_update_txt.as_deref().and_then(|txt| {
-            timeago::parse_textual_date_or_warn(
-                ctx.lang,
-                ctx.utc_offset,
-                txt,
-                &mut mapper.warnings,
-            )
-            .map(OffsetDateTime::date)
+            timeago::parse_textual_date_or_warn(ctx.lang, ctx.utc_offset, txt, &mut mapper.warnings)
+                .map(OffsetDateTime::date)
         });
 
         Ok(MapResult {

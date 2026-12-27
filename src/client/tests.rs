@@ -45,8 +45,7 @@ async fn offline_client() -> RustyPipe {
 }
 
 fn set_global_credentials(rp: &RustyPipe) {
-    *rp.inner.cache.auth_cookie.write().unwrap() =
-        Some(AuthCookie::new(GLOBAL_COOKIE.to_owned()));
+    *rp.inner.cache.auth_cookie.write().unwrap() = Some(AuthCookie::new(GLOBAL_COOKIE.to_owned()));
     *rp.inner.cache.oauth_token.write().unwrap() = Some(OauthToken {
         access_token: "global-access".to_owned(),
         refresh_token: "global-refresh".to_owned(),

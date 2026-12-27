@@ -763,12 +763,12 @@ mod tests {
 
     /// Without a vanity URL the handle comes from the page header
     #[rstest]
-    #[case::two_rows(
-        "videos_20240324_pageheader2",
-        "UC2DjFE7Xf11URZqWBigcVOQ",
-        "@EEVblog"
+    #[case::two_rows("videos_20240324_pageheader2", "UC2DjFE7Xf11URZqWBigcVOQ", "@EEVblog")]
+    #[case::one_row(
+        "shorts_20240129_pageheader",
+        "UCh8gHdtzO2tXd593_bjErWg",
+        "@Doobydobap"
     )]
-    #[case::one_row("shorts_20240129_pageheader", "UCh8gHdtzO2tXd593_bjErWg", "@Doobydobap")]
     fn handle_from_page_header(#[case] name: &str, #[case] id: &str, #[case] handle: &str) {
         let json_path = path!(*TESTFILES / "channel" / format!("channel_{name}.json"));
         let json_file = File::open(json_path).unwrap();

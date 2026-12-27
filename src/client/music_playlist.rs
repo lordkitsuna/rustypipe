@@ -120,9 +120,8 @@ fn restore_replaced_tracks(album_tracks: &mut [TrackItem], playlist_tracks: &[Tr
         if !is_replaced_by_video(track) {
             continue;
         }
-        let is_original = |candidate: &TrackItem| {
-            candidate.name == track.name && candidate.track_type.is_track()
-        };
+        let is_original =
+            |candidate: &TrackItem| candidate.name == track.name && candidate.track_type.is_track();
         // Several tracks of an album may have the same name, so the one at the same position
         // comes first.
         let original = playlist_tracks

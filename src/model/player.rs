@@ -553,19 +553,31 @@ impl fmt::Debug for VideoPlayer {
             .field("subtitles", &self.subtitles)
             .field("expires_in_seconds", &self.expires_in_seconds)
             .field("valid_until", &self.valid_until)
-            .field("hls_manifest_url", &self.hls_manifest_url.as_ref().map(|_| Redacted))
-            .field("dash_manifest_url", &self.dash_manifest_url.as_ref().map(|_| Redacted))
+            .field(
+                "hls_manifest_url",
+                &self.hls_manifest_url.as_ref().map(|_| Redacted),
+            )
+            .field(
+                "dash_manifest_url",
+                &self.dash_manifest_url.as_ref().map(|_| Redacted),
+            )
             .field("preview_frames", &self.preview_frames)
             .field("drm", &self.drm)
             .field("client_type", &self.client_type)
-            .field("visitor_data", &self.visitor_data.as_ref().map(|_| Redacted))
+            .field(
+                "visitor_data",
+                &self.visitor_data.as_ref().map(|_| Redacted),
+            )
             .field(
                 "server_abr_streaming_url",
                 &self.server_abr_streaming_url.as_ref().map(|_| Redacted),
             )
             .field(
                 "video_playback_ustreamer_config",
-                &self.video_playback_ustreamer_config.as_ref().map(|_| Redacted),
+                &self
+                    .video_playback_ustreamer_config
+                    .as_ref()
+                    .map(|_| Redacted),
             )
             .field("playback_tracking", &self.playback_tracking)
             .finish()

@@ -147,9 +147,10 @@ mod tests {
     #[test]
     fn channel_id_from_entries() {
         let xml_path = path!(*TESTFILES / "channel_rss" / "no_channel_id.xml");
-        let xml = std::fs::read_to_string(xml_path)
-            .unwrap()
-            .replace("https://www.youtube.com/channel/", "https://www.youtube.com/user/");
+        let xml = std::fs::read_to_string(xml_path).unwrap().replace(
+            "https://www.youtube.com/channel/",
+            "https://www.youtube.com/user/",
+        );
         let feed: response::ChannelRss = quick_xml::de::from_str(&xml).unwrap();
 
         let id = "UCHnyfMqiRRG1u-2MsSQLbXA";

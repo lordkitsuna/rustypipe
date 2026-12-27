@@ -138,9 +138,7 @@ async fn get_album_type(query: &RustyPipeQuery, id: &str) -> Result<String> {
         browse_id: id,
         params: None,
     };
-    let response_txt = query
-        .raw(ClientType::DesktopMusic, "browse", &body)
-        .await?;
+    let response_txt = query.raw(ClientType::DesktopMusic, "browse", &body).await?;
     let album = serde_json::from_str::<AlbumData>(&response_txt)?;
 
     album

@@ -28,7 +28,8 @@ pub(super) const VISIONOS_DEVICE_MAKE: &str = "Apple";
 pub(super) const VISIONOS_DEVICE_MODEL: &str = "RealityDevice17,1";
 pub(super) const VISIONOS_OS_NAME: &str = "visionOS";
 pub(super) const VISIONOS_OS_VERSION: &str = "26.5.23O471";
-pub(super) const VISIONOS_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 \
+pub(super) const VISIONOS_UA: &str =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 \
 (KHTML, like Gecko) Version/26.0 Safari/605.1.15";
 pub(super) const ANDROID_CLIENT_VERSION: &str = "19.44.38";
 pub(super) const ANDROID_VERSION: &str = "11";

@@ -16,11 +16,9 @@ pub static PLAYLIST_ID_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^(?:PL|RD|OLAK|UU)[A-Za-z0-9_-]{5,50}$").expect("valid pattern"));
 pub static ALBUM_ID_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^MPREb_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
-pub static VANITY_PATH_REGEX: Lazy<Regex> =
-    Lazy::new(|| {
-        Regex::new(r"^/?(?:(?:c/|user/)?[A-z0-9]{1,100})|(?:@[\w\-\.·]{1,30})$")
-            .expect("valid pattern")
-    });
+pub static VANITY_PATH_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r"^/?(?:(?:c/|user/)?[A-z0-9]{1,100})|(?:@[\w\-\.·]{1,30})$").expect("valid pattern")
+});
 pub static CHANNEL_HANDLE_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r#"^@[\w\-\.·]{1,30}$"#).expect("valid pattern"));
 

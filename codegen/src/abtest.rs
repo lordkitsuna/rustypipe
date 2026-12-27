@@ -260,11 +260,7 @@ pub async fn short_date_format(rp: &RustyPipeQuery) -> Result<bool> {
 
 pub async fn playlists_for_shorts(rp: &RustyPipeQuery) -> Result<bool> {
     let playlist = rp.playlist("UUSHh8gHdtzO2tXd593_bjErWg").await?;
-    let v1 = playlist
-        .videos
-        .items
-        .first()
-        .context("no videos")?;
+    let v1 = playlist.videos.items.first().context("no videos")?;
     Ok(v1.publish_date_txt.is_none())
 }
 

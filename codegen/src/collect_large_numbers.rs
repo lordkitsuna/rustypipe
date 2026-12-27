@@ -11,9 +11,7 @@ use rustypipe::client::{ClientType, RustyPipe, RustyPipeQuery};
 use rustypipe::param::{Language, LANGUAGES};
 use serde::Deserialize;
 
-use crate::model::{
-    Channel, ContinuationResponse, QBrowse, QCont, RichItemRendererWrap, TextRuns,
-};
+use crate::model::{Channel, ContinuationResponse, QBrowse, QCont, RichItemRendererWrap, TextRuns};
 use crate::util::{self, DICT_DIR};
 
 type CollectedNumbers = BTreeMap<Language, BTreeMap<String, u64>>;
@@ -388,11 +386,7 @@ async fn get_channel(query: &RustyPipeQuery, channel_id: &str) -> Result<Channel
         })
     });
 
-    let mut view_counts: BTreeMap<u64, String> = tab
-        .contents
-        .iter()
-        .map(view_count)
-        .collect();
+    let mut view_counts: BTreeMap<u64, String> = tab.contents.iter().map(view_count).collect();
 
     if let Some(popular_token) = popular_token {
         let resp = query

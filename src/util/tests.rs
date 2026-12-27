@@ -12,8 +12,7 @@ use super::*;
 use crate::param::{Country, Language};
 
 /// Get the path of the `testfiles` directory
-pub static TESTFILES: Lazy<PathBuf> =
-    Lazy::new(|| path!(env!("CARGO_MANIFEST_DIR") / "testfiles"));
+pub static TESTFILES: Lazy<PathBuf> = Lazy::new(|| path!(env!("CARGO_MANIFEST_DIR") / "testfiles"));
 
 #[rstest]
 #[case("1.000", 1000)]
@@ -66,14 +65,6 @@ fn t_retry_delay(#[case] n: u32, #[case] expect_min: u32, #[case] expect_max: u3
 #[case(10, 0, 0)]
 fn t_div_ceil(#[case] a: u32, #[case] b: u32, #[case] expect: u32) {
     assert_eq!(div_ceil(a, b), expect);
-}
-
-#[test]
-fn t_vec_try_remove() {
-    let mut v = vec![1, 2, 3];
-    assert_eq!(TryRemove::try_remove(&mut v, 0).unwrap(), 1);
-    assert_eq!(TryRemove::try_remove(&mut v, 1).unwrap(), 3);
-    assert_eq!(TryRemove::try_remove(&mut v, 1), None);
 }
 
 #[test]
