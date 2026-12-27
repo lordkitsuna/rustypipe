@@ -778,7 +778,11 @@ fn check_playability(status: PlayabilityStatus) -> Result<bool, ExtractionError>
                         "Premium" => Some(UnavailabilityReason::Premium),
                         "members-only" => Some(UnavailabilityReason::MembersOnly),
                         "country" => Some(UnavailabilityReason::Geoblocked),
-                        "version" | "websites" => Some(UnavailabilityReason::UnsupportedClient),
+                        // "The page needs to be reloaded.": the answer to most requests of
+                        // the TV client without a login (December 2026)
+                        "version" | "websites" | "reloaded." => {
+                            Some(UnavailabilityReason::UnsupportedClient)
+                        }
                         "bot" => Some(UnavailabilityReason::IpBan),
                         "VPN/Proxy" => Some(UnavailabilityReason::VpnBan),
                         "later." => Some(UnavailabilityReason::TryAgain),
@@ -1676,6 +1680,18 @@ mod tests {
                 (vec![(ClientType::Desktop, false)], false)
             );
         }
+    }
+
+    /// Another client can have the video, so the next one has to be asked
+    #[test]
+    fn a_refused_tv_client_is_not_an_unplayable_video() {
+        let status = serde_json::from_str::<PlayabilityStatus>(
+            r#"{"status": "UNPLAYABLE", "reason": "The page needs to be reloaded."}"#,
+        )
+        .unwrap();
+        let err = check_playability(status).unwrap_err();
+        assert!(err.switch_client(), "{err:?}");
+        assert!(!Error::from(err).should_retry());
     }
 
     #[test]
