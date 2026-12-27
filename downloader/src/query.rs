@@ -425,7 +425,7 @@ impl DownloadQuery {
             return Ok(());
         }
         let extensions = if filter.is_video_none() {
-            vec!["m4a", "opus"]
+            vec!["m4a", "opus", "ac3", "eac3"]
         } else {
             vec![video_format.extension()]
         };
@@ -470,7 +470,45 @@ fn client_order(clients: &[ClientType], failed: Option<ClientType>) -> Cow<'_, [
 
 #[cfg(test)]
 mod tests {
+    use rustypipe::client::RustyPipe;
+    use temp_testdir::TempDir;
+
     use super::*;
+
+    #[test]
+    fn existing_audio_file_is_found() {
+        let rp = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .build()
+            .unwrap();
+        let dl = Downloader::new(&rp);
+        let filter = StreamFilter::new().no_video();
+
+        for extension in ["m4a", "opus", "ac3", "eac3"] {
+            let dir = TempDir::default();
+            let video = DownloadVideo {
+                id: "5en96GIijXk".to_owned(),
+                name: Some("a".to_owned()),
+                ..Default::default()
+            };
+            let query = dl.video(video).to_dir(dir.to_path_buf());
+            query
+                .check_existing(&filter, DownloadVideoFormat::Mp4)
+                .unwrap();
+
+            let file = dir.join(format!("a [5en96GIijXk].{extension}"));
+            std::fs::write(&file, "").unwrap();
+            let error = query
+                .check_existing(&filter, DownloadVideoFormat::Mp4)
+                .unwrap_err();
+            assert!(
+                matches!(&error, DownloadError::Exists(path) if *path == file),
+                "got {error}"
+            );
+        }
+    }
 
     #[test]
     fn stream_files_are_not_mixed_up() {
