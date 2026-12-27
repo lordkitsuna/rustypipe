@@ -36,7 +36,12 @@ async fn offline_client() -> RustyPipe {
         .no_botguard()
         .build()
         .unwrap();
-    for ctype in [ClientType::Desktop, ClientType::Mobile, ClientType::Tv] {
+    for ctype in [
+        ClientType::Desktop,
+        ClientType::DesktopMusic,
+        ClientType::Mobile,
+        ClientType::Tv,
+    ] {
         *rp.inner.cache.clients[&ctype].write().await = CacheEntry::from(ClientData {
             version: "2.20990101.00.00".to_owned(),
         });
@@ -57,8 +62,7 @@ fn header<'a>(req: &'a Request, name: &str) -> Option<&'a str> {
     req.headers().get(name).and_then(|v| v.to_str().ok())
 }
 
-/// Every `Cookie` header value (web clients send the consent cookie
-/// first and the login cookie as a second header).
+/// Every `Cookie` header value; HTTP allows one
 fn cookies(req: &Request) -> Vec<&str> {
     req.headers()
         .get_all("cookie")
@@ -297,6 +301,77 @@ async fn per_call_cookie_replaces_the_client_wide_cookie() {
     assert!(sent.contains(&USER_COOKIE), "{sent:?}");
     assert!(!sent.contains(&GLOBAL_COOKIE), "{sent:?}");
     assert!(header(&req, "authorization").is_some_and(|v| v.starts_with("SAPISIDHASH ")));
+}
+
+#[tokio::test]
+async fn web_requests_have_one_cookie_header_and_one_origin() {
+    let rp = offline_client().await;
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let signed_in = rp.query().user_auth_cookie(&cookie).authenticated();
+    for (ctype, origin) in [
+        (ClientType::Desktop, "https://www.youtube.com"),
+        (ClientType::DesktopMusic, "https://music.youtube.com"),
+        (ClientType::Mobile, "https://m.youtube.com"),
+    ] {
+        for (query, expected) in [(&rp.query(), CONSENT_COOKIE), (&signed_in, USER_COOKIE)] {
+            let request = query
+                .request_builder(ctype, "browse", None)
+                .await
+                .unwrap()
+                .build()
+                .unwrap();
+            assert_eq!(cookies(&request), [expected], "{ctype:?}");
+            assert_eq!(header(&request, "origin"), Some(origin));
+            assert_eq!(request.url().origin().ascii_serialization(), origin);
+        }
+    }
+}
+
+/// Requests of different logins must not name the same visitor
+#[tokio::test]
+async fn each_login_has_a_visitor_of_its_own() {
+    let rp = offline_client().await;
+    set_global_credentials(&rp);
+    let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+    let per_call = rp.query().user_auth_cookie(&cookie);
+    let keys = [
+        rp.query().authenticated().login_key(ClientType::Desktop),
+        rp.query().authenticated().login_key(ClientType::Tv),
+        per_call
+            .clone()
+            .authenticated()
+            .login_key(ClientType::Desktop),
+    ];
+    for (i, key) in keys.iter().enumerate() {
+        assert!(key.is_some(), "login {i} has no key");
+        assert!(!keys[..i].contains(key), "login {i} shares its key");
+    }
+    // These requests carry no login
+    assert_eq!(per_call.login_key(ClientType::Desktop), None);
+    let signed_in = per_call.authenticated();
+    assert_eq!(signed_in.login_key(ClientType::Ios), None);
+}
+
+/// Storing the cache (after a logout, for example) does not wait for a fetch
+#[tokio::test]
+async fn an_update_blocks_neither_the_cache_nor_requests() {
+    let rp = offline_client().await;
+    let expired = serde_json::json!({
+        "last_update": "2000-01-01T00:00:00Z",
+        "data": { "version": "2.20980101.00.00" },
+    });
+    let cache = &rp.inner.cache;
+    *cache.clients[&ClientType::Desktop].write().await = serde_json::from_value(expired).unwrap();
+    let _fetching = cache.updating_clients[&ClientType::Desktop].lock().await;
+    let _solving = cache.updating_deobf.lock().await;
+
+    let version = tokio::time::timeout(Duration::from_secs(5), async {
+        rp.store_cache().await;
+        rp.get_client_version(ClientType::Desktop).await
+    })
+    .await
+    .expect("nothing waits for the update");
+    assert_eq!(version, "2.20980101.00.00");
 }
 
 #[tokio::test]

@@ -139,13 +139,19 @@ impl RustyPipeBuilder {
         })
         .collect::<HashMap<_, _>>();
 
+        let updating_clients = cache_clients
+            .keys()
+            .map(|c| (*c, AsyncMutex::new(())))
+            .collect();
+
         let visitor_data_cache = VisitorDataCache::new(http.clone(), 50, 20);
 
         let botguard = match self.botguard_bin {
             DefaultOpt::Some(botguard_bin) => Some(detect_botguard_bin(botguard_bin)?),
             DefaultOpt::None => None,
-            DefaultOpt::Default => detect_botguard_bin("./rustypipe-botguard".into())
-                .or_else(|_| detect_botguard_bin("rustypipe-botguard".into()))
+            // Only from PATH: whoever can write to the working directory must not
+            // be able to choose the program
+            DefaultOpt::Default => detect_botguard_bin("rustypipe-botguard".into())
                 .map_err(|e| tracing::debug!("could not detect rustypipe-botguard: {e}"))
                 .ok(),
         }
@@ -171,7 +177,7 @@ impl RustyPipeBuilder {
         Ok(RustyPipe {
             inner: Arc::new(RustyPipeRef {
                 http,
-                storage,
+                storage: storage.map(Arc::from),
                 reporter: self.reporter.or_default(|| {
                     let mut report_dir = storage_dir;
                     report_dir.push(DEFAULT_REPORT_DIR);
@@ -180,7 +186,9 @@ impl RustyPipeBuilder {
                 n_http_retries: self.n_http_retries,
                 cache: CacheHolder {
                     clients: cache_clients,
+                    updating_clients,
                     deobf: AsyncRwLock::new(cdata.deobf),
+                    updating_deobf: AsyncMutex::new(()),
                     oauth_token: RwLock::new(cdata.oauth_token),
                     auth_cookie: RwLock::new(cdata.auth_cookie),
                     storing: AsyncMutex::new(()),
@@ -269,7 +277,7 @@ impl RustyPipeBuilder {
     /// **Default value**: 2
     #[must_use]
     pub fn n_http_retries(mut self, n_retries: u32) -> Self {
-        self.n_http_retries = n_retries.max(1);
+        self.n_http_retries = n_retries;
         self
     }
 

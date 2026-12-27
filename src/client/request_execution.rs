@@ -3,7 +3,6 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::Debug;
-use std::time::Duration;
 
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -16,11 +15,11 @@ use time::UtcOffset;
 use crate::error::{AuthError, Error, ExtractionError};
 use crate::report::{HTTPRequest, Level, Report};
 use crate::serializer::MapResult;
-use crate::util;
 
 use super::request_body;
 use super::request_context::QBody;
 use super::response;
+use super::rusty_pipe::retry_pause;
 use super::{ClientType, MapRespCtx, MapRespOptions, MapResponse, RustyPipeQuery, WebPage};
 
 /// Result of a YouTube HTTP request
@@ -93,7 +92,7 @@ impl RustyPipeQuery {
             .map(Cow::Borrowed)
         {
             Some(vd) => vd,
-            None => self.client.inner.visitor_data_cache.get().await?.into(),
+            None => self.visitor_data_for(ctype).await?.into(),
         };
 
         let context = self
@@ -119,16 +118,7 @@ impl RustyPipeQuery {
             .await?;
         let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;
 
-        let response = self
-            .client
-            .inner
-            .http
-            .execute(
-                request
-                    .try_clone()
-                    .expect("the body is in memory, not a stream"),
-            )
-            .await?;
+        let response = self.client.http_request_after_timeouts(&request).await?;
 
         let status = response.status();
         let body = response.text().await?;
@@ -205,17 +195,13 @@ impl RustyPipeQuery {
             };
 
             // Remove the used visitor data from cache if the request resulted in a recoverable error
-            self.remove_visitor_data(&resp.visitor_data);
+            // A login keeps its ID, as a browser does
+            if self.login_key(ctype).is_none() {
+                self.remove_visitor_data(&resp.visitor_data);
+            }
 
             if n != self.client.inner.n_http_retries {
-                let ms = util::retry_delay(n, 1000, 60000, 3);
-                tracing::warn!(
-                    "Retry attempt #{}. Error: {}. Waiting {} ms",
-                    n + 1,
-                    err,
-                    ms
-                );
-                tokio::time::sleep(Duration::from_millis(ms.into())).await;
+                retry_pause(n, &err.to_string()).await;
             }
 
             last_resp = Some(resp);
@@ -353,7 +339,7 @@ impl RustyPipeQuery {
     ) -> Result<String, Error> {
         let visitor_data = match self.opts.visitor_data.as_deref().map(Cow::Borrowed) {
             Some(vd) => vd,
-            None => self.client.inner.visitor_data_cache.get().await?.into(),
+            None => self.visitor_data_for(ctype).await?.into(),
         };
 
         let context = self
@@ -361,7 +347,9 @@ impl RustyPipeQuery {
             .await;
         let req_body = QBody { context, body };
 
-        let request = self.request_builder(ctype, endpoint, None).await?;
+        let request = self
+            .request_builder(ctype, endpoint, Some(&visitor_data))
+            .await?;
         let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;
 
         self.client.http_request_txt(&request).await

@@ -339,20 +339,44 @@ impl RustyPipeQuery {
     }
 
     /// Get a YouTube visitor data ID, which is necessary for certain requests
+    ///
+    /// An authenticated query gets the ID of its login.
     pub async fn get_visitor_data(&self, force_new: bool) -> Result<String, Error> {
         if force_new {
-            return self
-                .client
-                .inner
-                .visitor_data_cache
-                .new_visitor_data()
-                .await;
+            let cache = &self.client.inner.visitor_data_cache;
+            return match self.login_key(ClientType::Desktop) {
+                Some(login) => cache.new_for_login(&login).await,
+                None => cache.new_visitor_data().await,
+            };
         }
+        self.visitor_data_for(ClientType::Desktop).await
+    }
 
-        match &self.opts.visitor_data {
-            Some(vd) => Ok(vd.clone()),
-            None => self.client.inner.visitor_data_cache.get().await,
+    /// The visitor data ID for a request with the given client: the one set for
+    /// this query, else that of the login the request carries, else an anonymous one
+    pub(super) async fn visitor_data_for(&self, ctype: ClientType) -> Result<String, Error> {
+        if let Some(vd) = &self.opts.visitor_data {
+            return Ok(vd.clone());
         }
+        let cache = &self.client.inner.visitor_data_cache;
+        match self.login_key(ctype) {
+            Some(login) => cache.get_for_login(&login).await,
+            None => cache.get().await,
+        }
+    }
+
+    /// What tells the login of a request with the given client from others,
+    /// or [`None`] if it carries none. Secret: only for use as a key in memory.
+    pub(super) fn login_key(&self, ctype: ClientType) -> Option<String> {
+        if self.opts.auth != Some(true) || !self.auth_enabled(ctype) {
+            return None;
+        }
+        if ctype == ClientType::Tv {
+            let token = self.client.inner.cache.oauth_token()?;
+            return Some(token.refresh_token);
+        }
+        let cookie = self.web_auth_cookie().ok()?;
+        Some(cookie.datasync_id().unwrap_or(cookie.cookie))
     }
 
     /// Remove a YouTube visitor data ID from the cache so it is not used again

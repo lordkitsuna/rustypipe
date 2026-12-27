@@ -31,7 +31,7 @@ pub struct RustyPipe {
 
 pub(super) struct RustyPipeRef {
     pub(super) http: Client,
-    pub(super) storage: Option<Box<dyn CacheStorage>>,
+    pub(super) storage: Option<Arc<dyn CacheStorage>>,
     pub(super) reporter: Option<Box<dyn Reporter>>,
     pub(super) n_http_retries: u32,
     pub(super) cache: CacheHolder,
@@ -81,50 +81,45 @@ impl RustyPipe {
         }
     }
 
-    /// Execute the given http request.
+    /// Execute the given http request and repeat it after a timeout.
+    pub(super) async fn http_request_after_timeouts(
+        &self,
+        request: &Request,
+    ) -> Result<Response, reqwest::Error> {
+        self.http_request_retrying(request, |_| false).await
+    }
+
+    /// Execute the given http request and repeat it after a timeout, a server
+    /// error or too many requests.
     async fn http_request(&self, request: &Request) -> Result<Response, reqwest::Error> {
-        let mut last_resp = None;
-        for n in 0..=self.inner.n_http_retries {
+        self.http_request_retrying(request, |status| {
+            status.is_server_error() || status == StatusCode::TOO_MANY_REQUESTS
+        })
+        .await
+    }
+
+    async fn http_request_retrying(
+        &self,
+        request: &Request,
+        is_recoverable: impl Fn(StatusCode) -> bool,
+    ) -> Result<Response, reqwest::Error> {
+        let mut n_retries = 0;
+        loop {
             let request = request
                 .try_clone()
                 .expect("the body is in memory, not a stream");
-            let resp = self.inner.http.execute(request).await;
-
-            let err = match resp {
-                Ok(resp) => {
-                    let status = resp.status();
-                    // Immediately return in case of success or unrecoverable status code
-                    if status.is_success()
-                        || (!status.is_server_error() && status != StatusCode::TOO_MANY_REQUESTS)
-                    {
-                        return Ok(resp);
-                    }
-                    last_resp = Some(Ok(resp));
-                    status.to_string()
-                }
-                Err(e) => {
-                    // Retry in case of a timeout error
-                    if !e.is_timeout() {
-                        return Err(e);
-                    }
-                    last_resp = Some(Err(e));
-                    "timeout".to_string()
-                }
+            let res = self.inner.http.execute(request).await;
+            let reason = match &res {
+                Ok(resp) if is_recoverable(resp.status()) => resp.status().to_string(),
+                Err(e) if e.is_timeout() => "timeout".to_owned(),
+                _ => return res,
             };
-
-            // Retry in case of a recoverable status code (server err, too many requests)
-            if n != self.inner.n_http_retries {
-                let ms = util::retry_delay(n, 1000, 60000, 3);
-                tracing::warn!(
-                    "Retry attempt #{}. Error: {}. Waiting {} ms",
-                    n + 1,
-                    err,
-                    ms
-                );
-                tokio::time::sleep(Duration::from_millis(ms.into())).await;
+            if n_retries >= self.inner.n_http_retries {
+                return res;
             }
+            retry_pause(n_retries, &reason).await;
+            n_retries += 1;
         }
-        last_resp.expect("the loop runs at least once")
     }
 
     /// Execute the given http request, returning an error in case of a
@@ -157,4 +152,14 @@ impl RustyPipe {
     pub async fn version_botguard(&self) -> Option<String> {
         self.inner.botguard.as_ref().map(|bg| bg.version.to_owned())
     }
+}
+
+/// Wait before a request is repeated, longer each time
+pub(super) async fn retry_pause(n_past_retries: u32, reason: &str) {
+    let ms = util::retry_delay(n_past_retries, 1000, 60000, 3);
+    tracing::warn!(
+        "Retry attempt #{}. Error: {reason}. Waiting {ms} ms",
+        n_past_retries + 1
+    );
+    tokio::time::sleep(Duration::from_millis(ms.into())).await;
 }

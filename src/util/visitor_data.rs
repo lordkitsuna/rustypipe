@@ -9,6 +9,7 @@ use rand::Rng;
 use regex::Regex;
 use reqwest::{header, Client};
 use time::{Duration, OffsetDateTime};
+use tokio::sync::{Mutex as AsyncMutex, OnceCell};
 use tokio::task::JoinHandle;
 
 use crate::client::{PoToken, CONSENT_COOKIE, YOUTUBE_MUSIC_HOME_URL};
@@ -20,6 +21,9 @@ use crate::util;
 /// Tokens are also stored for visitor data IDs which were set by the user and are not part of
 /// the cache, so their number is not limited by the number of cached IDs.
 const MAX_SESSION_PO_TOKENS: usize = 100;
+
+/// Maximum number of logins whose visitor data IDs are remembered
+const MAX_LOGINS: usize = 1000;
 
 const LOCK_MSG: &str = "no code panics while holding this lock";
 
@@ -33,6 +37,9 @@ const LOCK_MSG: &str = "no code panics while holding this lock";
 ///
 /// The cache's maximum size is limited. If more IDs are added, the oldest ones are evicted.
 ///
+/// Each login has a single ID of its own, like a browser profile. IDs shared between logins,
+/// or with anonymous requests, would tell YouTube that they belong together.
+///
 /// The IDs identify a visitor, so they are not logged.
 #[derive(Clone)]
 pub struct VisitorDataCache {
@@ -42,6 +49,10 @@ pub struct VisitorDataCache {
 struct VisitorDataCacheRef {
     req_counter: AtomicU32,
     visitor_data: RwLock<Vec<String>>,
+    /// Held while the first ID is fetched, so that simultaneous requests share it
+    first_fetch: AsyncMutex<()>,
+    /// The ID of each login
+    logins: Mutex<HashMap<String, Arc<OnceCell<String>>>>,
     session_potoken: RwLock<HashMap<String, PoToken>>,
     /// Task which fetches a new visitor data ID in the background
     refresh_task: Mutex<Option<JoinHandle<()>>>,
@@ -89,6 +100,8 @@ impl VisitorDataCache {
             inner: VisitorDataCacheRef {
                 req_counter: Default::default(),
                 visitor_data: Default::default(),
+                first_fetch: Default::default(),
+                logins: Default::default(),
                 session_potoken: Default::default(),
                 refresh_task: Default::default(),
                 http,
@@ -161,20 +174,56 @@ impl VisitorDataCache {
             self.start_refresh();
         }
 
-        {
-            let vds = self.inner.visitor_data.read().expect(LOCK_MSG);
-            if !vds.is_empty() {
-                let i = rand::rng().random_range(0..vds.len());
-                tracing::debug!(
-                    "visitor data picked from cache ({} of {})",
-                    i + 1,
-                    vds.len()
-                );
-                return Ok(vds[i].clone());
-            }
+        if let Some(vd) = self.pick() {
+            return Ok(vd);
         }
         // Fetch new visitor data if the cache is empty
-        self.new_visitor_data().await
+        let _first_fetch = self.inner.first_fetch.lock().await;
+        match self.pick() {
+            Some(vd) => Ok(vd),
+            None => self.new_visitor_data().await,
+        }
+    }
+
+    /// A random ID from the cache
+    fn pick(&self) -> Option<String> {
+        let vds = self.inner.visitor_data.read().expect(LOCK_MSG);
+        if vds.is_empty() {
+            return None;
+        }
+        let i = rand::rng().random_range(0..vds.len());
+        tracing::debug!(
+            "visitor data picked from cache ({} of {})",
+            i + 1,
+            vds.len()
+        );
+        vds.get(i).cloned()
+    }
+
+    /// Get the visitor data ID of a login, which is fetched once
+    ///
+    /// `login` tells the logins apart; it is kept in memory only.
+    pub async fn get_for_login(&self, login: &str) -> Result<String, Error> {
+        let cell = self.login_cell(login);
+        cell.get_or_try_init(|| Self::fetch_visitor_data(&self.inner.http))
+            .await
+            .cloned()
+    }
+
+    /// Fetch a new visitor data ID for a login and use it from now on
+    pub async fn new_for_login(&self, login: &str) -> Result<String, Error> {
+        self.inner.logins.lock().expect(LOCK_MSG).remove(login);
+        self.get_for_login(login).await
+    }
+
+    fn login_cell(&self, login: &str) -> Arc<OnceCell<String>> {
+        let mut logins = self.inner.logins.lock().expect(LOCK_MSG);
+        if logins.len() >= MAX_LOGINS && !logins.contains_key(login) {
+            if let Some(other) = logins.keys().next().cloned() {
+                logins.remove(&other);
+            }
+        }
+        Arc::clone(logins.entry(login.to_owned()).or_default())
     }
 
     /// Fetch a new visitor data ID in the background, unless this is already happening
@@ -205,6 +254,11 @@ impl VisitorDataCache {
     ///
     /// This also removes the PO token associated with that ID.
     pub fn remove(&self, visitor_data: &str) {
+        self.inner
+            .logins
+            .lock()
+            .expect(LOCK_MSG)
+            .retain(|_, cell| cell.get().map(String::as_str) != Some(visitor_data));
         let mut vds = self.inner.visitor_data.write().expect(LOCK_MSG);
         if let Some(i) = vds.iter().position(|x| x == visitor_data) {
             vds.remove(i);
@@ -258,6 +312,31 @@ mod tests {
             po_token: "pot".to_owned(),
             valid_until,
         }
+    }
+
+    #[tokio::test]
+    async fn logins_share_no_visitor() {
+        let cache = VisitorDataCache::new(Client::new(), 50, 20);
+        cache.inner.add("anonymous".to_owned());
+        for login in ["a", "b"] {
+            cache.login_cell(login).set(format!("of {login}")).unwrap();
+        }
+        assert_eq!(cache.get_for_login("a").await.unwrap(), "of a");
+        assert_eq!(cache.get_for_login("b").await.unwrap(), "of b");
+        assert_eq!(cache.get().await.unwrap(), "anonymous");
+
+        cache.remove("of a");
+        assert_eq!(cache.login_cell("a").get(), None);
+        assert_eq!(cache.get_for_login("b").await.unwrap(), "of b");
+    }
+
+    #[test]
+    fn the_number_of_logins_is_limited() {
+        let cache = VisitorDataCache::new(Client::new(), 50, 20);
+        for i in 0..=MAX_LOGINS {
+            cache.login_cell(&i.to_string());
+        }
+        assert_eq!(cache.inner.logins.lock().unwrap().len(), MAX_LOGINS);
     }
 
     #[test]
@@ -340,12 +419,10 @@ mod tests {
         cache.store_pot(&v1, pot1.clone());
         assert_eq!(cache.get_pot(&v1).unwrap(), pot1);
 
-        for _ in 0..4 {
+        // One refresh at a time: the second one evicts the first ID
+        for _ in 0..8 {
             cache.get().await.unwrap();
-        }
-
-        for _ in 0..3 {
-            tokio::time::sleep(StdDuration::from_millis(1000)).await;
+            tokio::time::sleep(StdDuration::from_millis(500)).await;
             {
                 let vd = cache.inner.visitor_data.read().unwrap();
                 if !vd.contains(&v1) {

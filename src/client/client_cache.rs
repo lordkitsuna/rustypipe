@@ -1,7 +1,7 @@
 //! What the client keeps between requests and in the cache storage
 
 use std::collections::HashMap;
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
@@ -22,7 +22,11 @@ const LOGIN_LOCK: &str = "a login is only copied, replaced or taken under its lo
 #[derive(Debug)]
 pub(super) struct CacheHolder {
     pub(super) clients: HashMap<ClientType, AsyncRwLock<CacheEntry<ClientData>>>,
+    /// Held while the version of a client is fetched, so that only one task does
+    pub(super) updating_clients: HashMap<ClientType, AsyncMutex<()>>,
     pub(super) deobf: AsyncRwLock<CacheEntry<DeobfData>>,
+    /// Held while the player is fetched and solved, so that only one task does
+    pub(super) updating_deobf: AsyncMutex<()>,
     pub(super) oauth_token: RwLock<Option<OauthToken>>,
     pub(super) auth_cookie: RwLock<Option<AuthCookie>>,
     /// Held while the cache is written to the storage
@@ -162,56 +166,46 @@ impl<T> From<T> for CacheEntry<T> {
 impl RustyPipe {
     /// Get deobfuscation data (either from cache or extracted from YouTube's JavaScript code)
     pub(super) async fn get_deobf_data(&self) -> Result<DeobfData, Error> {
-        // Write lock here to prevent concurrent tasks from fetching the same data
-        let mut deobf_data = self.inner.cache.deobf.write().await;
+        // The entry itself is not locked during the update: storing the cache
+        // (e.g. after a logout) must not wait for it.
+        let _updating = self.inner.cache.updating_deobf.lock().await;
+        let entry = &self.inner.cache.deobf;
 
-        match deobf_data.get() {
-            Some(deobf_data) => Ok(deobf_data.clone()),
-            None => {
-                // Only attempt to fetch deobf data every 24 hours to avoid a flood of error reports
-                // if the client JS cannot be parsed
-                if deobf_data.should_retry() {
-                    tracing::debug!("getting deobf data");
+        let current = entry.read().await.clone();
+        if let Some(data) = current.get() {
+            return Ok(data.clone());
+        }
+        // Only attempt to fetch deobf data every 24 hours to avoid a flood of error reports
+        // if the client JS cannot be parsed
+        if !current.should_retry() {
+            tracing::warn!("could not get new deobf data, falling back to expired cache");
+            return current.get_expired().cloned().ok_or(Error::Extraction(
+                ExtractionError::Deobfuscation("could not get deobf data".into()),
+            ));
+        }
 
-                    match DeobfData::extract(&self.inner.http, self.inner.reporter.as_deref()).await
-                    {
-                        Ok(new_data) => {
-                            // Write new data to the cache
-                            *deobf_data = CacheEntry::from(new_data.clone());
-                            drop(deobf_data);
-                            self.store_cache().await;
-                            Ok(new_data)
-                        }
-                        Err(e) => {
-                            // Try to fall back to expired cache data if available, otherwise return error
-                            deobf_data.retry_later(24);
-                            let res = match deobf_data.get_expired() {
-                                Some(d) => {
-                                    tracing::warn!("could not get new deobf data ({e}), falling back to expired cache");
-                                    Ok(d.clone())
-                                }
-                                None => Err(e),
-                            };
-                            drop(deobf_data);
-                            self.store_cache().await;
-                            res
-                        }
+        tracing::debug!("getting deobf data");
+        let res = match DeobfData::extract(&self.inner.http, self.inner.reporter.as_deref()).await {
+            Ok(new_data) => {
+                *entry.write().await = CacheEntry::from(new_data.clone());
+                Ok(new_data)
+            }
+            Err(e) => {
+                entry.write().await.retry_later(24);
+                // Try to fall back to expired cache data if available, otherwise return error
+                match current.get_expired() {
+                    Some(data) => {
+                        tracing::warn!(
+                            "could not get new deobf data ({e}), falling back to expired cache"
+                        );
+                        Ok(data.clone())
                     }
-                } else {
-                    match deobf_data.get_expired() {
-                        Some(d) => {
-                            tracing::warn!(
-                                "could not get new deobf data, falling back to expired cache"
-                            );
-                            Ok(d.clone())
-                        }
-                        None => Err(Error::Extraction(ExtractionError::Deobfuscation(
-                            "could not get deobf data".into(),
-                        ))),
-                    }
+                    None => Err(e),
                 }
             }
-        }
+        };
+        self.store_cache().await;
+        res
     }
 
     /// Write the current cache data to the storage backend.
@@ -236,7 +230,13 @@ impl RustyPipe {
             };
 
             match serde_json::to_string(&cdata) {
-                Ok(data) => storage.write(&data),
+                Ok(data) => {
+                    let storage = Arc::clone(storage);
+                    let written = tokio::task::spawn_blocking(move || storage.write(&data)).await;
+                    if let Err(e) = written {
+                        tracing::error!("Could not store cache. Error: {e}");
+                    }
+                }
                 Err(e) => tracing::error!("Could not serialize cache. Error: {}", e),
             }
         }

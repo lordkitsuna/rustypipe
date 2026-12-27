@@ -1,5 +1,7 @@
 //! URL and headers of an Innertube request
 
+use std::borrow::Cow;
+
 use reqwest::{header, RequestBuilder};
 use sha1::{Digest, Sha1};
 use time::OffsetDateTime;
@@ -42,7 +44,6 @@ impl RustyPipeQuery {
                 ))
                 .header(header::ORIGIN, YOUTUBE_MUSIC_HOME_URL)
                 .header(header::REFERER, YOUTUBE_MUSIC_HOME_URL)
-                .header(header::COOKIE, CONSENT_COOKIE)
                 .header("X-YouTube-Client-Name", "67")
                 .header(
                     "X-YouTube-Client-Version",
@@ -55,9 +56,8 @@ impl RustyPipeQuery {
                 .post(format!(
                     "{YOUTUBEI_MOBILE_V1_URL}{endpoint}?{DISABLE_PRETTY_PRINT_PARAMETER}"
                 ))
-                .header(header::ORIGIN, YOUTUBE_MUSIC_HOME_URL)
-                .header(header::REFERER, YOUTUBE_MUSIC_HOME_URL)
-                .header(header::COOKIE, CONSENT_COOKIE)
+                .header(header::ORIGIN, YOUTUBE_MOBILE_HOME_URL)
+                .header(header::REFERER, YOUTUBE_MOBILE_HOME_URL)
                 .header("X-YouTube-Client-Name", "2")
                 .header(
                     "X-YouTube-Client-Version",
@@ -106,9 +106,15 @@ impl RustyPipeQuery {
                 .header("X-YouTube-Client-Name", "101")
                 .header("X-YouTube-Client-Version", VISIONOS_CLIENT_VERSION),
         };
+        let user_agent = if ctype == ClientType::DesktopMusic && self.opts.auth == Some(true) {
+            // The same cookie is sent to youtube.com by the browser of the profile
+            Cow::Owned(browser_profile().user_agent.clone())
+        } else {
+            self.user_agent(ctype)
+        };
         r = r
             .header(header::CONTENT_TYPE, "application/json")
-            .header(header::USER_AGENT, self.user_agent(ctype).as_ref());
+            .header(header::USER_AGENT, user_agent.as_ref());
         if let Some(vdata) = visitor_data.or(self.opts.visitor_data.as_deref()) {
             r = r.header("X-Goog-EOM-Visitor-Id", vdata);
         }

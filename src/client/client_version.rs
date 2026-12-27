@@ -14,7 +14,10 @@ use super::client_type::{
     DESKTOP_CLIENT_VERSION, DESKTOP_MUSIC_CLIENT_VERSION, MOBILE_CLIENT_VERSION, MOBILE_UA,
     TV_CLIENT_VERSION, TV_UA,
 };
-use super::endpoints::{CONSENT_COOKIE, YOUTUBE_HOME_URL, YOUTUBE_MUSIC_HOME_URL, YOUTUBE_TV_URL};
+use super::endpoints::{
+    CONSENT_COOKIE, YOUTUBE_HOME_URL, YOUTUBE_MOBILE_HOME_URL, YOUTUBE_MUSIC_HOME_URL,
+    YOUTUBE_TV_URL,
+};
 use super::{ClientType, RustyPipe};
 
 static CLIENT_VERSION_REGEX: Lazy<Regex> = Lazy::new(|| {
@@ -43,7 +46,7 @@ impl RustyPipe {
             ClientType::Mobile => (
                 Some("https://m.youtube.com/sw.js"),
                 "https://m.youtube.com/results?search_query=",
-                YOUTUBE_MUSIC_HOME_URL,
+                YOUTUBE_MOBILE_HOME_URL,
                 Some(MOBILE_UA),
             ),
             ClientType::Tv => (None, YOUTUBE_TV_URL, YOUTUBE_TV_URL, Some(TV_UA)),
@@ -93,52 +96,56 @@ impl RustyPipe {
     }
 
     pub(super) async fn get_client_version(&self, client_type: ClientType) -> Cow<'static, str> {
-        // Write lock here to prevent concurrent tasks from fetching the same data
-        let mut client = self.inner.cache.clients[&client_type].write().await;
-
-        match client.get() {
-            Some(cdata) => cdata.version.clone().into(),
-            None => {
-                let expired = if client.should_retry() {
-                    tracing::debug!("getting {client_type:?} client version");
-                    match self.extract_client_version(client_type).await {
-                        Ok(version) => {
-                            *client = CacheEntry::from(ClientData {
-                                version: version.clone(),
-                            });
-                            drop(client);
-                            self.store_cache().await;
-                            return version.into();
-                        }
-                        Err(e) => {
-                            client.retry_later(1);
-                            let expired = client.get_expired().cloned();
-                            drop(client);
-                            self.store_cache().await;
-                            tracing::warn!(
-                                "{e}, falling back to an older {client_type:?} client version"
-                            );
-                            expired
-                        }
-                    }
-                } else {
-                    tracing::warn!("falling back to an older {client_type:?} client version");
-                    client.get_expired().cloned()
-                };
-                // Yesterday's version is closer to YouTube's than the built-in one
-                if let Some(cdata) = expired {
-                    return cdata.version.into();
-                }
-
-                match client_type {
-                    ClientType::Desktop => DESKTOP_CLIENT_VERSION,
-                    ClientType::DesktopMusic => DESKTOP_MUSIC_CLIENT_VERSION,
-                    ClientType::Mobile => MOBILE_CLIENT_VERSION,
-                    ClientType::Tv => TV_CLIENT_VERSION,
-                    _ => unreachable!(),
-                }
-                .into()
-            }
+        let entry = &self.inner.cache.clients[&client_type];
+        let current = entry.read().await.clone();
+        if let Some(cdata) = current.get() {
+            return cdata.version.clone().into();
         }
+
+        // Only one task asks YouTube. The entry itself is not locked meanwhile, and
+        // others go on with the last known version if there is one.
+        let updating = &self.inner.cache.updating_clients[&client_type];
+        let _updating = match (updating.try_lock(), current.get_expired()) {
+            (Ok(guard), _) => guard,
+            (Err(_), Some(cdata)) => return cdata.version.clone().into(),
+            (Err(_), None) => updating.lock().await,
+        };
+        let current = entry.read().await.clone();
+        if let Some(cdata) = current.get() {
+            return cdata.version.clone().into();
+        }
+
+        if current.should_retry() {
+            tracing::debug!("getting {client_type:?} client version");
+            match self.extract_client_version(client_type).await {
+                Ok(version) => {
+                    *entry.write().await = CacheEntry::from(ClientData {
+                        version: version.clone(),
+                    });
+                    self.store_cache().await;
+                    return version.into();
+                }
+                Err(e) => {
+                    entry.write().await.retry_later(1);
+                    self.store_cache().await;
+                    tracing::warn!("{e}, falling back to an older {client_type:?} client version");
+                }
+            }
+        } else {
+            tracing::warn!("falling back to an older {client_type:?} client version");
+        }
+
+        // Yesterday's version is closer to YouTube's than the built-in one
+        if let Some(cdata) = current.get_expired() {
+            return cdata.version.clone().into();
+        }
+        match client_type {
+            ClientType::Desktop => DESKTOP_CLIENT_VERSION,
+            ClientType::DesktopMusic => DESKTOP_MUSIC_CLIENT_VERSION,
+            ClientType::Mobile => MOBILE_CLIENT_VERSION,
+            ClientType::Tv => TV_CLIENT_VERSION,
+            _ => unreachable!("only web clients and the TV client have a version to fetch"),
+        }
+        .into()
     }
 }
