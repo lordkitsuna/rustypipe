@@ -7,7 +7,7 @@ use serde_with::{serde_as, DefaultOnError, VecSkipError};
 use crate::error::ExtractionError;
 use crate::model::traits::FromYtItem;
 use crate::model::{
-    self, AlbumId, AlbumItem, AlbumType, ArtistId, ArtistItem, ChannelId, MusicItem, MusicItemType,
+    self, AlbumId, AlbumItem, AlbumType, ArtistId, ArtistItem, ChannelId, MusicItem,
     MusicPlaylistItem, TrackItem, UserItem,
 };
 use crate::param::Language;
@@ -588,41 +588,33 @@ impl MusicListMapper {
     }
 
     /// Map a MusicResponseItem (list item or tile)
-    fn map_item(&mut self, item: MusicResponseItem) -> Result<Option<MusicItemType>, String> {
+    fn map_item(&mut self, item: MusicResponseItem) -> Result<(), String> {
         match item {
             // List item
             MusicResponseItem::MusicResponsiveListItemRenderer(item) => self.map_list_item(item),
             // Tile
             MusicResponseItem::MusicTwoRowItemRenderer(item) => self.map_tile(item),
-            MusicResponseItem::MessageRenderer(_) => Ok(None),
+            MusicResponseItem::MessageRenderer(_) => Ok(()),
             MusicResponseItem::ContinuationItemRenderer {
                 continuation_endpoint,
             } => {
                 if self.ctoken.is_none() {
                     self.ctoken = continuation_endpoint.into_token();
                 }
-                Ok(None)
+                Ok(())
             }
         }
     }
 
-    pub fn map_response(
-        &mut self,
-        mut res: MapResult<Vec<MusicResponseItem>>,
-    ) -> Option<MusicItemType> {
-        let mut etype = None;
+    pub fn map_response(&mut self, mut res: MapResult<Vec<MusicResponseItem>>) {
         self.warnings.append(&mut res.warnings);
         for item in res.c {
-            let item_type = self.add_response_item(item);
-            if etype.is_none() {
-                etype = item_type;
-            }
+            self.add_response_item(item);
         }
-        etype
     }
 
     /// Map a ListMusicItem (album/playlist item, search result)
-    fn map_list_item(&mut self, mut item: ListMusicItem) -> Result<Option<MusicItemType>, String> {
+    fn map_list_item(&mut self, mut item: ListMusicItem) -> Result<(), String> {
         let mut columns = mem::take(&mut item.flex_columns).into_iter();
         let c1 = columns.next();
 
@@ -681,7 +673,7 @@ impl MusicListMapper {
             Some((page_type, id)) => self.map_list_page(item, title, columns, id, page_type),
             None => {
                 if item.music_item_renderer_display_policy == DisplayPolicy::GreyOut {
-                    Ok(None)
+                    Ok(())
                 } else {
                     Err("could not determine item type".to_owned())
                 }
@@ -699,7 +691,7 @@ impl MusicListMapper {
         mut columns: impl Iterator<Item = MusicColumn>,
         id: String,
         vtype: MusicVideoType,
-    ) -> Result<Option<MusicItemType>, String> {
+    ) -> Result<(), String> {
         let c2 = columns.next();
         let c3 = columns.next();
         let c4 = columns.next();
@@ -720,7 +712,7 @@ impl MusicListMapper {
             .iter()
             .any(|b| matches!(b, TrackBadge::LiveBadgeRenderer {}))
         {
-            return Ok(None);
+            return Ok(());
         }
 
         let p = match item.flex_column_display_style {
@@ -877,7 +869,7 @@ impl MusicListMapper {
             by_va,
             unavailable: item.music_item_renderer_display_policy == DisplayPolicy::GreyOut,
         }));
-        Ok(Some(MusicItemType::Track))
+        Ok(())
     }
 
     /// Map a list item that links to a page (artist, album, playlist or user)
@@ -890,13 +882,13 @@ impl MusicListMapper {
         mut columns: impl Iterator<Item = MusicColumn>,
         id: String,
         page_type: MusicPageType,
-    ) -> Result<Option<MusicItemType>, String> {
+    ) -> Result<(), String> {
         // Ignore "Shuffle all" button and builtin "Liked music" and "Saved episodes" playlists
         if page_type == MusicPageType::None
             || (page_type == (MusicPageType::Playlist { is_podcast: false })
                 && matches!(id.as_str(), "MLCT" | "LM" | "SE"))
         {
-            return Ok(None);
+            return Ok(());
         }
 
         let mut subtitle_parts = columns
@@ -934,7 +926,7 @@ impl MusicListMapper {
                     avatar: item.thumbnail.into(),
                     subscriber_count,
                 }));
-                Ok(Some(MusicItemType::Artist))
+                Ok(())
             }
             MusicPageType::Album => {
                 let album_type = subtitle_p1
@@ -976,7 +968,7 @@ impl MusicListMapper {
                     by_va,
                     playlist_id,
                 }));
-                Ok(Some(MusicItemType::Album))
+                Ok(())
             }
             MusicPageType::Playlist { is_podcast } => {
                 let subtitle = map_playlist_subtitle([subtitle_p1, subtitle_p2, subtitle_p3]);
@@ -990,7 +982,7 @@ impl MusicListMapper {
                     from_ytm: subtitle.from_ytm.unwrap_or_default(),
                     is_podcast,
                 }));
-                Ok(Some(MusicItemType::Playlist))
+                Ok(())
             }
             MusicPageType::User => {
                 // Part 1 may be the "Profile" label
@@ -1003,11 +995,11 @@ impl MusicListMapper {
                     handle,
                     avatar: item.thumbnail.into(),
                 }));
-                Ok(Some(MusicItemType::User))
+                Ok(())
             }
             MusicPageType::None => {
                 // There may be broken YT channels from the artist search. They can be skipped.
-                Ok(None)
+                Ok(())
             }
             // Tracks are handled by `map_list_track`
             MusicPageType::Track { .. } => unreachable!(),
@@ -1015,7 +1007,7 @@ impl MusicListMapper {
     }
 
     /// Map a CoverMusicItem (album/playlist tile)
-    fn map_tile(&mut self, item: CoverMusicItem) -> Result<Option<MusicItemType>, String> {
+    fn map_tile(&mut self, item: CoverMusicItem) -> Result<(), String> {
         let mut subtitle_parts = item.subtitle.split(util::DOT_SEPARATOR).into_iter();
         let subtitle_p1 = subtitle_parts.next();
         let subtitle_p2 = subtitle_parts.next();
@@ -1061,7 +1053,7 @@ impl MusicListMapper {
                         by_va,
                         unavailable: false,
                     }));
-                    Ok(Some(MusicItemType::Track))
+                    Ok(())
                 }
                 MusicPageType::Artist => {
                     let subscriber_count = subtitle_p1.and_then(|p| {
@@ -1078,7 +1070,7 @@ impl MusicListMapper {
                         avatar: item.thumbnail_renderer.into(),
                         subscriber_count,
                     }));
-                    Ok(Some(MusicItemType::Artist))
+                    Ok(())
                 }
                 MusicPageType::Album => {
                     let mut year = None;
@@ -1131,7 +1123,7 @@ impl MusicListMapper {
                         by_va,
                         playlist_id: None,
                     }));
-                    Ok(Some(MusicItemType::Album))
+                    Ok(())
                 }
                 MusicPageType::Playlist { is_podcast } => {
                     let subtitle = map_playlist_subtitle([subtitle_p1, subtitle_p2, subtitle_p3]);
@@ -1147,7 +1139,7 @@ impl MusicListMapper {
                         from_ytm: subtitle.from_ytm.unwrap_or(true),
                         is_podcast,
                     }));
-                    Ok(Some(MusicItemType::Playlist))
+                    Ok(())
                 }
                 MusicPageType::User => {
                     let handle = map_channel_handle(subtitle_p2.as_ref())
@@ -1159,16 +1151,16 @@ impl MusicListMapper {
                         handle,
                         avatar: item.thumbnail_renderer.into(),
                     }));
-                    Ok(Some(MusicItemType::User))
+                    Ok(())
                 }
-                MusicPageType::None => Ok(None),
+                MusicPageType::None => Ok(()),
             },
             None => Err("could not determine item type".to_owned()),
         }
     }
 
     /// Map a MusicCardShelf (used for the top search result)
-    pub fn map_card(&mut self, card: MusicCardShelf) -> Option<MusicItemType> {
+    pub fn map_card(&mut self, card: MusicCardShelf) {
         /*
         "Artist" " • " "<subscriber count>"
         "Album" " • " "<artist>"
@@ -1182,7 +1174,7 @@ impl MusicListMapper {
         let subtitle_p3 = subtitle_parts.next();
         let subtitle_p4 = subtitle_parts.next();
 
-        let item_type = match card.on_tap.music_page() {
+        match card.on_tap.music_page() {
             Some(music_page) => match music_page.typ {
                 MusicPageType::Artist => {
                     let subscriber_count = subtitle_p2.and_then(|p| {
@@ -1199,7 +1191,6 @@ impl MusicListMapper {
                         avatar: card.thumbnail.into(),
                         subscriber_count,
                     }));
-                    Some(MusicItemType::Artist)
                 }
                 MusicPageType::Album => {
                     let (artists, by_va) = map_artists(subtitle_p2);
@@ -1218,7 +1209,6 @@ impl MusicListMapper {
                         by_va,
                         playlist_id: None,
                     }));
-                    Some(MusicItemType::Album)
                 }
                 MusicPageType::Track { vtype } => {
                     if vtype == MusicVideoType::Episode {
@@ -1277,7 +1267,6 @@ impl MusicListMapper {
                             unavailable: false,
                         }));
                     }
-                    Some(MusicItemType::Track)
                 }
                 MusicPageType::Playlist { is_podcast } => {
                     let subtitle = map_playlist_subtitle([subtitle_p1, subtitle_p2, subtitle_p3]);
@@ -1291,7 +1280,6 @@ impl MusicListMapper {
                         from_ytm: subtitle.from_ytm.unwrap_or(true),
                         is_podcast,
                     }));
-                    Some(MusicItemType::Playlist)
                 }
                 MusicPageType::User => {
                     // Part 1 may be the "Profile" label
@@ -1304,44 +1292,34 @@ impl MusicListMapper {
                         handle,
                         avatar: card.thumbnail.into(),
                     }));
-                    Some(MusicItemType::User)
                 }
-                MusicPageType::None => None,
+                MusicPageType::None => {}
             },
             None => {
                 self.warnings
                     .push("could not determine item type".to_owned());
-                None
             }
-        };
+        }
 
         self.map_response(card.contents);
-
-        item_type
     }
 
     pub fn add_item(&mut self, item: MusicItem) {
         self.items.push(item);
     }
 
-    pub fn add_response_item(&mut self, item: MusicResponseItem) -> Option<MusicItemType> {
-        match self.map_item(item) {
-            Ok(et) => et,
-            Err(e) => {
-                self.warnings.push(e);
-                None
-            }
+    pub fn add_response_item(&mut self, item: MusicResponseItem) {
+        if let Err(e) = self.map_item(item) {
+            self.warnings.push(e);
         }
     }
 
     /// Add a result of the mixed search page. Its subtitle always starts with
     /// the kind of the item and may lack album and duration.
-    pub fn add_labelled_item(&mut self, item: ListMusicItem) -> Option<MusicItemType> {
+    pub fn add_labelled_item(&mut self, item: ListMusicItem) {
         self.labelled = true;
-        let item_type =
-            self.add_response_item(MusicResponseItem::MusicResponsiveListItemRenderer(item));
+        self.add_response_item(MusicResponseItem::MusicResponsiveListItemRenderer(item));
         self.labelled = false;
-        item_type
     }
 
     pub fn add_warnings(&mut self, warnings: &mut Vec<String>) {
