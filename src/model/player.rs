@@ -63,6 +63,12 @@ pub struct VideoPlayer {
     /// The playback report URLs, when the answer had both.
     #[serde(default)]
     pub playback_tracking: Option<PlaybackTracking>,
+    /// True if YouTube scheduled an ad for this playback.
+    ///
+    /// With the web clients, the SABR server then holds the video back for as long as the
+    /// ad before it would play (4 to 24 seconds seen in December 2026).
+    #[serde(default)]
+    pub has_ad_slots: bool,
 }
 
 /// The report URLs a player sends while playing:
@@ -580,6 +586,7 @@ impl fmt::Debug for VideoPlayer {
                     .map(|_| Redacted),
             )
             .field("playback_tracking", &self.playback_tracking)
+            .field("has_ad_slots", &self.has_ad_slots)
             .finish()
     }
 }

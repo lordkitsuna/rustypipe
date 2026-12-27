@@ -27,6 +27,8 @@ where the crate was called "rustpiped" at first.
   later desktop requests until it expires. Kept in memory only.
 - **Clicked links**: `VideoItem.watch_link` carries a link's `playerParams` and
   `clickTrackingParams`; `RustyPipeQuery::get_watch_from_link` sends them.
+- **Scheduled ads**: `VideoPlayer.has_ad_slots` says that YouTube scheduled an ad. The SABR
+  server then holds a web client's video back while the ad would play, for 4 to 24 seconds.
 - **Tests**: `cargo test` makes no YouTube traffic; the live tests are ignored by
   default.
 - **Lints**: the blanket `#![allow(warnings)]` of patch 5 is gone. Minimum Rust

@@ -743,6 +743,7 @@ impl MapResponse<VideoPlayer> for response::Player {
                 server_abr_streaming_url,
                 video_playback_ustreamer_config,
                 playback_tracking,
+                has_ad_slots: !self.ad_slots.is_empty(),
             },
             warnings,
         })
@@ -1009,6 +1010,8 @@ impl MapResponse<DrmLicense> for response::DrmLicense {
 
 #[cfg(test)]
 mod sabr_tests {
+    use rstest::rstest;
+
     use super::*;
     use crate::param::Language;
     use time::UtcOffset;
@@ -1120,6 +1123,27 @@ mod sabr_tests {
             Some(true),
             "the default flag comes from audioTrack.audioIsDefault"
         );
+    }
+
+    #[rstest]
+    #[case::ad_scheduled(serde_json::json!([{"adSlotRenderer": {}}]), true)]
+    #[case::empty(serde_json::json!([]), false)]
+    #[case::unknown_layout(serde_json::json!({"slots": 1}), false)]
+    #[case::absent(serde_json::Value::Null, false)]
+    fn scheduled_ads_are_noticed(#[case] ad_slots: serde_json::Value, #[case] expected: bool) {
+        let mut value: serde_json::Value =
+            serde_json::from_str(SABR_FIXTURE).expect("fixture is valid JSON");
+        // Placements alone do not make YouTube hold the video back
+        value["adPlacements"] = serde_json::json!([{"adPlacementRenderer": {}}]);
+        if !ad_slots.is_null() {
+            value["adSlots"] = ad_slots;
+        }
+        let player: response::Player =
+            serde_json::from_value(value).expect("fixture deserializes as a player response");
+        let map_res = player
+            .map_response(&MapRespCtx::test("dQw4w9WgXcQ"))
+            .expect("fixture maps");
+        assert_eq!(map_res.c.has_ad_slots, expected);
     }
 
     #[test]

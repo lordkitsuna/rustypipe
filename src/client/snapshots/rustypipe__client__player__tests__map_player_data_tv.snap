@@ -600,4 +600,5 @@ VideoPlayer(
     watchtime_url: "https://s.youtube.com/api/stats/watchtime?cl=655300395&docid=pPvd8UxmSbQ&ei=viioZtTdKteHi9oPl42KsAg&fexp=&ns=yt&plid=AAYea2e4OfIKZgco&referrer=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DpPvd8UxmSbQ&el=leanback&len=164&of=eH1uGxeW-k-9Tf9uS34HDw&vm=CAIQARgEOjJBSHFpSlRMTXdEazJCZXdFY1lMc0tfLUF3THJsSVFXQ1RwbmlzbDBhWU5BQ180OGZ1Z2JiQU9BckJGdG8zb0ZzQ0VaTEgzbnN2d2pOSzdNY0tZRXp1cVNHcU9OTFhNYndTdzhpZE1YUmg1VEJEVENRX3VKRF9pV2V5NEczNVJvUHpmSHd4c21GZmEwdVJGbTRiWmNDUFG4AQE",
     cpn: "[random]",
   )),
+  has_ad_slots: true,
 )

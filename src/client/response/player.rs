@@ -1,6 +1,7 @@
 use std::fmt;
 use std::ops::Range;
 
+use serde::de::IgnoredAny;
 use serde::Deserialize;
 use serde_with::serde_as;
 use serde_with::{DefaultOnError, DisplayFromStr, VecSkipError};
@@ -51,6 +52,10 @@ pub(crate) struct Player {
     #[serde(default)]
     #[serde_as(deserialize_as = "DefaultOnError")]
     pub playback_tracking: Option<PlaybackTracking>,
+    /// Ads scheduled for this playback, only counted
+    #[serde(default)]
+    #[serde_as(deserialize_as = "DefaultOnError")]
+    pub ad_slots: Vec<IgnoredAny>,
 }
 
 /// The `get_watch` answer: parts streamed as one JSON
