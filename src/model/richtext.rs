@@ -1,6 +1,7 @@
 //! Data model for texts with links
 
 use serde::{Deserialize, Serialize};
+use url::Url;
 
 use crate::util;
 
@@ -190,6 +191,12 @@ impl TextComponent {
     }
 }
 
+/// Whether a link from a text of an uploader may be made clickable: not if it is
+/// JavaScript, for example
+fn is_web_url(url: &str) -> bool {
+    Url::parse(url).is_ok_and(|url| matches!(url.scheme(), "http" | "https"))
+}
+
 impl ToPlaintext for TextComponent {
     fn to_plaintext_yt_host(&self, yt_host: &str) -> String {
         match self {
@@ -209,6 +216,7 @@ impl ToHtml for TextComponent {
                 style.html_close(&mut html);
                 html
             }
+            TextComponent::Web { text, url } if !is_web_url(url) => util::escape_html(text),
             TextComponent::Web { text, .. } => {
                 format!(
                     r#"<a href="{}" target="_blank" rel="noreferrer">{}</a>"#,
@@ -237,6 +245,7 @@ impl ToMarkdown for TextComponent {
                 style.md_close(&mut md);
                 md
             }
+            TextComponent::Web { text, url } if !is_web_url(url) => util::escape_markdown(text),
             TextComponent::Web { text, .. } | TextComponent::YouTube { text, .. } => {
                 format!(
                     "[{}]({})",
@@ -371,14 +380,31 @@ mod tests {
     }
 
     #[test]
+    fn only_web_links_are_clickable() {
+        for url in [
+            "javascript:alert(1)",
+            " JavaScript:alert(1)",
+            "data:text/html,x",
+            "x",
+        ] {
+            let link = TextComponent::Web {
+                text: "<Link>".to_owned(),
+                url: url.to_owned(),
+            };
+            assert_eq!(link.to_html(), "&lt;Link&gt;", "{url}");
+            assert!(!link.to_markdown().contains(url), "{url}");
+        }
+    }
+
+    #[test]
     fn to_html_escapes_url() {
         let link = TextComponent::Web {
             text: "Link".to_owned(),
-            url: r#"javascript:"><b>&x"#.to_owned(),
+            url: r#"https://example.com/"><b>&x"#.to_owned(),
         };
         assert_eq!(
             link.to_html(),
-            r#"<a href="javascript:&quot;&gt;&lt;b&gt;&amp;x" target="_blank" rel="noreferrer">Link</a>"#
+            r#"<a href="https://example.com/&quot;&gt;&lt;b&gt;&amp;x" target="_blank" rel="noreferrer">Link</a>"#
         );
 
         let video = TextComponent::YouTube {
