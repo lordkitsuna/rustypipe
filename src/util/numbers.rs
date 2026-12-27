@@ -7,8 +7,9 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 
 use crate::param::Language;
+use crate::util;
 
-use super::{dictionary, lang_by_char, SplitTokens};
+use super::{dictionary, SplitTokens};
 
 /// Parse a string after removing all non-numeric characters
 pub fn parse_numeric<F>(string: &str) -> Result<F, F::Err>
@@ -137,7 +138,7 @@ where
     }
 
     let dict_entry = dictionary::entry(lang);
-    let by_char = lang_by_char(lang) || lang == Language::Ko;
+    let by_char = util::lang_by_char(lang) || lang == Language::Ko;
     let decimal_point = if dict_entry.comma_decimal { ',' } else { '.' };
 
     let mut digits = String::new();

@@ -57,13 +57,18 @@ impl<T> Default for Paginator<T> {
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 #[non_exhaustive]
-#[allow(missing_docs)]
 pub enum ContinuationEndpoint {
+    /// YouTube: channels, playlists
     Browse,
+    /// YouTube: search results
     Search,
+    /// YouTube: recommendations, comments
     Next,
+    /// YouTube Music: artists, playlists
     MusicBrowse,
+    /// YouTube Music: search results
     MusicSearch,
+    /// YouTube Music: radio
     MusicNext,
 }
 

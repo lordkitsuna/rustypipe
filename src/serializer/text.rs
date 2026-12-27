@@ -9,7 +9,7 @@ use crate::client::response::url_endpoint::{
 };
 use crate::client::response::AttachmentRun;
 use crate::model::richtext::Style;
-use crate::model::{UrlTarget, Verification};
+use crate::model::{AlbumId, ArtistId, ChannelId, ChannelTag, UrlTarget, Verification};
 use crate::util;
 
 /// # Text
@@ -528,7 +528,7 @@ impl<'de> DeserializeAs<'de, String> for AttributedText {
     }
 }
 
-impl TryFrom<TextComponent> for crate::model::ChannelId {
+impl TryFrom<TextComponent> for ChannelId {
     type Error = ();
 
     fn try_from(value: TextComponent) -> Result<Self, Self::Error> {
@@ -538,7 +538,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelId {
                 page_type: PageType::Channel | PageType::Artist,
                 browse_id,
                 ..
-            } => Ok(crate::model::ChannelId {
+            } => Ok(ChannelId {
                 id: browse_id,
                 name: text,
             }),
@@ -547,7 +547,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelId {
     }
 }
 
-impl TryFrom<TextComponent> for crate::model::ChannelTag {
+impl TryFrom<TextComponent> for ChannelTag {
     type Error = ();
 
     fn try_from(value: TextComponent) -> Result<Self, Self::Error> {
@@ -557,7 +557,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelTag {
                 page_type: PageType::Channel | PageType::Artist,
                 browse_id,
                 verification,
-            } => Ok(crate::model::ChannelTag {
+            } => Ok(ChannelTag {
                 id: browse_id,
                 name: text,
                 avatar: Vec::new(),
@@ -569,7 +569,7 @@ impl TryFrom<TextComponent> for crate::model::ChannelTag {
     }
 }
 
-impl TryFrom<TextComponent> for crate::model::AlbumId {
+impl TryFrom<TextComponent> for AlbumId {
     type Error = ();
 
     fn try_from(value: TextComponent) -> Result<Self, Self::Error> {
@@ -588,7 +588,7 @@ impl TryFrom<TextComponent> for crate::model::AlbumId {
     }
 }
 
-impl From<TextComponent> for crate::model::ArtistId {
+impl From<TextComponent> for ArtistId {
     fn from(component: TextComponent) -> Self {
         match component {
             TextComponent::Browse {
@@ -836,7 +836,6 @@ mod tests {
     fn t_deserialize_text(#[case] test_json: &str, #[case] exp: Vec<&str>) {
         #[serde_as]
         #[derive(Deserialize)]
-        #[allow(dead_code)]
         struct S {
             #[serde_as(as = "Text")]
             txt: String,
@@ -844,7 +843,6 @@ mod tests {
 
         #[serde_as]
         #[derive(Deserialize)]
-        #[allow(dead_code)]
         struct SVec {
             #[serde_as(as = "Text")]
             txt: Vec<String>,
@@ -858,20 +856,18 @@ mod tests {
     }
 
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "the link is only read through Debug")]
     struct SLink {
         ln: TextComponent,
     }
 
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
     struct SLinks {
         ln: TextComponents,
     }
 
     #[serde_as]
     #[derive(Debug, Deserialize)]
-    #[allow(dead_code)]
     struct SAttributed {
         #[serde_as(as = "AttributedText")]
         ln: TextComponents,

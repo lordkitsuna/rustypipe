@@ -11,10 +11,11 @@
 //! - The validation functions of this module are meant vor validating specific data (video IDs,
 //!   channel IDs, playlist IDs) and return [`true`] if the given input is valid
 
-use crate::error::Error;
-use crate::util::{self, CHANNEL_HANDLE_REGEX};
 use once_cell::sync::Lazy;
 use regex::Regex;
+
+use crate::error::Error;
+use crate::util::{self, CHANNEL_HANDLE_REGEX};
 
 /// Validate the given video ID
 ///
@@ -127,7 +128,7 @@ pub fn album_id<S: AsRef<str>>(album_id: S) -> Result<(), Error> {
 /// ```
 pub fn radio_id<S: AsRef<str>>(radio_id: S) -> Result<(), Error> {
     static RADIO_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^RD[A-Za-z0-9_-]{22,50}$").unwrap());
+        Lazy::new(|| Regex::new(r"^RD[A-Za-z0-9_-]{22,50}$").expect("valid pattern"));
 
     check(
         RADIO_ID_REGEX.is_match(radio_id.as_ref()),
@@ -150,7 +151,7 @@ pub fn radio_id<S: AsRef<str>>(radio_id: S) -> Result<(), Error> {
 /// ```
 pub fn genre_id<S: AsRef<str>>(genre_id: S) -> Result<(), Error> {
     static GENRE_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^ggMPO[A-Za-z0-9_-]{19}$").unwrap());
+        Lazy::new(|| Regex::new(r"^ggMPO[A-Za-z0-9_-]{19}$").expect("valid pattern"));
 
     check(
         GENRE_ID_REGEX.is_match(genre_id.as_ref()),
@@ -173,7 +174,7 @@ pub fn genre_id<S: AsRef<str>>(genre_id: S) -> Result<(), Error> {
 /// ```
 pub fn track_related_id<S: AsRef<str>>(related_id: S) -> Result<(), Error> {
     static RELATED_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^MPTRt_[A-Za-z0-9_-]{11}$").unwrap());
+        Lazy::new(|| Regex::new(r"^MPTRt_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
 
     check(
         RELATED_ID_REGEX.is_match(related_id.as_ref()),
@@ -196,7 +197,7 @@ pub fn track_related_id<S: AsRef<str>>(related_id: S) -> Result<(), Error> {
 /// ```
 pub fn track_lyrics_id<S: AsRef<str>>(lyrics_id: S) -> Result<(), Error> {
     static LYRICS_ID_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^MPLYt_[A-Za-z0-9_-]{11}$").unwrap());
+        Lazy::new(|| Regex::new(r"^MPLYt_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
 
     check(
         LYRICS_ID_REGEX.is_match(lyrics_id.as_ref()),

@@ -46,7 +46,7 @@ pub struct VideoPlayer {
     /// YouTube visitor data ID
     pub visitor_data: Option<String>,
     /// Signed SABR (server-abr) playback endpoint, when the client received
-    /// one (see `docs` in the rustypiped repo).
+    /// one.
     ///
     /// **Secret:** contains signed URL parameters. Never log it or embed it
     /// in an error message.
@@ -58,12 +58,12 @@ pub struct VideoPlayer {
     /// **Secret:** never log it or embed it in an error message.
     #[serde(default)]
     pub video_playback_ustreamer_config: Option<String>,
-    /// The playback report URLs, when the answer had both (patch 22).
+    /// The playback report URLs, when the answer had both.
     #[serde(default)]
     pub playback_tracking: Option<PlaybackTracking>,
 }
 
-/// The report URLs a player sends while playing (rustpiped patch 22):
+/// The report URLs a player sends while playing:
 /// `playbackTracking.videostatsPlaybackUrl` and `videostatsWatchtimeUrl`.
 ///
 /// **Secret:** both carry signed ids. Never log them or put them in an

@@ -1,6 +1,5 @@
 //! Removing vector items without panicking
 
-#[allow(dead_code)]
 pub trait TryRemove<T> {
     /// Removes and returns the element at position `index` within the vector,
     /// shifting all elements after it to the left.
@@ -9,7 +8,7 @@ pub trait TryRemove<T> {
     ///
     /// Note: Because this shifts over the remaining elements, it has a
     /// worst-case performance of *O*(*n*). If you don't need the order of elements
-    /// to be preserved, use [`vec_try_swap_remove`] instead.
+    /// to be preserved, use [`TryRemove::try_swap_remove`] instead.
     fn try_remove(&mut self, index: usize) -> Option<T>;
 
     /// Removes an element from the vector and returns it.
@@ -19,7 +18,7 @@ pub trait TryRemove<T> {
     /// Returns None if the index is out of bounds.
     ///
     /// This does not preserve ordering, but is *O*(1).
-    /// If you need to preserve the element order, use [`vec_try_remove`] instead.
+    /// If you need to preserve the element order, use [`TryRemove::try_remove`] instead.
     fn try_swap_remove(&mut self, index: usize) -> Option<T>;
 }
 

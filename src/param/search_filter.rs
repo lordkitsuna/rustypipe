@@ -73,10 +73,12 @@ pub enum UploadDate {
 
 /// YouTube item type to filter by
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[allow(missing_docs)]
 pub enum ItemType {
+    /// Only videos
     Video = 1,
+    /// Only channels
     Channel = 2,
+    /// Only playlists
     Playlist = 3,
 }
 
@@ -195,9 +197,9 @@ impl SearchFilter {
             filters.varint(3, length as u64);
         }
 
-        self.features.iter().for_each(|feat| {
-            filters.varint(*feat as u32, 1);
-        });
+        for feature in &self.features {
+            filters.varint(*feature as u32, 1);
+        }
 
         let mut pb = ProtoBuilder::new();
 

@@ -72,7 +72,9 @@ pub fn sanitize_yt_url(url: &str) -> String {
 
 pub fn video_id_from_thumbnail_url(url: &str) -> Option<String> {
     static URL_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"^https://i.ytimg.com/vi/([A-Za-z0-9_-]{11})/").unwrap());
+        Lazy::new(|| {
+            Regex::new(r"^https://i.ytimg.com/vi/([A-Za-z0-9_-]{11})/").expect("valid pattern")
+        });
     URL_REGEX
         .captures(url)
         .and_then(|cap| cap.get(1).map(|x| x.as_str().to_owned()))

@@ -31,14 +31,10 @@ impl<'a> Iterator for SplitChar<'a> {
     type Item = &'a str;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.txt
-            .get(self.index..)
-            .and_then(|txt| txt.chars().next())
-            .map(|c| {
-                let start = self.index;
-                self.index += c.len_utf8();
-                &self.txt[start..self.index]
-            })
+        let rest = self.txt.get(self.index..)?;
+        let len = rest.chars().next()?.len_utf8();
+        self.index += len;
+        rest.get(..len)
     }
 }
 

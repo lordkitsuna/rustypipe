@@ -50,7 +50,6 @@ pub enum ParsedDate {
 /// Parsed time unit
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "lowercase")]
-#[allow(missing_docs)]
 pub enum TimeUnit {
     Second,
     Minute,

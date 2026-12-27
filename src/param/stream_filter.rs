@@ -10,6 +10,10 @@ use crate::model::{
 
 /// The StreamFilter is used for selecting audio/video streams from an extracted video
 #[derive(Debug, Default, Clone)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "private fields; each builder method switches one independent option"
+)]
 pub struct StreamFilter {
     audio_max_bitrate: Option<u32>,
     audio_formats: Option<Vec<AudioFormat>>,
@@ -400,11 +404,16 @@ impl VideoPlayer {
 pub(crate) fn cmp_bitrate(s: &AudioStream) -> u32 {
     match s.codec {
         // Opus is more efficient
-        AudioCodec::Opus | AudioCodec::Ac3 => (s.average_bitrate as f32 * 1.3) as u32,
+        AudioCodec::Opus | AudioCodec::Ac3 => scale_bitrate(s.average_bitrate, 13),
         // Dolby audio should be preferred
-        AudioCodec::Ec3 => (s.average_bitrate as f32 * 1.5) as u32,
+        AudioCodec::Ec3 => scale_bitrate(s.average_bitrate, 15),
         _ => s.average_bitrate,
     }
+}
+
+/// Multiply a bitrate by the given number of tenths
+fn scale_bitrate(bitrate: u32, tenths: u32) -> u32 {
+    u32::try_from(u64::from(bitrate) * u64::from(tenths) / 10).unwrap_or(u32::MAX)
 }
 
 #[cfg(test)]

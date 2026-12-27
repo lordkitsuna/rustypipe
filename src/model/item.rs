@@ -35,6 +35,10 @@ pub enum YouTubeItem {
 /// YouTube video list item (from search results, recommendations, playlists)
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "public fields; each is an independent badge of the item"
+)]
 pub struct VideoItem {
     /// Unique YouTube video ID
     pub id: String,
@@ -72,7 +76,7 @@ pub struct VideoItem {
     /// Is the video for channel members only (members-only badge; also
     /// shown while a "members first" video is in early access)?
     ///
-    /// rustpiped patch: absent in data serialized before the patch.
+    /// Absent in data serialized before this field existed.
     #[serde(default)]
     pub is_members_only: bool,
     /// What the item's link carries besides the video ID, for

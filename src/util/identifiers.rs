@@ -8,17 +8,21 @@ use crate::error::{AuthError, Error, ExtractionError};
 use crate::param::{Country, COUNTRIES};
 use crate::serializer::text::TextComponent;
 
-pub static VIDEO_ID_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[A-Za-z0-9_-]{11}$").unwrap());
+pub static VIDEO_ID_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^[A-Za-z0-9_-]{11}$").expect("valid pattern"));
 pub static CHANNEL_ID_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^UC[A-Za-z0-9_-]{22}$").unwrap());
+    Lazy::new(|| Regex::new(r"^UC[A-Za-z0-9_-]{22}$").expect("valid pattern"));
 pub static PLAYLIST_ID_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^(?:PL|RD|OLAK|UU)[A-Za-z0-9_-]{5,50}$").unwrap());
+    Lazy::new(|| Regex::new(r"^(?:PL|RD|OLAK|UU)[A-Za-z0-9_-]{5,50}$").expect("valid pattern"));
 pub static ALBUM_ID_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^MPREb_[A-Za-z0-9_-]{11}$").unwrap());
+    Lazy::new(|| Regex::new(r"^MPREb_[A-Za-z0-9_-]{11}$").expect("valid pattern"));
 pub static VANITY_PATH_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"^/?(?:(?:c/|user/)?[A-z0-9]{1,100})|(?:@[\w\-\.·]{1,30})$").unwrap());
+    Lazy::new(|| {
+        Regex::new(r"^/?(?:(?:c/|user/)?[A-z0-9]{1,100})|(?:@[\w\-\.·]{1,30})$")
+            .expect("valid pattern")
+    });
 pub static CHANNEL_HANDLE_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r#"^@[\w\-\.·]{1,30}$"#).unwrap());
+    Lazy::new(|| Regex::new(r#"^@[\w\-\.·]{1,30}$"#).expect("valid pattern"));
 
 /// Separator string for YouTube Music subtitles
 pub const DOT_SEPARATOR: &str = " • ";

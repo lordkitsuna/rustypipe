@@ -276,24 +276,32 @@ pub struct MusicArtist {
 
 /// Generic YouTube Music item
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[allow(missing_docs)]
 pub enum MusicItem {
+    /// Track, music video or podcast episode
     Track(TrackItem),
+    /// Album, EP or single
     Album(AlbumItem),
+    /// Artist
     Artist(ArtistItem),
+    /// Playlist or podcast
     Playlist(MusicPlaylistItem),
+    /// User (channel which is not an artist)
     User(UserItem),
 }
 
 /// YouTube Music item type
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
-#[allow(missing_docs)]
 pub enum MusicItemType {
+    /// Track, music video or podcast episode
     Track,
+    /// Album, EP or single
     Album,
+    /// Artist
     Artist,
+    /// Playlist or podcast
     Playlist,
+    /// User (channel which is not an artist)
     User,
 }
 
