@@ -21,7 +21,6 @@ once_cell.workspace = true
 regex.workspace = true
 path_macro.workspace = true
 anyhow.workspace = true
-tracing.workspace = true
 tracing-subscriber.workspace = true
 clap.workspace = true
 phf_codegen.workspace = true
