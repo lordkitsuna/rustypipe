@@ -349,7 +349,7 @@ impl MapResponse<ChannelInfo> for response::ChannelAbout {
 }
 
 struct MapChannelData {
-    header: Option<response::channel::Header>,
+    header: Option<response::channel::ChannelHeader>,
     metadata: Option<response::channel::Metadata>,
     microformat: Option<response::channel::Microformat>,
     visitor_data: Option<String>,
@@ -361,10 +361,8 @@ fn map_channel(
     d: MapChannelData,
     ctx: &MapRespCtx<'_>,
 ) -> Result<MapResult<Channel<()>>, ExtractionError> {
-    let header = d.header.ok_or_else(|| ExtractionError::NotFound {
-        id: ctx.id.to_owned(),
-        msg: "no header".into(),
-    })?;
+    // Pages that belong to no channel (gaming, live, learning) have headers of their own,
+    // but no metadata
     let metadata = d
         .metadata
         .ok_or_else(|| ExtractionError::NotFound {
@@ -372,6 +370,20 @@ fn map_channel(
             msg: "no metadata".into(),
         })?
         .channel_metadata_renderer;
+    let header = match d.header {
+        Some(response::channel::ChannelHeader::Known(header)) => *header,
+        Some(response::channel::ChannelHeader::Unreadable(_)) => {
+            return Err(ExtractionError::InvalidData(
+                "unknown channel header".into(),
+            ));
+        }
+        None => {
+            return Err(ExtractionError::NotFound {
+                id: ctx.id.to_owned(),
+                msg: "no header".into(),
+            });
+        }
+    };
     let microformat = d.microformat.ok_or_else(|| ExtractionError::NotFound {
         id: ctx.id.to_owned(),
         msg: "no microformat".into(),
@@ -774,6 +786,79 @@ mod tests {
         let map_res: MapResult<Channel<Paginator<VideoItem>>> =
             channel.map_response(&MapRespCtx::test(id)).unwrap();
         assert_eq!(map_res.c.handle.as_deref(), Some(handle));
+    }
+
+    /// The result of the base answer after a change
+    fn map_changed(
+        name: &str,
+        change: impl FnOnce(&mut serde_json::Value),
+    ) -> Result<MapResult<Channel<Paginator<PlaylistItem>>>, ExtractionError> {
+        let json_path = path!(*TESTFILES / "channel" / format!("channel_{name}.json"));
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        change(&mut json);
+        serde_json::from_value::<response::Channel>(json)
+            .unwrap()
+            .map_response(&MapRespCtx::test("UC2DjFE7Xf11URZqWBigcVOQ"))
+    }
+
+    /// The pages for gaming or learning have a header of their own and no metadata
+    #[test]
+    fn special_page_is_no_channel() {
+        let unknown = serde_json::json!({ "feedTabbedHeaderRenderer": {} });
+        let err = map_changed("playlists_base", |json| {
+            json["header"] = unknown.clone();
+            json.as_object_mut().unwrap().remove("metadata");
+        })
+        .unwrap_err();
+        assert!(matches!(err, ExtractionError::NotFound { .. }), "{err}");
+
+        // With metadata it is a channel, only with a header that is not known yet
+        let err = map_changed("playlists_base", |json| json["header"] = unknown).unwrap_err();
+        assert!(matches!(err, ExtractionError::InvalidData(_)), "{err}");
+    }
+
+    #[test]
+    fn video_count_without_subscribers() {
+        let map_res = map_changed("videos_20240324_pageheader2", |json| {
+            let rows = json
+                .pointer_mut(
+                    "/header/pageHeaderRenderer/content/pageHeaderViewModel/metadata\
+                     /contentMetadataViewModel/metadataRows/1/metadataParts",
+                )
+                .and_then(serde_json::Value::as_array_mut)
+                .unwrap();
+            rows.remove(0);
+            assert_eq!(rows.len(), 1);
+        })
+        .unwrap();
+        assert_eq!(map_res.c.subscriber_count, None);
+        assert!(map_res.c.video_count.is_some());
+    }
+
+    /// Courses, shows and albums are playlists. A type that is not known gives a warning.
+    #[test]
+    fn playlist_like_items() {
+        let map = |typ: &str| {
+            map_changed("playlists_20241109_lockup", |json| {
+                let text = json.to_string();
+                let changed = text.replace("LOCKUP_CONTENT_TYPE_PLAYLIST", typ);
+                assert_ne!(text, changed);
+                *json = serde_json::from_str(&changed).unwrap();
+            })
+            .unwrap()
+        };
+        let expected = map("LOCKUP_CONTENT_TYPE_SHOW");
+        assert!(expected.warnings.is_empty(), "{:?}", expected.warnings);
+        assert!(!expected.c.content.items.is_empty());
+        for typ in ["LOCKUP_CONTENT_TYPE_COURSE", "LOCKUP_CONTENT_TYPE_ALBUM"] {
+            assert_eq!(map(typ).c.content.items, expected.c.content.items);
+        }
+
+        let unknown = map("LOCKUP_CONTENT_TYPE_NEW");
+        assert!(unknown.c.content.items.is_empty());
+        assert_eq!(unknown.warnings.len(), expected.c.content.items.len());
     }
 
     #[test]

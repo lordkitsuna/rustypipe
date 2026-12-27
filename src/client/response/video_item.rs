@@ -263,6 +263,12 @@ impl WatchCommand {
     reason = "the variants are named like YouTube's values"
 )]
 pub(crate) enum LockupContentType {
+    // The IDs of the others are those of playlists, too
+    #[serde(
+        alias = "LOCKUP_CONTENT_TYPE_ALBUM",
+        alias = "LOCKUP_CONTENT_TYPE_COURSE",
+        alias = "LOCKUP_CONTENT_TYPE_SHOW"
+    )]
     LockupContentTypePlaylist,
     LockupContentTypeVideo,
     #[default]

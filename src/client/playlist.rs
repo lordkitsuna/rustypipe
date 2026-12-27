@@ -298,6 +298,31 @@ mod tests {
             ".videos.items[].publish_date" => "[date]",
         });
     }
+
+    #[test]
+    fn empty_playlist() {
+        let json_path = path!(*TESTFILES / "playlist" / "playlist_long.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        json["header"]["playlistHeaderRenderer"]["numVideosText"] =
+            serde_json::json!({ "simpleText": "No videos" });
+        *json
+            .pointer_mut(
+                "/contents/twoColumnBrowseResultsRenderer/tabs/0/tabRenderer/content\
+                 /sectionListRenderer/contents/0/itemSectionRenderer/contents/0\
+                 /playlistVideoListRenderer/contents",
+            )
+            .unwrap() = serde_json::json!([]);
+
+        let playlist: response::Playlist = serde_json::from_value(json).unwrap();
+        let map_res = playlist
+            .map_response(&MapRespCtx::test("PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ"))
+            .unwrap();
+        assert_eq!(map_res.c.video_count, 0);
+        assert!(map_res.c.videos.is_empty());
+    }
+
     /// Without a sidebar the date comes from the header, after the view count
     #[test]
     fn last_update_from_header() {

@@ -1,3 +1,4 @@
+use serde::de::IgnoredAny;
 use serde::Deserialize;
 use serde_with::rust::deserialize_ignore_any;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
@@ -16,9 +17,7 @@ use crate::serializer::MapResult;
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Channel {
-    /// Absent if the channel does not exist. A header that cannot be read is an error,
-    /// not a missing channel.
-    pub header: Option<Header>,
+    pub header: Option<ChannelHeader>,
     pub contents: Option<Contents>,
     pub metadata: Option<Metadata>,
     pub microformat: Option<Microformat>,
@@ -72,6 +71,14 @@ pub(crate) struct ChannelTabCommandMetadata {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ChannelTabWebCommandMetadata {
     pub url: String,
+}
+
+/// The header, or a note that there is one which cannot be read
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum ChannelHeader {
+    Known(Box<Header>),
+    Unreadable(IgnoredAny),
 }
 
 #[derive(Debug, Deserialize)]
