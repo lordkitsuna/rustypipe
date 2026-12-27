@@ -7,8 +7,8 @@ use rustypipe::model::paginator::Paginator;
 use crate::args::{Format, HistoryArgs, SubscriptionFormat, SubscriptionsArgs};
 use crate::output::terminal;
 use crate::output::{
-    cut_notice, fmt_print_entities, fmt_print_subscriptions, fmt_print_tracks, print_artists, print_data,
-    print_duration, print_entity,
+    cut_notice, fmt_print_entities, fmt_print_subscriptions, fmt_print_tracks, print_artists,
+    print_data, print_duration, print_entity,
 };
 
 /// Say that a saved list is not complete. The items are printed without the token for the next
