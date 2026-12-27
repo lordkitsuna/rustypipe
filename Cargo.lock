@@ -2699,7 +2699,6 @@ dependencies = [
  "serde_plain",
  "serde_with",
  "tokio",
- "tracing",
  "tracing-subscriber",
  "unic-langid",
 ]
