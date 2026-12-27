@@ -7,6 +7,10 @@ use super::{
 /// Trait for casting generic YouTube/YouTube Music items to a specific kind.
 ///
 /// Returns [`None`] if the item does not match.
+///
+/// Queries which return a kind of the caller's choice leave out all other items without a
+/// warning. A search on YouTube for a kind of YouTube Music (e.g. [`TrackItem`]), or the other
+/// way round, is therefore always empty. Use [`YouTubeItem`] or [`MusicItem`] to get all items.
 pub trait FromYtItem: Sized {
     /// Casting from a generic YouTube item to a specific kind
     ///

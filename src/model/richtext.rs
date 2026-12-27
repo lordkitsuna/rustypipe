@@ -127,6 +127,9 @@ impl Style {
 }
 
 /// Trait for converting rich text to plain text.
+///
+/// Links are replaced by their URL, since YouTube shortens the text of long ones. The text of
+/// a link (e.g. the name of a mentioned channel) is not part of the result.
 pub trait ToPlaintext {
     /// Convert rich text to plain text.
     fn to_plaintext(&self) -> String {
