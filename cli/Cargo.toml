@@ -68,3 +68,6 @@ const_format = "0.2.33"
 [[bin]]
 name = "rustypipe"
 path = "src/main.rs"
+
+[lints]
+workspace = true

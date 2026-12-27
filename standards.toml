@@ -1,0 +1,64 @@
+# The baseline of 2026-12-26, taken from upstream. The maintainer has not reviewed it yet,
+# except flate2 (approved 12-27).
+# What the maintainer has approved. An agent changes this file only after an
+# explicit yes, and says so in the commit message.
+
+[dependencies]
+approved = [
+    "anstream",
+    "anyhow",
+    "clap",
+    "const_format",
+    "data-encoding",
+    "dirs",
+    "filenamify",
+    "flate2",
+    "futures-util",
+    "image",
+    "indicatif",
+    "insta",
+    "intl_pluralrules",
+    "localzone",
+    "lofty",
+    "num_enum",
+    "once_cell",
+    "ordered_hash_map",
+    "owo-colors",
+    "path_macro",
+    "phf",
+    "phf_codegen",
+    "quick-xml",
+    "rand",
+    "regex",
+    "reqwest",
+    "ress",
+    "rquickjs",
+    "rstest",
+    "serde",
+    "serde_json",
+    "serde_plain",
+    "serde_with",
+    "serde_yaml",
+    "sha1",
+    "smartcrop2",
+    "temp_testdir",
+    "thiserror",
+    "time",
+    "time-tz",
+    "tokio",
+    "tokio-test",
+    "tracing",
+    "tracing-subscriber",
+    "tracing-test",
+    "unic-langid",
+    "url",
+    "urlencoding",
+]
+
+# Uses of unsafe code per file.
+[unsafe.approved]
+
+# Shared lints this project sets differently, for example:
+# [lints.unsafe_code]
+# level = "deny"
+# reason = "why"

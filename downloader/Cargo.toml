@@ -64,3 +64,6 @@ temp_testdir = "0.2.3"
 # RUSTDOCFLAGS="--cfg docsrs" cargo +nightly doc --features indicatif,audiotag --no-deps --open
 features = ["indicatif", "audiotag"]
 rustdoc-args = ["--cfg", "docsrs"]
+
+[lints]
+workspace = true

@@ -1,0 +1,9 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+too-many-lines-threshold = 100
+disallowed-methods = [
+    { path = "std::panic::catch_unwind", reason = "STYLE.md [Errors]: don't catch panics in first-party code" },
+    { path = "std::sync::PoisonError::into_inner", reason = "STYLE.md [Errors]: never reach into a poisoned mutex" },
+    { path = "std::sync::PoisonError::get_ref", reason = "STYLE.md [Errors]: never reach into a poisoned mutex" },
+    { path = "std::sync::PoisonError::get_mut", reason = "STYLE.md [Errors]: never reach into a poisoned mutex" },
+]

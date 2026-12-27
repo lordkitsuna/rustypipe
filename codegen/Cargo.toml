@@ -31,3 +31,6 @@ num_enum = "0.7.2"
 intl_pluralrules = "7.0.2"
 unic-langid = "0.9.1"
 ordered_hash_map = { version = "0.4.0", features = ["serde"] }
+
+[lints]
+workspace = true
