@@ -166,23 +166,21 @@ impl Deobfuscator {
 
     /// Deobfuscate the `s` parameter from the `signature_cipher` field
     pub fn deobfuscate_sig(&self, sig: &str) -> Result<String, DeobfError> {
-        let res = self
-            .ctx
-            .with(|ctx| call_fn(&ctx, DEOBF_SIG_FUNC_NAME, sig))?;
-        tracing::trace!("deobf sig: {sig} -> {res}");
-        Ok(res)
+        Ok(self.call(DEOBF_SIG_FUNC_NAME, sig)?)
     }
 
     /// Deobfuscate the `n` stream URL parameter to circumvent throttling
     pub fn deobfuscate_nsig(&self, nsig: &str) -> Result<String, DeobfError> {
-        let res = self
-            .ctx
-            .with(|ctx| call_fn(&ctx, DEOBF_NSIG_FUNC_NAME, nsig))?;
-        tracing::trace!("deobf nsig: {nsig} -> {res}");
+        let res = self.call(DEOBF_NSIG_FUNC_NAME, nsig)?;
         if res.starts_with("enhanced_except_") || res.ends_with(nsig) {
             return Err(DeobfError::Other("nsig fn returned an exception".into()));
         }
         Ok(res)
+    }
+
+    /// The arguments and results are parts of signed URLs: never log them.
+    fn call(&self, fn_name: &str, arg: &str) -> Result<String, rquickjs::Error> {
+        self.ctx.with(|ctx| call_fn(&ctx, fn_name, arg))
     }
 }
 
