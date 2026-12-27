@@ -20,7 +20,10 @@ macro_rules! run_steps {
 }
 
 /// Download the test files that do not exist yet
-pub async fn download_testfiles() -> Result<()> {
+///
+/// The files with user data come from the account whose login is stored in the working
+/// directory, so they are only downloaded on request.
+pub async fn download_testfiles(user_data: bool) -> Result<()> {
     run_steps![
         player,
         player_model,
@@ -64,7 +67,13 @@ pub async fn download_testfiles() -> Result<()> {
         music_charts,
         music_genres,
         music_genre,
-        // User data
+    ];
+    if !user_data {
+        return Ok(());
+    }
+
+    println!("Remove all personal data from the user data files before committing them");
+    run_steps![
         history,
         subscriptions,
         subscription_feed,

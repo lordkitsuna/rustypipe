@@ -50,7 +50,12 @@ enum Commands {
     ParseAlbumVersionsTitles,
     GenLocales,
     GenDict,
-    DownloadTestfiles,
+    DownloadTestfiles {
+        /// Also download the history, subscriptions and library of the logged-in account.
+        /// Remove all personal data from these files before committing them.
+        #[clap(long)]
+        user_data: bool,
+    },
     AbTest {
         #[clap(value_parser)]
         id: Option<u16>,
@@ -92,7 +97,9 @@ async fn main() -> Result<()> {
         }
         Commands::GenLocales => gen_locales::generate_locales().await,
         Commands::GenDict => gen_dictionary::generate_dictionary(),
-        Commands::DownloadTestfiles => download_testfiles::download_testfiles().await,
+        Commands::DownloadTestfiles { user_data } => {
+            download_testfiles::download_testfiles(user_data).await
+        }
         Commands::AbTest { id: Some(id), n } => {
             let ab = abtest::ABTest::try_from(id)
                 .ok()
@@ -132,5 +139,19 @@ mod tests {
 
         assert_eq!(parse("2").ok().map(|cli| cli.concurrency.get()), Some(2));
         assert!(parse("0").is_err(), "no request would ever start");
+    }
+
+    #[test]
+    fn account_data_only_on_request() {
+        let user_data = |args: &[&str]| match Cli::try_parse_from(args).ok()?.command {
+            Commands::DownloadTestfiles { user_data } => Some(user_data),
+            _ => None,
+        };
+
+        assert_eq!(user_data(&["codegen", "download-testfiles"]), Some(false));
+        assert_eq!(
+            user_data(&["codegen", "download-testfiles", "--user-data"]),
+            Some(true)
+        );
     }
 }
