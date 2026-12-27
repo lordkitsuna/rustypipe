@@ -1,5 +1,4 @@
-//! The browser the desktop WEB client presents itself as (rustpiped patch
-//! 21: browser-like WEB requests).
+//! The browser the desktop WEB client presents itself as.
 //!
 //! A real browser's Innertube requests carry its user agent, its client
 //! hints and a context that describes its window. Renard's session keeper
@@ -8,9 +7,13 @@
 //! captured on 2026-12-24 are used. Every desktop WEB request (and the WEB
 //! SABR session it feeds) presents the same browser.
 
+use std::borrow::Cow;
 use std::sync::{Arc, RwLock};
 
 use serde::Serialize;
+use sha1::{Digest, Sha1};
+
+use crate::param::{Country, Language};
 
 /// What a desktop browser reveals about itself to YouTube.
 #[derive(Clone, Debug, PartialEq)]
@@ -173,14 +176,14 @@ impl BrowserProfile {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct BrowserClientInfo<'a> {
-    pub hl: crate::param::Language,
-    pub gl: crate::param::Country,
+    pub hl: Language,
+    pub gl: Country,
     pub device_make: &'a str,
     pub device_model: &'a str,
     pub visitor_data: &'a str,
     pub user_agent: String,
     pub client_name: &'a str,
-    pub client_version: std::borrow::Cow<'a, str>,
+    pub client_version: Cow<'a, str>,
     pub os_name: &'a str,
     pub os_version: &'a str,
     pub original_url: String,
@@ -223,11 +226,17 @@ impl<'a> BrowserClientInfo<'a> {
         profile: &BrowserProfile,
         page: &str,
         client_screen: Option<&'a str>,
-        client_version: std::borrow::Cow<'a, str>,
+        client_version: Cow<'a, str>,
         visitor_data: &'a str,
-        hl: crate::param::Language,
-        gl: crate::param::Country,
+        hl: Language,
+        gl: Country,
     ) -> Self {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a whole number of at least 1; `as` caps what u32 cannot hold"
+        )]
+        let screen_pixel_density = profile.pixel_ratio.round().max(1.0) as u32;
         Self {
             hl,
             gl,
@@ -240,7 +249,7 @@ impl<'a> BrowserClientInfo<'a> {
             os_name: "X11",
             os_version: "",
             original_url: format!("https://www.youtube.com{page}"),
-            screen_pixel_density: profile.pixel_ratio.round().max(1.0) as u32,
+            screen_pixel_density,
             platform: "DESKTOP",
             client_form_factor: "UNKNOWN_FORM_FACTOR",
             window_width_points: profile.window_width,
@@ -271,7 +280,6 @@ impl<'a> BrowserClientInfo<'a> {
 /// (the first part of its datasync ID) the hash covers it and ends in
 /// `_u`, as the browser's does (verified against capture 2026-12-24).
 pub(crate) fn authorization(cookie: &str, user_id: Option<&str>, now: i64) -> Option<String> {
-    use sha1::{Digest, Sha1};
     const SCHEMES: [(&str, &str); 3] = [
         ("SAPISID", "SAPISIDHASH"),
         ("__Secure-1PAPISID", "SAPISID1PHASH"),
@@ -331,8 +339,8 @@ mod tests {
             Some("WATCH"),
             "2.0".into(),
             "visitor",
-            crate::param::Language::En,
-            crate::param::Country::Us,
+            Language::En,
+            Country::Us,
         );
         let json = serde_json::to_string(&client).unwrap();
         let expected = [
@@ -367,8 +375,9 @@ mod tests {
         ];
         let mut at = 0;
         for key in expected {
-            let found = json[at..]
-                .find(&format!("\"{key}\":"))
+            let found = json
+                .get(at..)
+                .and_then(|rest| rest.find(&format!("\"{key}\":")))
                 .unwrap_or_else(|| panic!("{key} missing or out of order in {json}"));
             at += found;
         }

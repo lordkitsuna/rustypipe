@@ -15,6 +15,8 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use super::RustyPipeQuery;
+
 /// A token is dropped after this time, whatever lifetime the answer states
 const MAX_LIFETIME: Duration = Duration::from_secs(3600);
 
@@ -106,6 +108,38 @@ impl ConsistencyTokens {
             .map(|(jar, _)| jar.clone())
             .into_iter()
             .collect()
+    }
+}
+
+impl RustyPipeQuery {
+    /// The login whose consistency tokens this query sends and keeps; none
+    /// without a login or before its IDs are known
+    fn consistency_login(&self) -> Option<String> {
+        if self.opts.auth != Some(true) {
+            return None;
+        }
+        self.web_auth_cookie().ok()?.datasync_id()
+    }
+
+    /// `context.request.consistencyTokenJars` of a desktop request
+    pub(super) fn consistency_token_jars(&self) -> Vec<ConsistencyTokenJar> {
+        self.consistency_login()
+            .map(|login| {
+                let tokens = &self.client.inner.consistency_tokens;
+                tokens.get(&login, Instant::now())
+            })
+            .unwrap_or_default()
+    }
+
+    /// Keep the consistency token of a desktop answer for this query's login
+    pub(super) fn store_consistency_token(&self, answer: &str) {
+        let Some(login) = self.consistency_login() else {
+            return;
+        };
+        if let Some(jar) = ConsistencyTokenJar::from_answer(answer) {
+            let tokens = &self.client.inner.consistency_tokens;
+            tokens.store(&login, jar, Instant::now());
+        }
     }
 }
 
