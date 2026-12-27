@@ -69,6 +69,7 @@ pub struct ABTestRes {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct QVideo<'a> {
     video_id: &'a str,
     content_check_ok: bool,
@@ -459,4 +460,24 @@ pub async fn command_executor_command(rp: &RustyPipeQuery) -> Result<bool> {
         )
         .await?;
     Ok(res.contains("\"commandExecutorCommand\""))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::*;
+
+    #[test]
+    fn video_request_uses_the_names_of_the_page() {
+        let q = QVideo {
+            video_id: "ZeerrnuLi5E",
+            content_check_ok: true,
+            racy_check_ok: false,
+        };
+        assert_eq!(
+            serde_json::to_value(q).unwrap(),
+            json!({"videoId": "ZeerrnuLi5E", "contentCheckOk": true, "racyCheckOk": false})
+        );
+    }
 }
