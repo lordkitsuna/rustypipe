@@ -411,7 +411,8 @@ mod tests {
 
     #[test]
     fn unknown_audio_size_is_not_zero() {
-        let json = fs::read_to_string(path!(*TESTFILES / "player_model" / "surround.json")).unwrap();
+        let json =
+            fs::read_to_string(path!(*TESTFILES / "player_model" / "surround.json")).unwrap();
         let player = serde_json::from_str::<VideoPlayer>(&json).unwrap();
         let mut stream = player.audio_streams[0].clone();
         assert_eq!(YtStream::size(&stream), Some(stream.size));

@@ -1611,7 +1611,10 @@ mod tests {
         let items = map_items(
             MusicListMapper::new(Language::En),
             serde_json::json!([
-                list_row(endpoint(), serde_json::json!([{"text": "44.6M subscribers"}])),
+                list_row(
+                    endpoint(),
+                    serde_json::json!([{"text": "44.6M subscribers"}])
+                ),
                 list_row(
                     endpoint(),
                     serde_json::json!([

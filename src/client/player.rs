@@ -1669,7 +1669,8 @@ mod tests {
         let mut mapper = StreamsMapper::new(None, None).unwrap();
         let error = mapper
             .map_url(url, signature_cipher)
-            .expect_err("neither can be mapped without a deobfuscator");
+            .err()
+            .expect("neither can be mapped without a deobfuscator");
         assert!(
             !error.to_string().contains("SECRET"),
             "signed values in `{error}`"
