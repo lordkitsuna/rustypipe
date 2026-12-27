@@ -1,10 +1,14 @@
 //! Sending Innertube requests: retries, mapping and error reports
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fmt::Debug;
 use std::time::Duration;
 
-use reqwest::{header, Request, StatusCode};
+use once_cell::sync::Lazy;
+use regex::Regex;
+use reqwest::header::{self, HeaderMap};
+use reqwest::{Request, StatusCode};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use time::UtcOffset;
@@ -27,6 +31,43 @@ struct RequestResult<T> {
     body: String,
     visitor_data: String,
     request: Request,
+}
+
+/// Headers that name a login or a visitor; reports state only that they were sent
+const SECRET_HEADERS: [&str; 4] = [
+    "authorization",
+    "x-goog-eom-visitor-id",
+    "x-goog-pageid",
+    "x-goog-visitor-id",
+];
+
+/// The same, and tokens made for them, as fields of the request body
+static SECRET_FIELDS_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r#""(visitorData|poToken|encryptedTokenJarContents)":"(?:[^"\\]|\\.)*""#)
+        .expect("the pattern is constant and valid")
+});
+
+/// The headers of a request for a report, without secrets
+fn redacted_headers(headers: &HeaderMap) -> BTreeMap<&str, String> {
+    headers
+        .iter()
+        .filter(|(name, _)| *name != header::COOKIE)
+        .map(|(name, value)| {
+            let text = if SECRET_HEADERS.contains(&name.as_str()) {
+                "[redacted]"
+            } else {
+                value.to_str().unwrap_or_default()
+            };
+            (name.as_str(), text.to_owned())
+        })
+        .collect()
+}
+
+/// The JSON body of a request for a report, without secrets
+fn redacted_body(body: &str) -> String {
+    SECRET_FIELDS_REGEX
+        .replace_all(body, r#""$1":"[redacted]""#)
+        .into_owned()
 }
 
 impl RustyPipeQuery {
@@ -246,22 +287,8 @@ impl RustyPipeQuery {
                     http_request: HTTPRequest {
                         url: request.url().as_str(),
                         method: request.method().as_str(),
-                        req_header: Some(
-                            request
-                                .headers()
-                                .iter()
-                                .filter(|(k, _)| k != &header::COOKIE)
-                                .map(|(k, v)| {
-                                    let vstr = if k == header::AUTHORIZATION {
-                                        "[redacted]"
-                                    } else {
-                                        v.to_str().unwrap_or_default()
-                                    };
-                                    (k.as_str(), vstr.to_owned())
-                                })
-                                .collect(),
-                        ),
-                        req_body: request_body::body_text(&request),
+                        req_header: Some(redacted_headers(request.headers())),
+                        req_body: request_body::body_text(&request).map(|b| redacted_body(&b)),
                         status: req_res.status.into(),
                         resp_body: req_res.body,
                     },
@@ -338,5 +365,34 @@ impl RustyPipeQuery {
         let request = request_body::add_json_body(request, ctype, &req_body)?.build()?;
 
         self.client.http_request_txt(&request).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use reqwest::header::HeaderValue;
+
+    use super::*;
+
+    #[test]
+    fn reports_name_no_login_and_no_visitor() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::COOKIE, HeaderValue::from_static("secret"));
+        for name in SECRET_HEADERS {
+            headers.insert(name, HeaderValue::from_static("secret"));
+        }
+        headers.insert(header::ACCEPT, HeaderValue::from_static("*/*"));
+        let headers = redacted_headers(&headers);
+        assert_eq!(headers.get("cookie"), None);
+        assert_eq!(headers["accept"], "*/*");
+        for name in SECRET_HEADERS {
+            assert_eq!(headers[name], "[redacted]", "{name}");
+        }
+
+        let body = r#"{"visitorData":"secret","a":[{"encryptedTokenJarContents":"se\"cret"}],"b":"c","poToken":"secret"}"#;
+        assert_eq!(
+            redacted_body(body),
+            r#"{"visitorData":"[redacted]","a":[{"encryptedTokenJarContents":"[redacted]"}],"b":"c","poToken":"[redacted]"}"#
+        );
     }
 }
