@@ -1,5 +1,3 @@
-#![allow(clippy::enum_variant_names)]
-
 use serde::Deserialize;
 use serde_with::rust::deserialize_ignore_any;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
@@ -309,7 +307,8 @@ pub(crate) enum ItemSection {
         #[serde_as(as = "VecSkipError<_>")]
         contents: Vec<ItemSectionCommentCount>,
     },
-    CommentItemSection {
+    #[serde(rename = "comment-item-section")]
+    CommentContinuation {
         #[serde_as(as = "VecSkipError<_>")]
         contents: Vec<ItemSectionComments>,
     },

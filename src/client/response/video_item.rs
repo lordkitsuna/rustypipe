@@ -255,7 +255,10 @@ impl WatchCommand {
 
 #[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
-#[allow(clippy::enum_variant_names)]
+#[expect(
+    clippy::enum_variant_names,
+    reason = "the variants are named like YouTube's values"
+)]
 pub(crate) enum LockupContentType {
     LockupContentTypePlaylist,
     LockupContentTypeVideo,

@@ -119,19 +119,15 @@ impl RustyPipeQuery {
                         Ok(UrlTarget::Channel { id: id.to_owned() })
                     } else if util::ALBUM_ID_REGEX.is_match(id) {
                         Ok(UrlTarget::Album { id: id.to_owned() })
-                    } else if id
-                        .strip_prefix(util::ARTIST_DISCOGRAPHY_PREFIX)
-                        .map(|cid| util::CHANNEL_ID_REGEX.is_match(cid))
-                        .unwrap_or_default()
-                    {
+                    } else if let Some(channel_id) = discography_channel_id(id) {
                         Ok(UrlTarget::Channel {
-                            id: id[4..].to_owned(),
+                            id: channel_id.to_owned(),
                         })
                     } else {
-                        Err(Error::Other("invalid url: no browse id".into()))
+                        Err(Error::Other("invalid url: invalid browse id".into()))
                     }
                 }
-                None => Err(Error::Other("invalid url: invalid browse id".into())),
+                None => Err(Error::Other("invalid url: no browse id".into())),
             },
             // Channel vanity URL or youtu.be shortlink
             Some(mut id) => {
@@ -170,24 +166,15 @@ impl RustyPipeQuery {
                                 ._navigation_resolve_url(url.path(), ClientType::Desktop)
                                 .await
                             {
-                                Ok(target) => Ok(target),
-                                Err(e) => {
-                                    if matches!(
-                                        e,
-                                        Error::Extraction(ExtractionError::NotFound { .. })
-                                    ) {
-                                        if util::VIDEO_ID_REGEX.is_match(id) {
-                                            Ok(UrlTarget::Video {
-                                                id: id.to_owned(),
-                                                start_time: get_start_time(),
-                                            })
-                                        } else {
-                                            Err(e)
-                                        }
-                                    } else {
-                                        Err(e)
-                                    }
+                                Err(Error::Extraction(ExtractionError::NotFound { .. }))
+                                    if util::VIDEO_ID_REGEX.is_match(id) =>
+                                {
+                                    Ok(UrlTarget::Video {
+                                        id: id.to_owned(),
+                                        start_time: get_start_time(),
+                                    })
                                 }
+                                result => result,
                             }
                         } else if util::VIDEO_ID_REGEX.is_match(id) {
                             Ok(UrlTarget::Video {
@@ -270,13 +257,9 @@ impl RustyPipeQuery {
             }
         } else if util::ALBUM_ID_REGEX.is_match(s) {
             Ok(UrlTarget::Album { id: s.to_owned() })
-        } else if s
-            .strip_prefix(util::ARTIST_DISCOGRAPHY_PREFIX)
-            .map(|cid| util::CHANNEL_ID_REGEX.is_match(cid))
-            .unwrap_or_default()
-        {
+        } else if let Some(channel_id) = discography_channel_id(s) {
             Ok(UrlTarget::Channel {
-                id: s[4..].to_owned(),
+                id: channel_id.to_owned(),
             })
         }
         // Channel name only
@@ -316,6 +299,13 @@ impl RustyPipeQuery {
         )
         .await
     }
+}
+
+/// The channel ID inside the browse ID of an artist's discography page
+fn discography_channel_id(browse_id: &str) -> Option<&str> {
+    browse_id
+        .strip_prefix(util::ARTIST_DISCOGRAPHY_PREFIX)
+        .filter(|channel_id| util::CHANNEL_ID_REGEX.is_match(channel_id))
 }
 
 impl MapResponse<UrlTarget> for response::ResolvedUrl {

@@ -36,7 +36,7 @@ pub(crate) enum NavigationEndpoint {
         watch_playlist_endpoint: WatchPlaylistEndpoint,
     },
     #[serde(rename_all = "camelCase")]
-    #[allow(unused)]
+    #[expect(dead_code, reason = "only its presence matters")]
     CreatePlaylist { create_playlist_endpoint: Empty },
 }
 
@@ -87,18 +87,17 @@ impl<'de> Deserialize<'de> for BrowseEndpoint {
         let bep = BEp::deserialize(deserializer)?;
 
         // Remove the VL prefix from the playlist id
-        #[allow(clippy::map_unwrap_or)]
-        let browse_id = bep
+        let is_playlist = bep
             .browse_endpoint_context_supported_configs
             .as_ref()
-            .and_then(
-                |cfg| match cfg.browse_endpoint_context_music_config.page_type {
-                    PageType::Playlist => bep.browse_id.strip_prefix("VL"),
-                    _ => None,
-                },
-            )
-            .map(str::to_owned)
-            .unwrap_or(bep.browse_id);
+            .is_some_and(|cfg| {
+                cfg.browse_endpoint_context_music_config.page_type == PageType::Playlist
+            });
+        let browse_id = if is_playlist {
+            util::strip_prefix(&bep.browse_id, "VL")
+        } else {
+            bep.browse_id
+        };
 
         Ok(Self {
             browse_id,

@@ -129,7 +129,7 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                     response::video_details::ItemSection::CommentsEntryPoint { contents } => {
                         comment_count_section = contents.into_iter().next();
                     }
-                    response::video_details::ItemSection::CommentItemSection { contents } => {
+                    response::video_details::ItemSection::CommentContinuation { contents } => {
                         comment_ctoken_section = contents.into_iter().next();
                     }
                     response::video_details::ItemSection::None => {}
@@ -570,7 +570,7 @@ fn map_comment(
             Some(txt) => util::parse_numeric_or_warn(&txt, warnings),
             None => Some(0),
         },
-        reply_count: c.reply_count as u32,
+        reply_count: u32::try_from(c.reply_count).unwrap_or(u32::MAX),
         replies: Paginator::new(Some(c.reply_count), replies, reply_ctoken),
         by_owner: c.author_is_channel_owner,
         pinned: priority.into(),
@@ -593,9 +593,7 @@ fn map_comment_vm(
 ) -> Option<Comment> {
     let (replies, reply_ctoken) = map_replies(replies, lang, warnings);
 
-    let ce = if let Some(Payload::CommentEntityPayload(ce)) = mutations.remove(&vm.comment_key) {
-        ce
-    } else {
+    let Some(Payload::CommentEntityPayload(ce)) = mutations.remove(&vm.comment_key) else {
         warnings.push(format!(
             "comment `{}` does not have entity payload (key: `{}`)",
             vm.comment_id, vm.comment_key
