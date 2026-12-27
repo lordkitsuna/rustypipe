@@ -164,8 +164,8 @@ mod tests {
         );
         let id = "UC&playlist_id=PL#x";
         let url = feed_url(id).unwrap();
-        let params: Vec<_> = url.query_pairs().collect();
-        assert_eq!(params, [("channel_id".into(), id.into())]);
+        let params: Vec<(String, String)> = url.query_pairs().into_owned().collect();
+        assert_eq!(params, [("channel_id".to_owned(), id.to_owned())]);
         assert_eq!(url.fragment(), None);
     }
 
