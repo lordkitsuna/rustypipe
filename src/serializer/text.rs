@@ -432,7 +432,8 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
                 return String::new();
             }
 
-            let mut buf = String::with_capacity(until - i_utf16);
+            // The index comes from the answer: do not reserve more than there is text
+            let mut buf = String::with_capacity((until - i_utf16).min(text.content.len()));
             for c in chars.by_ref() {
                 buf.push(c);
 
@@ -472,7 +473,7 @@ impl<'de> DeserializeAs<'de, TextComponents> for AttributedText {
 
         for run in runs {
             let txt_before = process_txt_before(&components, take_chars(run.start_index).into());
-            let txt_run = take_chars(run.start_index + run.length);
+            let txt_run = take_chars(run.start_index.saturating_add(run.length));
 
             if !txt_before.is_empty() {
                 components.push(TextComponent::new(txt_before));
@@ -1114,6 +1115,31 @@ mod tests {
         let json_file = File::open(json_path).unwrap();
         let res: SAttributed = serde_json::from_reader(BufReader::new(json_file)).unwrap();
         insta::assert_debug_snapshot!(res);
+    }
+
+    /// Runs that lie outside of the text must neither overflow nor reserve memory for them
+    #[test]
+    fn t_attributed_invalid_range() {
+        let test_json = r#"{
+            "ln": {
+                "content": "Hello World",
+                "styleRuns": [
+                    {
+                        "startIndex": 6,
+                        "length": 18446744073709551615,
+                        "italic": true
+                    },
+                    {
+                        "startIndex": 18446744073709551615,
+                        "length": 1,
+                        "italic": true
+                    }
+                ]
+            }
+        }"#;
+
+        let res = serde_json::from_str::<SAttributed>(test_json).unwrap();
+        assert_eq!(res.ln.to_string(), "Hello World");
     }
 
     #[test]
