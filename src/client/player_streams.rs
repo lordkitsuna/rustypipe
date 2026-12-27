@@ -182,12 +182,12 @@ impl<'a> StreamsMapper<'a> {
     /// Apply the `n` transform to the `serverAbrStreamingUrl`. Without
     /// deobfuscation data (IOS/TV) the URL is unchanged.
     pub(super) fn map_sabr_url(&mut self, url: String) -> Result<String, DeobfError> {
-        if self.deobf.is_none() {
-            return Ok(url);
-        }
         let (url_base, mut url_params) =
             util::url_to_params(&url).or(Err(DeobfError::Extraction("sabr url params")))?;
-        if !url_params.contains_key("n") {
+        if !is_https(&url_base) {
+            return Err(DeobfError::Extraction("https sabr url"));
+        }
+        if self.deobf.is_none() || !url_params.contains_key("n") {
             return Ok(url);
         }
         self.deobf_nsig(&mut url_params)?;
@@ -245,8 +245,16 @@ impl<'a> StreamsMapper<'a> {
             },
         }?;
 
+        if !is_https(&url_base) {
+            return Err(ExtractionError::InvalidData(
+                "stream url is not https".into(),
+            ));
+        }
         self.deobf_nsig(&mut url_params)?;
-        if let Some(pot) = self.session_po_token {
+        if let Some(pot) = self
+            .session_po_token
+            .filter(|_| is_youtube_stream_host(&url_base))
+        {
             url_params.insert("pot".to_owned(), pot.to_owned());
         }
 
@@ -421,6 +429,23 @@ pub(super) struct UrlMapRes {
     xtags: Option<String>,
 }
 
+/// Callers fetch the URLs of an answer. YouTube's are all https; another scheme would
+/// send a signed URL unencrypted or reach a plain service of the caller's network.
+fn is_https(url: &Url) -> bool {
+    url.scheme() == "https"
+}
+
+/// Whether the PO token may be sent to the host of `url`: it is bound to a login or a
+/// visitor and only meant for YouTube's servers.
+fn is_youtube_stream_host(url: &Url) -> bool {
+    url.host_str().is_some_and(|host| {
+        ["googlevideo.com", "youtube.com"].iter().any(|domain| {
+            host.strip_suffix(domain)
+                .is_some_and(|sub| sub.is_empty() || sub.ends_with('.'))
+        })
+    })
+}
+
 fn parse_mime(mime: &str) -> Option<(&str, Vec<&str>)> {
     static PATTERN: Lazy<Regex> = Lazy::new(|| {
         Regex::new(r#"(\w+/\w+);\scodecs="([a-zA-Z-0-9.,\s]*)""#)
@@ -483,7 +508,31 @@ fn get_audio_codec(codecs: Vec<&str>) -> AudioCodec {
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::*;
+
+    #[rstest]
+    #[case::stream("https://rr1.googlevideo.com/videoplayback", true)]
+    #[case::other_host("https://media.example/videoplayback", false)]
+    #[case::look_alike("https://notgooglevideo.com/videoplayback", false)]
+    #[case::as_subdomain("https://googlevideo.com.example/videoplayback", false)]
+    #[case::as_user("https://googlevideo.com@media.example/videoplayback", false)]
+    fn po_token_is_only_for_youtube_hosts(#[case] url: &str, #[case] expected: bool) {
+        let mut mapper = StreamsMapper::new(None, Some("FAKE-TOKEN")).unwrap();
+        // Without the `n` parameter no solver is needed
+        let mapped = mapper.map_url(Some(url), None).unwrap().url;
+        assert_eq!(mapped.contains("FAKE-TOKEN"), expected, "{mapped}");
+    }
+
+    #[rstest]
+    #[case::http("http://127.0.0.1:8080/admin?a=b")]
+    #[case::file("file:///etc/hostname")]
+    fn urls_that_are_not_https_are_refused(#[case] url: &str) {
+        let mut mapper = StreamsMapper::new(None, None).unwrap();
+        assert!(mapper.map_url(Some(url), None).is_err(), "stream {url}");
+        assert!(mapper.map_sabr_url(url.to_owned()).is_err(), "SABR {url}");
+    }
 
     #[test]
     fn one_answer_cannot_keep_the_solver_busy() {

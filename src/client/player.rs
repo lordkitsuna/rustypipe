@@ -731,8 +731,8 @@ impl MapResponse<VideoPlayer> for response::Player {
                 subtitles,
                 expires_in_seconds: streaming_data.expires_in_seconds,
                 valid_until,
-                hls_manifest_url: streaming_data.hls_manifest_url.map(Secret::into_inner),
-                dash_manifest_url: streaming_data.dash_manifest_url.map(Secret::into_inner),
+                hls_manifest_url: https_manifest(streaming_data.hls_manifest_url),
+                dash_manifest_url: https_manifest(streaming_data.dash_manifest_url),
                 preview_frames,
                 drm,
                 client_type: ctx.client_type,
@@ -748,6 +748,13 @@ impl MapResponse<VideoPlayer> for response::Player {
             warnings,
         })
     }
+}
+
+/// The URL of a livestream's manifest. YouTube's are https; anything else is left out,
+/// because callers fetch it.
+fn https_manifest(url: Option<Secret>) -> Option<String> {
+    url.map(Secret::into_inner)
+        .filter(|url| url.starts_with("https://"))
 }
 
 /// Return an error if the video cannot be played, otherwise whether it is live
@@ -1405,6 +1412,15 @@ mod tests {
             framesets[0].url_template,
             "https://i.ytimg.com/sb/a/storyboard3_L2/M$M.jpg?sqp=b&sigh=rs$d"
         );
+    }
+
+    #[rstest]
+    #[case::https("https://manifest.googlevideo.com/api/manifest", true)]
+    #[case::http("http://127.0.0.1:8080/admin", false)]
+    #[case::file("file:///etc/hostname", false)]
+    fn only_https_manifests_are_passed_on(#[case] url: &str, #[case] expected: bool) {
+        let secret: Secret = serde_json::from_value(serde_json::json!(url)).unwrap();
+        assert_eq!(https_manifest(Some(secret)).is_some(), expected);
     }
 
     /// 1 MB of it would otherwise become many GB of URL templates
