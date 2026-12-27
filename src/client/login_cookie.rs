@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use crate::error::{AuthError, Error, ExtractionError};
 use crate::util;
 
-use super::RustyPipe;
+use super::{browser_profile, RustyPipe};
 
 static SESSION_ID_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(r#""USER_SESSION_ID":"[\d]+?""#).expect("the pattern is constant and valid")
@@ -215,6 +215,12 @@ impl RustyPipe {
             .inner
             .http
             .get("https://www.youtube.com/results?search_query=")
+            // The browser that also sends the cookie with the API requests
+            .header(header::USER_AGENT, browser_profile().user_agent.as_str())
+            .header(
+                header::ACCEPT_LANGUAGE,
+                browser_profile().accept_language.as_str(),
+            )
             .header(header::COOKIE, &auth_cookie.cookie)
             .build()?;
         let html = self.http_request_txt(&req).await?;
