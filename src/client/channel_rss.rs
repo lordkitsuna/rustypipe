@@ -1,11 +1,22 @@
 use std::fmt::Debug;
 
+use url::Url;
+
 use crate::error::{Error, ExtractionError};
 use crate::model::{ChannelRss, ChannelRssVideo};
 use crate::report::{HTTPRequest, Level, Report};
 use crate::util;
 
 use super::{response, RustyPipeQuery};
+
+/// The address of a channel's feed. The ID may be anything a caller was given.
+fn feed_url(channel_id: &str) -> Result<Url, Error> {
+    Url::parse_with_params(
+        "https://www.youtube.com/feeds/videos.xml",
+        &[("channel_id", channel_id)],
+    )
+    .map_err(|_| Error::Other("could not build url".into()))
+}
 
 impl RustyPipeQuery {
     /// Get the 15 latest videos from the channel's RSS feed
@@ -22,10 +33,10 @@ impl RustyPipeQuery {
         channel_id: S,
     ) -> Result<ChannelRss, Error> {
         let channel_id = channel_id.as_ref();
-        let url = format!("https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}");
+        let url = feed_url(channel_id)?;
         let xml = self
             .client
-            .http_request_txt(&self.client.inner.http.get(&url).build()?)
+            .http_request_txt(&self.client.inner.http.get(url.clone()).build()?)
             .await
             .map_err(|e| match e {
                 Error::HttpStatus(404, _) => Error::Extraction(ExtractionError::NotFound {
@@ -50,7 +61,7 @@ impl RustyPipeQuery {
                         msgs: Vec::new(),
                         deobf_data: None,
                         http_request: HTTPRequest {
-                            url: &url,
+                            url: url.as_str(),
                             method: "GET",
                             status: 200,
                             req_header: None,
@@ -122,6 +133,7 @@ mod tests {
     use std::fs::File;
     use std::io::BufReader;
 
+    use super::feed_url;
     use crate::client::response;
     use crate::util::tests::TESTFILES;
 
@@ -143,6 +155,20 @@ mod tests {
         let map_res = feed.map_response(id).unwrap();
         insta::assert_ron_snapshot!(format!("map_channel_rss_{}", name), map_res);
     }
+
+    #[test]
+    fn the_channel_id_adds_no_parameters() {
+        assert_eq!(
+            feed_url("UCHnyfMqiRRG1u-2MsSQLbXA").unwrap().as_str(),
+            "https://www.youtube.com/feeds/videos.xml?channel_id=UCHnyfMqiRRG1u-2MsSQLbXA"
+        );
+        let id = "UC&playlist_id=PL#x";
+        let url = feed_url(id).unwrap();
+        let params: Vec<_> = url.query_pairs().collect();
+        assert_eq!(params, [("channel_id".into(), id.into())]);
+        assert_eq!(url.fragment(), None);
+    }
+
     /// A feed without a channel ID of its own takes the ID of its entries
     #[test]
     fn channel_id_from_entries() {
