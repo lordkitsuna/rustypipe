@@ -2160,6 +2160,7 @@ impl RustyPipeQuery {
         localized: bool,
         visitor_data: &'a str,
         page: Option<&str>,
+        client_screen: Option<&'a str>,
     ) -> YTContext<'a> {
         let (hl, gl) = if localized {
             (self.opts.lang, self.opts.country)
@@ -2174,6 +2175,7 @@ impl RustyPipeQuery {
                 client: ContextClient::Browser(Box::new(browser::BrowserClientInfo::new(
                     &browser_profile(),
                     page.unwrap_or("/"),
+                    client_screen,
                     self.client.get_client_version(ctype).await,
                     visitor_data,
                     hl,
@@ -2809,7 +2811,13 @@ impl RustyPipeQuery {
         };
 
         let context = self
-            .get_context(ctype, !ctx_src.unlocalized, &visitor_data, ctx_src.page)
+            .get_context(
+                ctype,
+                !ctx_src.unlocalized,
+                &visitor_data,
+                ctx_src.page,
+                ctx_src.client_screen,
+            )
             .await;
         let req_body = QBody { context, body };
 
@@ -3080,7 +3088,9 @@ impl RustyPipeQuery {
             None => self.client.inner.visitor_data_cache.get().await?.into(),
         };
 
-        let context = self.get_context(ctype, true, &visitor_data, None).await;
+        let context = self
+            .get_context(ctype, true, &visitor_data, None, None)
+            .await;
         let req_body = QBody { context, body };
 
         let request = self.request_builder(ctype, endpoint, None).await?;
@@ -3121,6 +3131,8 @@ struct MapRespOptions<'a> {
     /// The page a desktop WEB request is made from (`/watch?v=…`);
     /// `None` is the home page.
     page: Option<&'a str>,
+    /// `context.client.clientScreen` of a desktop WEB request
+    client_screen: Option<&'a str>,
 }
 
 #[allow(clippy::needless_lifetimes)]
@@ -3319,7 +3331,7 @@ mod tests {
         let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
         let query = rp.query().user_auth_cookie(&cookie).authenticated();
         let context = query
-            .get_context(ClientType::Desktop, true, "visitor", None)
+            .get_context(ClientType::Desktop, true, "visitor", None, None)
             .await;
         let body = QBody {
             context,
@@ -3354,6 +3366,49 @@ mod tests {
             request_body::body_text(&request).unwrap(),
             serde_json::to_string(&body).unwrap()
         );
+    }
+
+    /// Captures 2026-12-24 and 2026-12-27: only `player` requests (hover
+    /// previews) carry `clientScreen`; `get_watch` and `next` do not.
+    #[tokio::test]
+    async fn only_the_player_context_has_a_client_screen() {
+        let rp = offline_client().await;
+        let query = rp.query();
+        let page = Some("/watch?v=dQw4w9WgXcQ");
+        for (client_screen, expected) in [(None, None), (Some("WATCH"), Some("WATCH"))] {
+            let context = query
+                .get_context(ClientType::Desktop, true, "visitor", page, client_screen)
+                .await;
+            let context = serde_json::to_value(&context).unwrap();
+            let client = &context["client"];
+            assert_eq!(
+                client.get("clientScreen").and_then(|v| v.as_str()),
+                expected
+            );
+            assert_eq!(
+                client["originalUrl"],
+                "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+            );
+        }
+    }
+
+    /// A click on the home page: the body and the header name the same page
+    /// (capture 2026-12-24).
+    #[tokio::test]
+    async fn get_watch_names_the_same_referer_in_header_and_body() {
+        let rp = offline_client().await;
+        let request = rp
+            .query()
+            .request_builder(ClientType::Desktop, "get_watch", None)
+            .await
+            .unwrap()
+            .build()
+            .unwrap();
+        let body: serde_json::Value =
+            serde_json::from_str(&get_watch_request_layout("dQw4w9WgXcQ", "20802")).unwrap();
+        let playback = &body["playerRequest"]["playbackContext"]["contentPlaybackContext"];
+        assert_eq!(playback["referer"].as_str(), header(&request, "referer"));
+        assert_eq!(playback["currentUrl"], "/watch?v=dQw4w9WgXcQ");
     }
 
     #[tokio::test]

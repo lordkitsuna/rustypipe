@@ -405,6 +405,7 @@ impl RustyPipeQuery {
                 unlocalized: true,
                 session_po_token: player_po.session_po_token,
                 page: browser.then_some(page.as_str()),
+                client_screen: browser.then_some("WATCH"),
                 ..Default::default()
             },
         )
@@ -432,14 +433,7 @@ impl RustyPipeQuery {
             }
         })?;
         let page = format!("/watch?v={video_id}");
-        let referer = format!("https://www.youtube.com/watch?v={video_id}");
-        let request_body = get_watch_body(
-            video_id,
-            &page,
-            &referer,
-            &deobf.sts,
-            player_po.content_po_token,
-        );
+        let request_body = get_watch_body(video_id, &page, &deobf.sts, player_po.content_po_token);
         self.execute_request_ctx::<response::player::GetWatch, _, _>(
             client_type,
             "get_watch",
@@ -789,11 +783,14 @@ impl MapResponse<VideoPlayer> for response::Player {
     }
 }
 
+/// The page a `get_watch` request states it was clicked on: the home page, which
+/// the desktop request's `Referer` header names too
+const GET_WATCH_REFERER: &str = "https://www.youtube.com/";
+
 /// The browser's `get_watch` body for `video_id` (rustpiped patch 23).
 fn get_watch_body<'a>(
     video_id: &'a str,
     page: &'a str,
-    referer: &'a str,
     sts: &'a str,
     po_token: Option<ServiceIntegrity>,
 ) -> QGetWatch<'a> {
@@ -811,7 +808,8 @@ fn get_watch_body<'a>(
                     signature_timestamp: sts
                         .parse()
                         .map_or(SignatureTimestamp::Text(sts), SignatureTimestamp::Number),
-                    referer,
+                    // The page the click came from, as in the `Referer` header
+                    referer: GET_WATCH_REFERER,
                     lact_milliseconds: "-1",
                     watch_ambient_mode_context: QShownAmbientMode {
                         has_shown_ambient_mode: true,
@@ -847,15 +845,8 @@ fn get_watch_body<'a>(
 /// is (the request adds the context and the token).
 pub fn get_watch_request_layout(video_id: &str, signature_timestamp: &str) -> String {
     let page = format!("/watch?v={video_id}");
-    let referer = format!("https://www.youtube.com/watch?v={video_id}");
-    serde_json::to_string(&get_watch_body(
-        video_id,
-        &page,
-        &referer,
-        signature_timestamp,
-        None,
-    ))
-    .unwrap_or_default()
+    serde_json::to_string(&get_watch_body(video_id, &page, signature_timestamp, None))
+        .unwrap_or_default()
 }
 
 impl MapResponse<(VideoPlayer, crate::model::VideoDetails)> for response::player::GetWatch {

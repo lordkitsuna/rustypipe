@@ -215,15 +215,19 @@ pub(crate) struct MainAppWebInfo {
 impl<'a> BrowserClientInfo<'a> {
     /// The context of `profile` for a request made from `page` (a path:
     /// `/` or `/watch?v=…`).
+    ///
+    /// `client_screen` is only sent with `player` requests: `get_watch`,
+    /// `next`, `browse` and `guide` never carry it (captures 2026-12-24 and
+    /// 2026-12-27).
     pub(crate) fn new(
         profile: &BrowserProfile,
         page: &str,
+        client_screen: Option<&'a str>,
         client_version: std::borrow::Cow<'a, str>,
         visitor_data: &'a str,
         hl: crate::param::Language,
         gl: crate::param::Country,
     ) -> Self {
-        let watch = page.starts_with("/watch");
         Self {
             hl,
             gl,
@@ -251,7 +255,7 @@ impl<'a> BrowserClientInfo<'a> {
             screen_height_points: profile.window_height,
             utc_offset_minutes: profile.utc_offset_minutes,
             application_state: "ACTIVE",
-            client_screen: watch.then_some("WATCH"),
+            client_screen,
             main_app_web_info: MainAppWebInfo {
                 graft_url: page.to_owned(),
                 web_display_mode: "WEB_DISPLAY_MODE_BROWSER",
@@ -320,10 +324,11 @@ mod tests {
     /// The capture's `context.client` keys without the page's own values
     /// (remoteHost, configInfo, deviceExperimentId, rolloutToken).
     #[test]
-    fn the_watch_context_keeps_the_browsers_field_order() {
+    fn the_player_context_keeps_the_browsers_field_order() {
         let client = BrowserClientInfo::new(
             &BrowserProfile::default(),
             "/watch?v=x",
+            Some("WATCH"),
             "2.0".into(),
             "visitor",
             crate::param::Language::En,
