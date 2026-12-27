@@ -808,8 +808,11 @@ fn map_frameset(url_tmpl: &str, i: usize, frameset_spec: &str) -> Option<Framese
     let frame_width = parts.next()?.parse().ok()?;
     let frame_height = parts.next()?.parse().ok()?;
     let total_count = parts.next()?.parse().ok()?;
-    let frames_per_page_x = parts.next()?.parse().ok()?;
-    let frames_per_page_y = parts.next()?.parse().ok()?;
+    let frames_per_page_x: u32 = parts.next()?.parse().ok()?;
+    let frames_per_page_y: u32 = parts.next()?.parse().ok()?;
+    let frames_per_page = frames_per_page_x
+        .checked_mul(frames_per_page_y)
+        .filter(|frames| *frames > 0)?;
     let duration_per_frame = parts.next()?.parse().ok()?;
 
     let n = parts.next()?;
@@ -818,7 +821,7 @@ fn map_frameset(url_tmpl: &str, i: usize, frameset_spec: &str) -> Option<Framese
     let url_template =
         url_tmpl.replace("$L", &i.to_string()).replace("$N", n) + "&sigh=" + sigh;
 
-    let page_count = util::div_ceil(total_count, frames_per_page_x * frames_per_page_y);
+    let page_count = util::div_ceil(total_count, frames_per_page);
 
     Some(Frameset {
         url_template,
@@ -1646,6 +1649,24 @@ mod tests {
             ".valid_until" => "[date]",
             ".playback_tracking.cpn" => "[random]",
         });
+    }
+
+    /// A faulty frameset is left out instead of dividing by zero or overflowing
+    #[test]
+    fn storyboards_without_a_page_size_are_skipped() {
+        let framesets = map_storyboards(
+            "https://i.ytimg.com/sb/a/storyboard3_L$L/$N.jpg?sqp=b\
+             |48#27#100#0#10#0#default#rs$c\
+             |48#27#100#65536#65536#0#default#rs$c\
+             |160#90#131#5#5#2000#M$M#rs$d",
+        )
+        .unwrap();
+        assert_eq!(framesets.len(), 1, "only the last frameset is valid");
+        assert_eq!(framesets[0].page_count, 6);
+        assert_eq!(
+            framesets[0].url_template,
+            "https://i.ytimg.com/sb/a/storyboard3_L2/M$M.jpg?sqp=b&sigh=rs$d"
+        );
     }
 
     #[test]
