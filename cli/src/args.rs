@@ -225,7 +225,7 @@ pub struct GetArgs {
     #[clap(short, long)]
     pub music: bool,
     /// Fetch the RSS feed of a channel
-    #[clap(long)]
+    #[clap(long, conflicts_with = "music")]
     pub rss: bool,
     /// Get comments
     #[clap(long)]
@@ -234,7 +234,7 @@ pub struct GetArgs {
     #[clap(long)]
     pub lyrics: bool,
     /// Get the player data instead of the video details
-    #[clap(long)]
+    #[clap(long, conflicts_with_all = ["music", "lyrics"])]
     pub player: bool,
     /// YT Client used to fetch player data
     #[clap(short, long)]
@@ -267,7 +267,7 @@ pub struct SearchArgs {
     #[clap(long)]
     pub order: Option<SearchOrder>,
     /// Channel ID for searching channel videos
-    #[clap(long)]
+    #[clap(long, conflicts_with = "music")]
     pub channel: Option<String>,
     /// Search YouTube Music in the given category
     #[clap(short, long)]
@@ -289,7 +289,7 @@ pub struct HistoryArgs {
     #[clap(short, long)]
     pub music: bool,
     /// Search YouTube playback history
-    #[clap(long)]
+    #[clap(long, conflicts_with = "music")]
     pub search: Option<String>,
 }
 
@@ -308,7 +308,7 @@ pub struct SubscriptionsArgs {
     #[clap(short, long)]
     pub music: bool,
     /// Output YouTube subscription feed
-    #[clap(long)]
+    #[clap(long, conflicts_with = "music")]
     pub feed: bool,
 }
 
@@ -483,6 +483,26 @@ mod tests {
     #[test]
     fn arguments_are_consistent() {
         Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn options_without_effect_are_rejected() {
+        for arguments in [
+            "history --music --search a",
+            "search a --music tracks --channel UC2DjFE7Xf11URZqWBigcVOQ",
+            "subscriptions --music --feed",
+            "get a --music --rss",
+            "get a --music --player",
+            "get a --lyrics --player",
+        ] {
+            let arguments = ["rustypipe"].into_iter().chain(arguments.split(' '));
+            let error = Cli::try_parse_from(arguments).map(|_| ()).unwrap_err();
+            assert_eq!(error.kind(), clap::error::ErrorKind::ArgumentConflict);
+        }
+        for arguments in ["history --search a", "get a --music --lyrics"] {
+            let arguments = ["rustypipe"].into_iter().chain(arguments.split(' '));
+            Cli::try_parse_from(arguments).map(|_| ()).unwrap();
+        }
     }
 
     #[test]
