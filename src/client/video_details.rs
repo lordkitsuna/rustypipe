@@ -14,9 +14,7 @@ use crate::util::{self, timeago, TryRemove};
 use super::response::url_endpoint::PageType;
 use super::response::video_details::{Payload, TopLevelButton};
 use super::response::{self, IconType};
-use super::{
-    ClientType, MapRespCtx, MapRespOptions, MapResponse, QContinuation, RustyPipeQuery,
-};
+use super::{ClientType, MapRespCtx, MapRespOptions, MapResponse, QContinuation, RustyPipeQuery};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
