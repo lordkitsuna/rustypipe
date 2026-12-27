@@ -84,7 +84,8 @@ release crate="rustypipe":
 
     editor "$CHANGELOG"
 
-    git add .
+    git add -u
+    git add -- "$CHANGELOG"
     git commit -m "chore(release): release $CRATE v$VERSION"
 
     awk 'BEGIN{RS="(^|\n)## [^\n]+\n*"} NR==2 { print }' "$CHANGELOG" | git tag -as -F - --cleanup whitespace "$TAG"
