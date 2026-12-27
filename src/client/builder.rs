@@ -116,7 +116,12 @@ impl RustyPipeBuilder {
             match serde_json::from_str::<CacheData>(&data) {
                 Ok(data) => data,
                 Err(e) => {
-                    tracing::error!("Could not deserialize cache. Error: {}", e);
+                    // Not the error's text: it may quote the login
+                    tracing::error!(
+                        "could not deserialize the cache (line {}, column {})",
+                        e.line(),
+                        e.column()
+                    );
                     CacheData::default()
                 }
             }

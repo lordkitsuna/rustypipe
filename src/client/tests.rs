@@ -9,6 +9,7 @@ use std::time::Duration;
 use reqwest::Request;
 use rstest::rstest;
 use time::OffsetDateTime;
+use tracing_test::traced_test;
 
 use crate::cache::CacheStorage;
 use crate::error::{AuthError, Error};
@@ -612,6 +613,30 @@ fn user_auth_cookie_debug_and_validation() {
     let txt = ".youtube.com\tTRUE\t/\tTRUE\t0\tSAPISID\tx\n";
     let from_txt = UserAuthCookie::from_cookie_txt(txt).unwrap();
     assert_eq!(from_txt.0.cookie, "SAPISID=x");
+}
+
+/// A cache whose content cannot be read
+struct DamagedCache;
+
+impl CacheStorage for DamagedCache {
+    fn write(&self, _data: &str) {}
+
+    fn read(&self) -> Option<String> {
+        Some(r#"{"auth_cookie":"SID=SECRET"}"#.to_owned())
+    }
+}
+
+#[test]
+#[traced_test]
+fn a_damaged_cache_is_not_quoted_in_the_log() {
+    RustyPipe::builder()
+        .storage(Box::new(DamagedCache))
+        .no_reporter()
+        .no_botguard()
+        .build()
+        .unwrap();
+    assert!(logs_contain("could not deserialize the cache"));
+    assert!(!logs_contain("SECRET"));
 }
 
 /// The client-wide login may be replaced while a request is under way
