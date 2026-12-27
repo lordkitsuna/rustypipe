@@ -222,6 +222,7 @@ impl DownloadQuery {
         #[cfg(feature = "indicatif")]
         if let Some(pb) = pb {
             if let Some(n) = &self.video.name {
+                let n = util::without_controls(n);
                 pb.set_message(format!("Fetching player data for {n}{attempt_suffix}"));
             } else {
                 pb.set_message(format!("Fetching player data{attempt_suffix}"));
@@ -322,8 +323,10 @@ impl DownloadQuery {
         }
 
         #[cfg(feature = "indicatif")]
+        let shown_name = util::without_controls(&name);
+        #[cfg(feature = "indicatif")]
         if let Some(pb) = pb {
-            pb.set_message(format!("Downloading {name}{attempt_suffix}"));
+            pb.set_message(format!("Downloading {shown_name}{attempt_suffix}"));
         }
         Transfer {
             http: &self.dl.i.http,
@@ -351,7 +354,7 @@ impl DownloadQuery {
 
         #[cfg(feature = "indicatif")]
         if let Some(pb) = pb {
-            pb.set_message(format!("Converting {name}"));
+            pb.set_message(format!("Converting {shown_name}"));
             pb.set_style(
                 ProgressStyle::with_template("{msg}\n{spinner:.green} [{elapsed_precise}]")
                     .expect("the template is a valid constant"),

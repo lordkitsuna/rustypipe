@@ -48,9 +48,24 @@ pub fn parse_public_url(url: &str) -> Result<Url, DownloadError> {
     Ok(url)
 }
 
+/// Remove control characters: a terminal takes them as commands
+#[cfg(feature = "indicatif")]
+pub fn without_controls(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control()).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "indicatif")]
+    #[test]
+    fn controls_are_removed() {
+        assert_eq!(
+            without_controls("a\u{1b}]0;title\u{7} \u{9b}2Jb\r\nc é猫"),
+            "a]0;title 2Jbc é猫"
+        );
+    }
 
     #[test]
     fn only_public_urls() {
