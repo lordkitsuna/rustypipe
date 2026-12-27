@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, HashSet};
 
-use anyhow::Result;
+use anyhow::{ensure, Result};
 use futures_util::{stream, StreamExt, TryStreamExt};
 use path_macro::path;
 use rustypipe::client::{RustyPipe, RustyPipeQuery};
@@ -38,16 +38,35 @@ pub async fn collect_video_dates(concurrency: usize) -> Result<()> {
         lang_strings.insert(lang, strings);
     }
 
+    util::write_json(&json_path, &unique_samples(&lang_strings)?)
+}
+
+/// Keep only the texts of the videos whose English text is not a repetition.
+///
+/// The texts are matched by their position, so every language needs the same number of them.
+fn unique_samples(
+    lang_strings: &BTreeMap<Language, Vec<String>>,
+) -> Result<BTreeMap<&Language, Vec<&String>>> {
+    let en_strings = &lang_strings[&Language::En];
+    for (lang, strings) in lang_strings {
+        ensure!(
+            strings.len() == en_strings.len(),
+            "{lang}: {} dates, but {} in English. Try again.",
+            strings.len(),
+            en_strings.len()
+        );
+    }
+
     let mut en_strings_uniq: HashSet<&str> = HashSet::new();
     let mut uniq_ids: HashSet<usize> = HashSet::new();
 
-    for (n, s) in lang_strings[&Language::En].iter().enumerate() {
+    for (n, s) in en_strings.iter().enumerate() {
         if en_strings_uniq.insert(s) {
             uniq_ids.insert(n);
         }
     }
 
-    let strings_map = lang_strings
+    Ok(lang_strings
         .iter()
         .map(|(lang, strings)| {
             (
@@ -60,9 +79,7 @@ pub async fn collect_video_dates(concurrency: usize) -> Result<()> {
                     .collect::<Vec<_>>(),
             )
         })
-        .collect::<BTreeMap<_, _>>();
-
-    util::write_json(&json_path, &strings_map)
+        .collect())
 }
 
 async fn get_channel_datestrings(rp: &RustyPipeQuery, id: &str) -> Result<Vec<String>> {
@@ -74,4 +91,28 @@ async fn get_channel_datestrings(rp: &RustyPipeQuery, id: &str) -> Result<Vec<St
         .into_iter()
         .filter_map(|itm| itm.publish_date_txt)
         .collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn strings(texts: &[&str]) -> Vec<String> {
+        texts.iter().map(|&txt| txt.to_owned()).collect()
+    }
+
+    #[test]
+    fn samples_of_the_same_videos() {
+        let mut lang_strings = BTreeMap::from([
+            (Language::En, strings(&["1h ago", "1h ago", "2h ago"])),
+            (Language::De, strings(&["vor 1h", "vor 1h", "vor 2h"])),
+        ]);
+        let samples = unique_samples(&lang_strings).unwrap();
+        assert_eq!(samples[&Language::En], ["1h ago", "2h ago"]);
+        assert_eq!(samples[&Language::De], ["vor 1h", "vor 2h"]);
+
+        // A video without a date moves all following ones
+        lang_strings.insert(Language::De, strings(&["vor 1h", "vor 2h"]));
+        assert!(unique_samples(&lang_strings).is_err(), "a date is missing");
+    }
 }
