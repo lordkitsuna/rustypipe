@@ -1,0 +1,541 @@
+//! Video player data: streams, subtitles and DRM
+
+use std::ops::Range;
+
+use serde::{Deserialize, Serialize};
+use time::OffsetDateTime;
+
+use crate::client::ClientType;
+
+use super::{Frameset, Thumbnail};
+
+/// Video player data
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct VideoPlayer {
+    /// Video metadata
+    pub details: VideoPlayerDetails,
+    /// List of streams containing both audio and video
+    pub video_streams: Vec<VideoStream>,
+    /// List of streams containing video only
+    pub video_only_streams: Vec<VideoStream>,
+    /// List of streams containing audio only
+    pub audio_streams: Vec<AudioStream>,
+    /// List of subtitles
+    pub subtitles: Vec<Subtitle>,
+    /// Lifetime of the stream URLs in seconds
+    ///
+    /// **Note:** use the `valid_until` value to check if the stream URLs are still valid,
+    /// since it takes PO token lifetime into account.
+    pub expires_in_seconds: u32,
+    /// Date until which the stream URLs are valid
+    #[serde(with = "time::serde::rfc3339")]
+    pub valid_until: OffsetDateTime,
+    /// HLS manifest URL (for livestreams)
+    pub hls_manifest_url: Option<String>,
+    /// Dash manifest URL (for livestreams)
+    pub dash_manifest_url: Option<String>,
+    /// Video frames for seek preview
+    pub preview_frames: Vec<Frameset>,
+    /// Video player DRM config
+    ///
+    /// [`None`] if the video is not DRM-protected
+    pub drm: Option<VideoPlayerDrm>,
+    /// Client type with which the player was fetched
+    pub client_type: ClientType,
+    /// YouTube visitor data ID
+    pub visitor_data: Option<String>,
+    /// Signed SABR (server-abr) playback endpoint, when the client received
+    /// one (see `docs` in the rustypiped repo).
+    ///
+    /// **Secret:** contains signed URL parameters. Never log it or embed it
+    /// in an error message.
+    #[serde(default)]
+    pub server_abr_streaming_url: Option<String>,
+    /// Base64url `videoPlaybackUstreamerConfig` blob, when the client
+    /// received one. Echoed back by the SABR server.
+    ///
+    /// **Secret:** never log it or embed it in an error message.
+    #[serde(default)]
+    pub video_playback_ustreamer_config: Option<String>,
+    /// The playback report URLs, when the answer had both (patch 22).
+    #[serde(default)]
+    pub playback_tracking: Option<PlaybackTracking>,
+}
+
+/// The report URLs a player sends while playing (rustpiped patch 22):
+/// `playbackTracking.videostatsPlaybackUrl` and `videostatsWatchtimeUrl`.
+///
+/// **Secret:** both carry signed ids. Never log them or put them in an
+/// error message.
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct PlaybackTracking {
+    /// Sent once when playback starts (`/api/stats/playback`).
+    pub playback_url: String,
+    /// Sent while watching, with the played ranges (`/api/stats/watchtime`).
+    pub watchtime_url: String,
+    /// A fresh content playback nonce for this playback: the reports and
+    /// the SABR session that plays it share it, as the page's do.
+    pub cpn: String,
+}
+
+impl std::fmt::Debug for PlaybackTracking {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PlaybackTracking(<redacted>)")
+    }
+}
+
+/// Video metadata from the player
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct VideoPlayerDetails {
+    /// Unique YouTube video ID
+    pub id: String,
+    /// Video title
+    pub name: Option<String>,
+    /// Video description in plaintext format
+    pub description: Option<String>,
+    /// Video duration in seconds
+    ///
+    /// Is zero for livestreams
+    pub duration: u32,
+    /// Video thumbnail
+    pub thumbnail: Vec<Thumbnail>,
+    /// Channel ID of the video
+    pub channel_id: String,
+    /// Channel name of the video
+    pub channel_name: Option<String>,
+    /// Number of views / current viewers in case of a livestream.
+    pub view_count: Option<u64>,
+    /// List of words that describe the topic of the video
+    pub keywords: Vec<String>,
+    /// True if the video is an active livestream
+    pub is_live: bool,
+    /// True if the video is/was livestreamed
+    pub is_live_content: bool,
+}
+
+/// Video stream
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct VideoStream {
+    /// Video stream URL
+    pub url: String,
+    /// YouTube stream format identifier
+    pub itag: u32,
+    /// Stream bitrate (in bits/second)
+    pub bitrate: u32,
+    /// Average stream bitrate (in bits/second)
+    pub average_bitrate: u32,
+    /// Video file size in bytes
+    pub size: Option<u64>,
+    /// Index range (used for DASH streaming)
+    pub index_range: Option<Range<u32>>,
+    /// Init range (used for DASH streaming)
+    pub init_range: Option<Range<u32>>,
+    /// Video duration in milliseconds
+    pub duration_ms: Option<u32>,
+    /// Video width in pixels
+    pub width: u32,
+    /// Video height in pixels
+    pub height: u32,
+    /// Video frames per second
+    pub fps: u8,
+    /// Quality text (e.g. "1080p60")
+    pub quality: String,
+    /// True if the video is HDR
+    pub hdr: bool,
+    /// MIME file type
+    pub mime: String,
+    /// Video file format
+    pub format: VideoFormat,
+    /// Video codec
+    pub codec: VideoCodec,
+    /// DRM track type
+    ///
+    /// [`None`] if the track is not DRM-protected
+    pub drm_track_type: Option<DrmTrackType>,
+    /// List of DRM systems that can decrypt this track
+    pub drm_systems: Vec<DrmSystem>,
+    /// Format last-modified timestamp (decimal string, microsecond scale).
+    /// Part of the SABR format identity.
+    #[serde(default)]
+    pub last_modified: Option<String>,
+    /// Format tags (`lang:..,acont:..`), also extracted from the stream URL
+    /// query when the format object does not carry an `xtags` field.
+    /// Part of the SABR format identity.
+    #[serde(default)]
+    pub xtags: Option<String>,
+}
+
+/// Audio stream
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+#[non_exhaustive]
+pub struct AudioStream {
+    /// Audio stream URL
+    pub url: String,
+    /// YouTube stream format identifier
+    pub itag: u32,
+    /// Stream bitrate (in bits/second)
+    pub bitrate: u32,
+    /// Average stream bitrate (in bits/second)
+    pub average_bitrate: u32,
+    /// Audio file size in bytes
+    pub size: u64,
+    /// Index range (used for DASH streaming)
+    pub index_range: Option<Range<u32>>,
+    /// Init range (used for DASH streaming)
+    pub init_range: Option<Range<u32>>,
+    /// Audio duration in milliseconds
+    pub duration_ms: Option<u32>,
+    /// MIME file type
+    pub mime: String,
+    /// Audio file format
+    pub format: AudioFormat,
+    /// Audio codec
+    pub codec: AudioCodec,
+    /// Number of audio channels
+    pub channels: Option<u8>,
+    /// Audio loudness for volume normalization
+    ///
+    /// The track volume correction factor (0-1) can be calculated using this formula
+    ///
+    /// `10^(-loudness_db/20)`
+    ///
+    /// Note that the `loudness_db` value is the inverse of the usual ReplayGain track gain
+    /// parameter, i.e. a value of 6 means the volume should be reduced by 6dB and the
+    /// track gain parameter would be -6.
+    ///
+    /// More information about ReplayGain and how to apply this infomation to audio files
+    /// can be found here: <https://wiki.hydrogenaud.io/index.php?title=ReplayGain_1.0_specification>.
+    ///
+    /// The loudness parameter is not available when using the Android client.
+    pub loudness_db: Option<f32>,
+    /// Audio track information
+    ///
+    /// Videos can have multiple audio tracks (different languages).
+    /// In this case, this object shows to which track the stream belongs to.
+    ///
+    /// This is None if the video contains only 1 audio track.
+    pub track: Option<AudioTrack>,
+    /// DRM track type
+    ///
+    /// [`None`] if the track is not DRM-protected
+    pub drm_track_type: Option<DrmTrackType>,
+    /// List of DRM systems that can decrypt this track
+    pub drm_systems: Vec<DrmSystem>,
+    /// Format last-modified timestamp (decimal string, microsecond scale).
+    /// Part of the SABR format identity.
+    #[serde(default)]
+    pub last_modified: Option<String>,
+    /// Format tags (`lang:..,acont:..`), also extracted from the stream URL
+    /// query when the format object does not carry an `xtags` field.
+    /// Part of the SABR format identity.
+    #[serde(default)]
+    pub xtags: Option<String>,
+}
+
+/// Video player DRM parameters
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub struct VideoPlayerDrm {
+    /// Widevine service certificate
+    pub widevine_service_cert: Option<Vec<u8>>,
+    /// DRM parameters for the license API
+    pub drm_params: String,
+    /// DRM session id parameter for the license API
+    pub drm_session_id: String,
+    /// List of track types available for playback
+    pub authorized_track_types: Vec<DrmTrackType>,
+}
+
+/// Video player DRM parameters
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub struct DrmLicense {
+    /// DRM license
+    pub license: Vec<u8>,
+    /// List of authorized formats with track type and 16-byte key ID
+    pub authorized_formats: Vec<(DrmTrackType, [u8; 16])>,
+}
+
+/// Video codec
+#[derive(
+    Default, Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash,
+)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum VideoCodec {
+    /// Unknown codec
+    #[default]
+    Unknown,
+    /// MPEG-4 Part 14 <https://en.wikipedia.org/wiki/MPEG-4_Part_14>
+    Mp4v,
+    /// avc1 aka H.264: <https://en.wikipedia.org/wiki/Advanced_Video_Coding>
+    Avc1,
+    /// VP9: <https://en.wikipedia.org/wiki/VP9>
+    Vp9,
+    /// AV1, the latest codec: <https://en.wikipedia.org/wiki/AV1>
+    Av01,
+}
+
+/// Audio codec
+#[derive(
+    Default, Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash,
+)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum AudioCodec {
+    /// Unknown codec
+    #[default]
+    Unknown,
+    /// MP4A aka AAC: <https://en.wikipedia.org/wiki/Advanced_Audio_Coding>
+    Mp4a,
+    /// Opus: <https://en.wikipedia.org/wiki/Opus_(audio_format)>
+    Opus,
+    /// Dolby Digital / AC-3: <https://en.wikipedia.org/wiki/Dolby_Digital>
+    #[serde(rename = "ac-3")]
+    Ac3,
+    /// Dolby Digital Plus / EC-3: <https://en.wikipedia.org/wiki/Dolby_Digital_Plus>
+    #[serde(rename = "ec-3")]
+    Ec3,
+}
+
+/// Video file type
+#[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum VideoFormat {
+    /// `*.3gp`
+    #[serde(rename = "3gp")]
+    ThreeGp,
+    /// `*.mp4`
+    Mp4,
+    /// `*.webm`
+    Webm,
+}
+
+/// DRM track type
+///
+/// Depending on the purchased video and the device's DRM capabilites, only a subset of track
+/// types may be available for playback.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum DrmTrackType {
+    /// Audio track
+    Audio,
+    /// Standard definition video (max. 480p)
+    Sd,
+    /// High definition video (max. 1080p)
+    Hd,
+    /// Ultra high definition video (2160p)
+    Uhd1,
+}
+
+/// DRM system used to protect tracks
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum DrmSystem {
+    /// Google Widevine
+    ///
+    /// <https://en.wikipedia.org/wiki/Widevine>
+    Widevine,
+    /// Microsoft PlayReady
+    ///
+    /// <https://en.wikipedia.org/wiki/PlayReady>
+    Playready,
+    /// Apple FairPlay
+    ///
+    /// <https://en.wikipedia.org/wiki/FairPlay>
+    Fairplay,
+}
+
+impl DrmSystem {
+    pub(crate) fn req_param(self) -> &'static str {
+        match self {
+            DrmSystem::Widevine => "DRM_SYSTEM_WIDEVINE",
+            DrmSystem::Playready => "DRM_SYSTEM_PLAYREADY",
+            DrmSystem::Fairplay => "DRM_SYSTEM_FAIRPLAY",
+        }
+    }
+}
+
+/// Audio track information
+///
+/// Videos can have multiple audio tracks (different languages).
+/// In this case, this object shows to which track the stream belongs to.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct AudioTrack {
+    /// Track ID (e.g. `en.0`)
+    pub id: String,
+    /// Language code (e.g. `en-US`, `de`)
+    pub lang: Option<String>,
+    /// Language name (e.g. "English")
+    pub lang_name: String,
+    /// True if this is the default audio track chosen by YouTube
+    ///
+    /// Note that YouTube's selection depends on the client type used to fetch the player.
+    /// Some players
+    pub is_default: bool,
+    /// Audio track type (e.g. *Original*, *Dubbed*)
+    pub track_type: Option<AudioTrackType>,
+}
+
+/// Audio file type
+#[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum AudioFormat {
+    /// `*.m4a`
+    M4a,
+    /// `*.webm`
+    Webm,
+}
+
+/// Audio track type
+#[derive(Copy, Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "kebab-case")]
+#[non_exhaustive]
+pub enum AudioTrackType {
+    /// An original audio track of the video
+    Original,
+    /// An audio track with the original voices replaced, typically in a different language
+    Dubbed,
+    /// An audio track dubbed using YouTube's AI powered AutoDub feature
+    DubbedAuto,
+    /// A descriptive audio track
+    ///
+    /// A descriptive audio track is an audio track in which descriptions of visual elements of
+    /// a video are added to the original audio, with the goal to make a video more accessible to
+    /// blind and visually impaired people.
+    ///
+    /// See <https://en.wikipedia.org/wiki/Audio_description>
+    Descriptive,
+}
+
+/// YouTube provides subtitles in different formats.
+///
+/// srv1 (XML) is the default format, to request a different format you have
+/// to append `&fmt=<Format>` to the URL.
+///
+/// # Subtitle formats
+///
+/// ### `srv1` (default)
+///
+/// ```xml
+/// <?xml version="1.0" encoding="utf-8"?>
+/// <transcript>
+///     <text start="0.12" dur="1.59">- [Mr Beast] I built two massive circles</text>
+///     <text start="1.71" dur="3.39">and put 100 boys in one
+/// and 100 girls in the other</text>
+/// </transcript>
+/// ```
+///
+/// ### `srv2`
+///
+/// ```xml
+/// <?xml version="1.0" encoding="utf-8"?>
+/// <timedtext>
+///   <text t="120" d="1590">- [Mr Beast] I built two massive circles</text>
+///   <text t="1710" d="3390">and put 100 boys in one
+/// and 100 girls in the other</text>
+/// </timedtext>
+/// ```
+///
+/// ### `srv3`
+///
+/// ```xml
+/// <?xml version="1.0" encoding="utf-8"?>
+/// <timedtext format="3">
+///   <body>
+///     <p t="120" d="1590">- [Mr Beast] I built two massive circles</p>
+///     <p t="1710" d="3390">and put 100 boys in one
+/// and 100 girls in the other</p>
+///   </body>
+/// </timedtext>
+/// ```
+///
+/// ### `json3`
+///
+/// ```json
+/// {
+///   "wireMagic": "pb3",
+///   "pens": [{}],
+///   "wsWinStyles": [{}],
+///   "wpWinPositions": [{}],
+///   "events": [
+///     {
+///       "tStartMs": 120,
+///       "dDurationMs": 1590,
+///       "segs": [
+///         {
+///           "utf8": "- [Mr Beast] I built two massive circles"
+///         }
+///       ]
+///     },
+///     {
+///       "tStartMs": 1710,
+///       "dDurationMs": 3390,
+///       "segs": [
+///         {
+///           "utf8": "and put 100 boys in one\nand 100 girls in the other"
+///         }
+///       ]
+///     }
+///   ]
+/// }
+/// ```
+///
+/// ### Timed Text Markup Language (`ttml`)
+///
+/// ```xml
+/// <?xml version="1.0" encoding="utf-8" ?>
+/// <tt xml:lang="en-US" xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" xmlns:tts="http://www.w3.org/ns/ttml#styling" xmlns:ttp="http://www.w3.org/ns/ttml#parameter" ttp:profile="http://www.w3.org/TR/profile/sdp-us" >
+/// <head>
+/// <styling>
+/// <style xml:id="s1" tts:textAlign="center" tts:extent="90% 90%" tts:origin="5% 5%" tts:displayAlign="after"/>
+/// <style xml:id="s2" tts:fontSize=".72c" tts:backgroundColor="black" tts:color="white"/>
+/// </styling>
+/// <layout>
+/// <region xml:id="r1" style="s1"/>
+/// </layout>
+/// </head>
+/// <body region="r1">
+/// <div>
+/// <p begin="00:00:00.120" end="00:00:01.710" style="s2">- [Mr Beast] I built two massive circles</p>
+/// <p begin="00:00:01.710" end="00:00:05.100" style="s2">and put 100 boys in one<br />and 100 girls in the other</p>
+/// </div>
+/// </body>
+/// </tt>
+/// ```
+///
+/// ### WebVTT (`vtt`)
+///
+/// ```txt
+/// WEBVTT
+/// Kind: captions
+/// Language: en-US
+///
+/// 00:00:00.120 --> 00:00:01.710
+/// - [Mr Beast] I built two massive circles
+///
+/// 00:00:01.710 --> 00:00:05.100
+/// and put 100 boys in one
+/// and 100 girls in the other
+/// ```
+///
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct Subtitle {
+    /// URL of the subtitle file
+    pub url: String,
+    /// Subtitle language code (e.g. "en")
+    pub lang: String,
+    /// Subtitle language name (e.g. "English")
+    pub lang_name: String,
+    /// True if the subtitle was automatically generated
+    /// by YouTube's speech recognition
+    pub auto_generated: bool,
+}
