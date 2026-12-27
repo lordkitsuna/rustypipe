@@ -46,15 +46,13 @@ pub(super) fn detect_botguard_bin(program: OsString) -> Result<(OsString, String
     }
     let output = String::from_utf8_lossy(&out.stdout);
     let pat = "rustypipe-botguard-api ";
-    let pos = output.find(pat).ok_or(Error::Other(
+    let (before, after) = output.split_once(pat).ok_or(Error::Other(
         "no rustypipe-botguard-api version returned".into(),
-    ))? + pat.len();
-    let pos_end = output[pos..]
-        .char_indices()
-        .find(|(_, c)| !c.is_ascii_digit())
-        .map(|(p, _)| p + pos)
-        .unwrap_or(output.len());
-    let api_version = &output[pos..pos_end];
+    ))?;
+    let api_version = after
+        .split(|c: char| !c.is_ascii_digit())
+        .next()
+        .unwrap_or_default();
     if api_version != BOTGUARD_API_VERSION {
         return Err(Error::Other(
             format!(
@@ -63,7 +61,7 @@ pub(super) fn detect_botguard_bin(program: OsString) -> Result<(OsString, String
             .into(),
         ));
     }
-    let version = output[..pos].lines().next().unwrap_or_default().to_owned();
+    let version = before.lines().next().unwrap_or_default().to_owned();
     Ok((program, version))
 }
 
@@ -167,7 +165,10 @@ impl RustyPipeQuery {
         let (tokens, valid_until) = self.get_po_tokens(&[ident.as_ref()]).await?;
 
         Ok(PoToken {
-            po_token: tokens.into_iter().next().unwrap(),
+            po_token: tokens
+                .into_iter()
+                .next()
+                .expect("get_po_tokens returns one token per identifier"),
             valid_until,
         })
     }

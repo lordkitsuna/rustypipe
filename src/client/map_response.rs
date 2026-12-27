@@ -35,10 +35,9 @@ pub(super) struct MapRespOptions<'a> {
     pub(super) page: WebPage<'a>,
 }
 
-#[allow(clippy::needless_lifetimes)]
+#[cfg(test)]
 impl<'a> MapRespCtx<'a> {
     /// Create a [`MapRespCtx`] for testing
-    #[cfg(test)]
     pub(super) fn test(id: &'a str) -> Self {
         Self {
             id,

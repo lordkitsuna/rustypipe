@@ -295,11 +295,9 @@ impl RustyPipeQuery {
             return ctype.is_web();
         }
         if ctype.is_web() {
-            let auth_cookie = self.client.inner.cache.auth_cookie.read().unwrap();
-            auth_cookie.is_some()
+            self.client.inner.cache.has_auth_cookie()
         } else if ctype == ClientType::Tv {
-            let cache_token = self.client.inner.cache.oauth_token.read().unwrap();
-            cache_token.is_some()
+            self.client.inner.cache.has_oauth_token()
         } else {
             false
         }
@@ -315,9 +313,8 @@ impl RustyPipeQuery {
         } else if self.opts.auth_cookie_override.is_some() {
             (true, false)
         } else {
-            let auth_cookie = self.client.inner.cache.auth_cookie.read().unwrap();
-            let oauth_token = self.client.inner.cache.oauth_token.read().unwrap();
-            (auth_cookie.is_some(), oauth_token.is_some())
+            let cache = &self.client.inner.cache;
+            (cache.has_auth_cookie(), cache.has_oauth_token())
         };
 
         clients

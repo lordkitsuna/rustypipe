@@ -156,7 +156,7 @@ impl RustyPipeBuilder {
             );
 
             BotguardCfg {
-                program: program.to_owned(),
+                program,
                 version,
                 snapshot_file: self.snapshot_file.unwrap_or_else(|| {
                     let mut snapshot_file = storage_dir.clone();

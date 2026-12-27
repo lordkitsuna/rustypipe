@@ -228,6 +228,12 @@ impl<'a> BrowserClientInfo<'a> {
         hl: crate::param::Language,
         gl: crate::param::Country,
     ) -> Self {
+        #[expect(
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss,
+            reason = "a whole number of at least 1; `as` caps what u32 cannot hold"
+        )]
+        let screen_pixel_density = profile.pixel_ratio.round().max(1.0) as u32;
         Self {
             hl,
             gl,
@@ -240,7 +246,7 @@ impl<'a> BrowserClientInfo<'a> {
             os_name: "X11",
             os_version: "",
             original_url: format!("https://www.youtube.com{page}"),
-            screen_pixel_density: profile.pixel_ratio.round().max(1.0) as u32,
+            screen_pixel_density,
             platform: "DESKTOP",
             client_form_factor: "UNKNOWN_FORM_FACTOR",
             window_width_points: profile.window_width,
@@ -367,8 +373,9 @@ mod tests {
         ];
         let mut at = 0;
         for key in expected {
-            let found = json[at..]
-                .find(&format!("\"{key}\":"))
+            let found = json
+                .get(at..)
+                .and_then(|rest| rest.find(&format!("\"{key}\":")))
                 .unwrap_or_else(|| panic!("{key} missing or out of order in {json}"));
             at += found;
         }

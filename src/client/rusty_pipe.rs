@@ -52,10 +52,16 @@ impl RustyPipe {
     /// Create a new RustyPipe instance with default settings.
     ///
     /// To create an instance with custom options, use [`RustyPipeBuilder`] instead.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the HTTP client cannot be set up (e.g. no TLS backend). Use
+    /// [`RustyPipeBuilder::build`] to handle that error.
     #[must_use]
-    #[allow(clippy::missing_panics_doc)]
     pub fn new() -> Self {
-        RustyPipeBuilder::new().build().unwrap()
+        RustyPipeBuilder::new()
+            .build()
+            .expect("the default HTTP client can be set up")
     }
 
     /// Create a new [`RustyPipeBuilder`]
@@ -79,7 +85,10 @@ impl RustyPipe {
     async fn http_request(&self, request: &Request) -> Result<Response, reqwest::Error> {
         let mut last_resp = None;
         for n in 0..=self.inner.n_http_retries {
-            let resp = self.inner.http.execute(request.try_clone().unwrap()).await;
+            let request = request
+                .try_clone()
+                .expect("the body is in memory, not a stream");
+            let resp = self.inner.http.execute(request).await;
 
             let err = match resp {
                 Ok(resp) => {
@@ -115,7 +124,7 @@ impl RustyPipe {
                 tokio::time::sleep(Duration::from_millis(ms.into())).await;
             }
         }
-        last_resp.unwrap()
+        last_resp.expect("the loop runs at least once")
     }
 
     /// Execute the given http request, returning an error in case of a

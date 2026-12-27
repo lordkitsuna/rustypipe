@@ -161,10 +161,7 @@ impl RustyPipe {
         match token_response {
             OauthTokenResponse::Ok(token) => {
                 let token = OauthToken::from_response(token, None)?;
-                {
-                    let mut cache_token = self.inner.cache.oauth_token.write().unwrap();
-                    *cache_token = Some(token);
-                }
+                self.inner.cache.set_oauth_token(Some(token));
                 self.store_cache().await;
                 Ok(true)
             }
@@ -184,13 +181,9 @@ impl RustyPipe {
     /// Attempt to refresh the OAuth access token to check if the user is successfully logged in
     /// and the session is still valid.
     pub async fn user_auth_check_login(&self) -> Result<(), Error> {
-        let cache_token = self.inner.cache.oauth_token.read().unwrap().clone();
-        if let Some(token) = cache_token {
+        if let Some(token) = self.inner.cache.oauth_token() {
             let token = self.user_auth_refresh_token(&token.refresh_token).await?;
-            {
-                let mut cache_token = self.inner.cache.oauth_token.write().unwrap();
-                *cache_token = Some(token.clone());
-            }
+            self.inner.cache.set_oauth_token(Some(token));
             self.store_cache().await;
             Ok(())
         } else {
@@ -218,10 +211,7 @@ impl RustyPipe {
         let cache_token = self
             .inner
             .cache
-            .oauth_token
-            .read()
-            .unwrap()
-            .clone()
+            .oauth_token()
             .ok_or(Error::Auth(AuthError::NoLogin))?;
         let revoke_request = RevokeRequest {
             token: &cache_token.refresh_token,
@@ -260,10 +250,7 @@ impl RustyPipe {
 
     /// Remove the stored OAuth token from the cache
     async fn user_auth_remove_token(&self) {
-        {
-            let mut cache_token = self.inner.cache.oauth_token.write().unwrap();
-            *cache_token = None;
-        }
+        self.inner.cache.set_oauth_token(None);
         self.store_cache().await;
     }
 
@@ -313,21 +300,17 @@ impl RustyPipe {
 
     /// Get the OAuth access token for accessing YouTube as an authenticated user
     pub async fn user_auth_access_token(&self) -> Result<String, Error> {
-        let cache_token = self.inner.cache.oauth_token.read().unwrap().clone();
-        if let Some(token) = cache_token {
+        if let Some(token) = self.inner.cache.oauth_token() {
             if token.expires_at < (OffsetDateTime::now_utc() + Duration::from_secs(60)) {
                 let token = self.user_auth_refresh_token(&token.refresh_token).await?;
-                let access_token = token.access_token.to_owned();
+                let access_token = token.access_token.clone();
 
-                {
-                    let mut cache_token = self.inner.cache.oauth_token.write().unwrap();
-                    *cache_token = Some(token.clone());
-                }
+                self.inner.cache.set_oauth_token(Some(token));
                 self.store_cache().await;
 
                 Ok(access_token)
             } else {
-                Ok(token.access_token.to_owned())
+                Ok(token.access_token)
             }
         } else {
             Err(Error::Auth(AuthError::NoLogin))

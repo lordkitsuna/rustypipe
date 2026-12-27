@@ -1,5 +1,6 @@
 //! Login cookies of the web clients: client-wide, or owned by the caller
 
+use once_cell::sync::Lazy;
 use regex::Regex;
 use reqwest::header;
 use serde::{Deserialize, Serialize};
@@ -8,6 +9,16 @@ use crate::error::{AuthError, Error, ExtractionError};
 use crate::util;
 
 use super::RustyPipe;
+
+static SESSION_ID_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r#""USER_SESSION_ID":"[\d]+?""#).expect("the pattern is constant and valid")
+});
+static DATASYNC_ID_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r#""datasyncId":"([\w|]+?)""#).expect("the pattern is constant and valid")
+});
+static SESSION_INDEX_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r#""SESSION_INDEX":"([\d]+?)""#).expect("the pattern is constant and valid")
+});
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(super) struct AuthCookie {
@@ -100,21 +111,15 @@ impl RustyPipe {
     pub(super) fn user_auth_cookie(&self) -> Result<AuthCookie, Error> {
         self.inner
             .cache
-            .auth_cookie
-            .read()
-            .unwrap()
-            .clone()
+            .auth_cookie()
             .ok_or(Error::Auth(AuthError::NoLogin))
     }
 
     pub(super) fn user_auth_datasync_id(&self) -> Result<String, Error> {
         self.inner
             .cache
-            .auth_cookie
-            .read()
-            .unwrap()
-            .as_ref()
-            .and_then(|c| c.user_syncid.as_ref().map(|id| id.to_owned()))
+            .auth_cookie()
+            .and_then(|cookie| cookie.user_syncid)
             .ok_or(Error::Auth(AuthError::NoLogin))
     }
 
@@ -136,10 +141,7 @@ impl RustyPipe {
         }
         let mut auth_cookie = AuthCookie::new(cookie);
         self.extract_session_headers(&mut auth_cookie).await?;
-        {
-            let mut c = self.inner.cache.auth_cookie.write().unwrap();
-            *c = Some(auth_cookie);
-        }
+        self.inner.cache.set_auth_cookie(auth_cookie);
         self.store_cache().await;
         Ok(())
     }
@@ -165,12 +167,8 @@ impl RustyPipe {
 
     /// Remove the user authentication cookie from cache storage
     pub async fn user_auth_remove_cookie(&self) -> Result<(), Error> {
-        {
-            let mut cookie = self.inner.cache.auth_cookie.write().unwrap();
-            if cookie.is_none() {
-                return Err(Error::Auth(AuthError::NoLogin));
-            }
-            *cookie = None;
+        if self.inner.cache.take_auth_cookie().is_none() {
+            return Err(Error::Auth(AuthError::NoLogin));
         }
         self.store_cache().await;
         Ok(())
@@ -202,10 +200,6 @@ impl RustyPipe {
     ///
     /// The header values are included in the ytcfg object which is embedded in the html code.
     async fn extract_session_headers(&self, auth_cookie: &mut AuthCookie) -> Result<(), Error> {
-        let re_session_id = Regex::new(r#""USER_SESSION_ID":"[\d]+?""#).unwrap();
-        let re_sync_id = Regex::new(r#""datasyncId":"([\w|]+?)""#).unwrap();
-        let re_session_index = Regex::new(r#""SESSION_INDEX":"([\d]+?)""#).unwrap();
-
         let req = self
             .inner
             .http
@@ -214,13 +208,13 @@ impl RustyPipe {
             .build()?;
         let html = self.http_request_txt(&req).await?;
 
-        if !re_session_id.is_match(&html) {
+        if !SESSION_ID_REGEX.is_match(&html) {
             tracing::debug!("session check failed: USER_SESSION_ID not found in reponse");
             return Err(Error::Auth(AuthError::NoLogin));
         }
 
         let datasync_id =
-            util::get_cg_from_regex(&re_sync_id, &html, 1).ok_or(Error::Extraction(
+            util::get_cg_from_regex(&DATASYNC_ID_REGEX, &html, 1).ok_or(Error::Extraction(
                 ExtractionError::InvalidData("could not find datasyncId on html page".into()),
             ))?;
 
@@ -239,7 +233,7 @@ impl RustyPipe {
         };
 
         auth_cookie.session_index = Some(
-            util::get_cg_from_regex(&re_session_index, &html, 1).ok_or(Error::Extraction(
+            util::get_cg_from_regex(&SESSION_INDEX_REGEX, &html, 1).ok_or(Error::Extraction(
                 ExtractionError::InvalidData("could not find SESSION_INDEX on html page".into()),
             ))?,
         );

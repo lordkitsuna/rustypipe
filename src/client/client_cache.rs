@@ -15,6 +15,9 @@ use super::login_cookie::AuthCookie;
 use super::oauth::OauthToken;
 use super::{ClientType, RustyPipe};
 
+/// Why the locks of the logins are never poisoned
+const LOGIN_LOCK: &str = "a login is only copied, replaced or taken under its lock";
+
 #[derive(Debug)]
 pub(super) struct CacheHolder {
     pub(super) clients: HashMap<ClientType, AsyncRwLock<CacheEntry<ClientData>>>,
@@ -57,6 +60,39 @@ pub(super) struct CacheEntry<T> {
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub(super) struct ClientData {
     pub version: String,
+}
+
+impl CacheHolder {
+    /// A copy of the client-wide OAuth login
+    pub(super) fn oauth_token(&self) -> Option<OauthToken> {
+        self.oauth_token.read().expect(LOGIN_LOCK).clone()
+    }
+
+    pub(super) fn has_oauth_token(&self) -> bool {
+        self.oauth_token.read().expect(LOGIN_LOCK).is_some()
+    }
+
+    pub(super) fn set_oauth_token(&self, token: Option<OauthToken>) {
+        *self.oauth_token.write().expect(LOGIN_LOCK) = token;
+    }
+
+    /// A copy of the client-wide login cookie
+    pub(super) fn auth_cookie(&self) -> Option<AuthCookie> {
+        self.auth_cookie.read().expect(LOGIN_LOCK).clone()
+    }
+
+    pub(super) fn has_auth_cookie(&self) -> bool {
+        self.auth_cookie.read().expect(LOGIN_LOCK).is_some()
+    }
+
+    pub(super) fn set_auth_cookie(&self, cookie: AuthCookie) {
+        *self.auth_cookie.write().expect(LOGIN_LOCK) = Some(cookie);
+    }
+
+    /// Remove the client-wide login cookie and return it
+    pub(super) fn take_auth_cookie(&self) -> Option<AuthCookie> {
+        self.auth_cookie.write().expect(LOGIN_LOCK).take()
+    }
 }
 
 impl<T> CacheEntry<T> {
@@ -175,8 +211,8 @@ impl RustyPipe {
             let cdata = CacheData {
                 clients: cache_clients,
                 deobf: self.inner.cache.deobf.read().await.clone(),
-                oauth_token: self.inner.cache.oauth_token.read().unwrap().clone(),
-                auth_cookie: self.inner.cache.auth_cookie.read().unwrap().clone(),
+                oauth_token: self.inner.cache.oauth_token(),
+                auth_cookie: self.inner.cache.auth_cookie(),
             };
 
             match serde_json::to_string(&cdata) {

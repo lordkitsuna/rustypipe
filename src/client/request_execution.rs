@@ -82,7 +82,11 @@ impl RustyPipeQuery {
             .client
             .inner
             .http
-            .execute(request.try_clone().unwrap())
+            .execute(
+                request
+                    .try_clone()
+                    .expect("the body is in memory, not a stream"),
+            )
             .await?;
 
         let status = response.status();
@@ -175,7 +179,7 @@ impl RustyPipeQuery {
 
             last_resp = Some(resp);
         }
-        Ok(last_resp.unwrap())
+        Ok(last_resp.expect("the loop runs at least once"))
     }
 
     /// Execute a request to the YouTube API, then deobfuscate and map the response.

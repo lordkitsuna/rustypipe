@@ -17,8 +17,10 @@ use super::client_type::{
 use super::endpoints::{CONSENT_COOKIE, YOUTUBE_HOME_URL, YOUTUBE_MUSIC_HOME_URL, YOUTUBE_TV_URL};
 use super::{ClientType, RustyPipe};
 
-static CLIENT_VERSION_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r#""INNERTUBE_CONTEXT_CLIENT_VERSION":"([\w\d\._-]+?)""#).unwrap());
+static CLIENT_VERSION_REGEX: Lazy<Regex> = Lazy::new(|| {
+    Regex::new(r#""INNERTUBE_CONTEXT_CLIENT_VERSION":"([\w\d\._-]+?)""#)
+        .expect("the pattern is constant and valid")
+});
 
 impl RustyPipe {
     pub(super) async fn extract_client_version(
@@ -58,8 +60,7 @@ impl RustyPipe {
                         .header(header::ORIGIN, origin)
                         .header(header::REFERER, origin)
                         .header(header::COOKIE, CONSENT_COOKIE)
-                        .build()
-                        .unwrap(),
+                        .build()?,
                 )
                 .await?;
 
@@ -74,7 +75,7 @@ impl RustyPipe {
                 builder = builder.header(header::USER_AGENT, ua);
             }
 
-            let html = self.http_request_txt(&builder.build().unwrap()).await?;
+            let html = self.http_request_txt(&builder.build()?).await?;
 
             util::get_cg_from_regex(&CLIENT_VERSION_REGEX, &html, 1).ok_or(Error::Extraction(
                 ExtractionError::InvalidData("Could not find client version on html page".into()),
