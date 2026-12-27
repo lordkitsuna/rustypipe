@@ -32,6 +32,42 @@ where the crate was called "rustpiped" at first.
 - **Lints**: the blanket `#![allow(warnings)]` of patch 5 is gone. Minimum Rust
   version 1.87.
 
+### The audit of 2026-12-26
+
+The code follows the owner's shared Rust standards (`STYLE.md`, `AGENTS.md`, the lint
+tables). `client`, `client/response`, `model`, `param`, `util`, the downloader and the cli
+are split into one module per concern; public paths are the same. What behaves
+differently:
+
+- **Dates**: labels such as "Friday" and "Last week" in the watch history mixed the
+  calendar year with the ISO week. That panicked from 1 to 3 January 2027 and could give a
+  date a year early in late December.
+- **No panics on odd answers**: music headers without a track count, storyboards without
+  columns, huge numbers, text ranges and protobuf lengths, short histories.
+- **One unreadable field no longer costs a page**: section headers, channel links, comment
+  avatars, `engagementPanels` and badge-only rows. Skipped items leave a warning in more
+  places.
+- **Music albums**: two tracks of the same name keep their own IDs.
+- **Lists end**: an empty page that names its own token again ends the list.
+- **Solver**: limits on run time and memory; it runs off the async threads, and requests
+  that start together build one solver.
+- **Logins**: a token refresh that ends after a logout or new login no longer undoes it. The
+  cache file is written by one task at a time, to a private temporary file that is renamed.
+- **Visitor data**: a continuation names the same visitor ID in its headers and body. The
+  background refresh ends with its cache, and stored PO tokens are limited.
+- **Botguard**: stopped after 60 seconds. The device login stops when its code expires.
+- **Secrets**: cookies, tokens, visitor data and signed URLs are left out of `Debug`
+  output, errors, tracing spans and the request part of reports. Report files are private
+  (0600). Reports still hold the whole answer.
+- **Rich text**: link URLs are escaped in HTML, and combined styles close in order.
+- **`StreamFilter`**: without a track in the wanted language the original wins over a dub.
+- **`validate::radio_id`** accepts the short IDs its documentation names.
+- **Downloader**: file names keep dots and the video ID, repeated ranges end with an error,
+  conversions write to a temporary file, ffmpeg has a time limit, and slow links no longer
+  time out per chunk. Templates may be absolute or contain `..`: check untrusted ones.
+- **cli**: a failed download exits with a failure code, and errors go to stderr.
+- **`quick-xml` 0.43** fixes RUSTSEC-2026-0194 and RUSTSEC-2026-0195.
+
 `notes/PAGE_FIELDS.md` lists which fields of the page's requests are sent and
 which are not.
 
