@@ -30,6 +30,7 @@ mod userdata;
 mod channel_rss;
 
 mod browser;
+mod consistency;
 mod request_body;
 pub use browser::{browser_profile, set_browser_profile, BrowserProfile};
 pub use player::get_watch_request_layout;
@@ -38,7 +39,11 @@ use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
-use std::{borrow::Cow, fmt::Debug, time::Duration};
+use std::{
+    borrow::Cow,
+    fmt::Debug,
+    time::{Duration, Instant},
+};
 
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -313,14 +318,18 @@ impl<'a> From<ClientInfo<'a>> for ContextClient<'a> {
 #[serde(rename_all = "camelCase")]
 struct RequestYT {
     use_ssl: bool,
+    /// only sent by the desktop client, whose page always sends the list
+    #[serde(skip_serializing_if = "Option::is_none")]
+    consistency_token_jars: Option<Vec<consistency::ConsistencyTokenJar>>,
     internal_experiment_flags: Vec<String>,
 }
 
 impl Default for RequestYT {
     fn default() -> Self {
         Self {
-            internal_experiment_flags: vec![],
             use_ssl: true,
+            consistency_token_jars: None,
+            internal_experiment_flags: vec![],
         }
     }
 }
@@ -464,6 +473,15 @@ impl AuthCookie {
             user_syncid: None,
         }
     }
+
+    /// See [`UserAuthCookie::datasync_id`]
+    fn datasync_id(&self) -> Option<String> {
+        let user = self.user_syncid.as_deref()?;
+        Some(match self.channel_syncid.as_deref() {
+            Some(channel) => format!("{channel}||{user}"),
+            None => format!("{user}||"),
+        })
+    }
 }
 
 /// A YouTube login cookie owned by the caller and attached to individual
@@ -507,11 +525,7 @@ impl UserAuthCookie {
     /// (`user_syncid||` for a primary channel, `channel_syncid||user_syncid`
     /// otherwise), known once [`RustyPipe::user_auth_resolve_cookie`] ran.
     pub fn datasync_id(&self) -> Option<String> {
-        let user = self.0.user_syncid.as_deref()?;
-        Some(match self.0.channel_syncid.as_deref() {
-            Some(channel) => format!("{channel}||{user}"),
-            None => format!("{user}||"),
-        })
+        self.0.datasync_id()
     }
 }
 
@@ -593,6 +607,7 @@ struct RustyPipeRef {
     default_opts: RustyPipeOpts,
     user_agent: Cow<'static, str>,
     visitor_data_cache: VisitorDataCache,
+    consistency_tokens: consistency::ConsistencyTokens,
     botguard: Option<BotguardCfg>,
 }
 
@@ -1004,6 +1019,7 @@ impl RustyPipeBuilder {
                 default_opts: self.default_opts,
                 user_agent,
                 visitor_data_cache,
+                consistency_tokens: consistency::ConsistencyTokens::default(),
                 botguard,
             }),
         })
@@ -2042,6 +2058,36 @@ impl RustyPipeQuery {
         }
     }
 
+    /// The login whose consistency tokens this query sends and keeps; none
+    /// without a login or before its IDs are known
+    fn consistency_login(&self) -> Option<String> {
+        if self.opts.auth != Some(true) {
+            return None;
+        }
+        self.web_auth_cookie().ok()?.datasync_id()
+    }
+
+    /// `context.request.consistencyTokenJars` of a desktop request
+    fn consistency_token_jars(&self) -> Vec<consistency::ConsistencyTokenJar> {
+        self.consistency_login()
+            .map(|login| {
+                let tokens = &self.client.inner.consistency_tokens;
+                tokens.get(&login, Instant::now())
+            })
+            .unwrap_or_default()
+    }
+
+    /// Keep the consistency token of a desktop answer for this query's login
+    fn store_consistency_token(&self, answer: &str) {
+        let Some(login) = self.consistency_login() else {
+            return;
+        };
+        if let Some(jar) = consistency::ConsistencyTokenJar::from_answer(answer) {
+            let tokens = &self.client.inner.consistency_tokens;
+            tokens.store(&login, jar, Instant::now());
+        }
+    }
+
     /// The datasync ID of the login used by this query (PO token identity).
     pub(crate) fn auth_datasync_id(&self) -> Result<String, Error> {
         match &self.opts.auth_cookie_override {
@@ -2181,7 +2227,10 @@ impl RustyPipeQuery {
                     hl,
                     gl,
                 ))),
-                request: Some(RequestYT::default()),
+                request: Some(RequestYT {
+                    consistency_token_jars: Some(self.consistency_token_jars()),
+                    ..RequestYT::default()
+                }),
                 user: User::default(),
                 third_party: None,
             },
@@ -2849,6 +2898,9 @@ impl RustyPipeQuery {
         let status = response.status();
         let body = response.text().await?;
         tracing::debug!("fetched {} bytes from YT", body.len());
+        if ctype == ClientType::Desktop && status.is_success() {
+            self.store_consistency_token(&body);
+        }
 
         let res = if status.is_client_error() || status.is_server_error() {
             let error_msg = serde_json::from_str::<response::ErrorResponse>(&body)
@@ -3390,6 +3442,43 @@ mod tests {
                 "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
             );
         }
+    }
+
+    /// `context.request` of a desktop query, as JSON text
+    async fn request_context(query: &RustyPipeQuery) -> String {
+        let context = query
+            .get_context(ClientType::Desktop, true, "visitor", None, None)
+            .await;
+        serde_json::to_string(&context.request).unwrap()
+    }
+
+    /// The token of an answer goes into the same login's next requests, in the
+    /// browser's position (captures 2026-12-24 and 2026-12-27), and into nobody
+    /// else's.
+    #[tokio::test]
+    async fn consistency_tokens_are_sent_back_by_their_login_only() {
+        let rp = offline_client().await;
+        let login = |user: &str| {
+            let mut cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
+            cookie.0.user_syncid = Some(user.to_owned());
+            rp.query().user_auth_cookie(&cookie).authenticated()
+        };
+        let none = r#"{"useSsl":true,"consistencyTokenJars":[],"internalExperimentFlags":[]}"#;
+        assert_eq!(request_context(&login("alice")).await, none);
+
+        login("alice").store_consistency_token(
+            r#"[{"responseContext":{"consistencyTokenJar":
+            {"encryptedTokenJarContents":"token","expirationSeconds":"600"}}}]"#,
+        );
+        assert_eq!(
+            request_context(&login("alice")).await,
+            concat!(
+                r#"{"useSsl":true,"consistencyTokenJars":[{"encryptedTokenJarContents":"token","#,
+                r#""expirationSeconds":"600"}],"internalExperimentFlags":[]}"#,
+            )
+        );
+        assert_eq!(request_context(&login("bob")).await, none);
+        assert_eq!(request_context(&rp.query()).await, none);
     }
 
     /// A click on the home page: the body and the header name the same page
