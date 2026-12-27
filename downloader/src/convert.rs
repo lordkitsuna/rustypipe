@@ -1,10 +1,12 @@
 //! Joining and remuxing the downloaded streams with ffmpeg
 
 use std::ffi::OsString;
+use std::io;
 use std::path::Path;
 use std::process::Stdio;
 use std::time::Duration;
 
+use tokio::fs;
 use tokio::process::Command;
 use tokio::time;
 
@@ -15,13 +17,19 @@ use crate::transfer::StreamDownload;
 /// on a slow disk stays far below it.
 const FFMPEG_TIMEOUT: Duration = Duration::from_secs(3600);
 
-/// Join the downloaded streams into the output file, which is overwritten if it exists
+/// Join the downloaded streams into the output file, which is replaced if it exists
 pub(crate) async fn convert_streams(
     downloads: &[StreamDownload],
     output: &Path,
     ffmpeg: &str,
     title: &str,
 ) -> Result<()> {
+    // ffmpeg would write through a link that somebody else put there
+    match fs::remove_file(output).await {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
+        _ => {}
+    }
+
     let mut command = Command::new(ffmpeg);
     command
         .args(ffmpeg_args(downloads, output, title))
@@ -84,7 +92,28 @@ fn file_url(path: &Path) -> OsString {
 mod tests {
     use std::path::PathBuf;
 
+    #[cfg(unix)]
+    use temp_testdir::TempDir;
+
     use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn output_link_is_not_followed() {
+        let dir = TempDir::default();
+        let other = dir.join("other.txt");
+        std::fs::write(&other, "other").unwrap();
+        let output = dir.join("a.part.opus");
+        std::os::unix::fs::symlink(&other, &output).unwrap();
+
+        // `true` stands in for ffmpeg and writes nothing
+        convert_streams(&[], &output, "true", "a").await.unwrap();
+        assert!(
+            output.symlink_metadata().is_err(),
+            "the link is gone before ffmpeg writes"
+        );
+        assert_eq!(std::fs::read(&other).unwrap(), b"other");
+    }
 
     #[test]
     fn title_is_no_option() {

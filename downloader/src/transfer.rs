@@ -44,6 +44,7 @@ impl Transfer<'_> {
 
     async fn download_single_file(&self, url: &str, output_path: &Path) -> Result<()> {
         // Check if file is already downloaded
+        reject_symlink(output_path).await?;
         if output_path.exists() {
             return Ok(());
         }
@@ -51,6 +52,7 @@ impl Transfer<'_> {
         let mut extension = OsString::from(output_path.extension().unwrap_or_default());
         extension.push(".part");
         let output_path_tmp = output_path.with_extension(extension);
+        reject_symlink(&output_path_tmp).await?;
         let mut offset: u64 = 0;
         let mut size: Option<u64> = None;
 
@@ -64,7 +66,8 @@ impl Transfer<'_> {
         }
 
         // Check if file is partially downloaded
-        if output_path_tmp.exists() {
+        let is_partial = output_path_tmp.exists();
+        if is_partial {
             let file_size = output_path_tmp.metadata()?.len();
             let original_size = self.fetch_size(url).await?;
 
@@ -102,6 +105,8 @@ impl Transfer<'_> {
         let mut file = fs::OpenOptions::new()
             .append(true)
             .create(true)
+            // Fails if somebody put a file or a link there since the check above
+            .create_new(!is_partial)
             .open(&output_path_tmp)
             .await?;
 
@@ -262,6 +267,18 @@ impl Transfer<'_> {
             file.write_all_buf(&mut chunk).await?;
         }
         Ok(())
+    }
+}
+
+/// Fail if a temporary file is a symbolic link. The downloader makes none, so somebody else
+/// who can write to the folder put it there, and it may lead to any file of this user.
+async fn reject_symlink(path: &Path) -> Result<()> {
+    match fs::symlink_metadata(path).await {
+        Ok(metadata) if metadata.is_symlink() => Err(DownloadError::Other(
+            format!("{} is a symbolic link", path.display()).into(),
+        )),
+        // Other errors come up again when the file is opened
+        _ => Ok(()),
     }
 }
 
@@ -430,6 +447,23 @@ mod tests {
         download(&serve(false), &output).await.unwrap();
         assert_eq!(std::fs::read(&output).unwrap(), STREAM);
         assert!(!dir.join("a.webm.part").exists(), "part file is renamed");
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn does_not_write_through_links() {
+        let dir = TempDir::default();
+        let output = dir.join("a.webm");
+        let other = dir.join("other.txt");
+        std::fs::write(&other, "other").unwrap();
+
+        for link in ["a.webm.part", "a.webm"] {
+            let link = dir.join(link);
+            std::os::unix::fs::symlink(&other, &link).unwrap();
+            download(&serve(false), &output).await.unwrap_err();
+            assert_eq!(std::fs::read(&other).unwrap(), b"other");
+            std::fs::remove_file(&link).unwrap();
+        }
     }
 
     #[tokio::test]
