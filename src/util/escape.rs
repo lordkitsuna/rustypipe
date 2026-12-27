@@ -21,6 +21,29 @@ pub fn escape_html_append(input: &str, buf: &mut String) {
     }
 }
 
+/// Make a URL safe for inserting into the parentheses of a Markdown link.
+///
+/// Without this, a closing parenthesis in the URL ends the link, and the rest of the URL is
+/// read as Markdown.
+pub fn escape_markdown_url(url: &str) -> String {
+    let mut buf = String::with_capacity(url.len());
+    for c in url.chars() {
+        match c {
+            ' ' => buf.push_str("%20"),
+            '(' => buf.push_str("%28"),
+            ')' => buf.push_str("%29"),
+            '<' => buf.push_str("%3C"),
+            '>' => buf.push_str("%3E"),
+            '\\' => buf.push_str("%5C"),
+            '`' => buf.push_str("%60"),
+            // Never part of a valid URL
+            c if c.is_ascii_control() => {}
+            _ => buf.push(c),
+        };
+    }
+    buf
+}
+
 /// Replace all markdown control characters to make a string safe for
 /// inserting into Markdown.
 pub fn escape_markdown(input: &str) -> String {

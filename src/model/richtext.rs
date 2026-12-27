@@ -250,7 +250,7 @@ impl ToMarkdown for TextComponent {
                 format!(
                     "[{}]({})",
                     util::escape_markdown(text),
-                    self.get_url(yt_host)
+                    util::escape_markdown_url(&self.get_url(yt_host))
                 )
             }
         }
@@ -417,6 +417,38 @@ mod tests {
         assert_eq!(
             video.to_html_yt_host("https://example.com"),
             r#"<a href="https://example.com/watch?v=ZeerrnuLi5E&amp;t=10s">Video</a>"#
+        );
+    }
+
+    #[test]
+    fn to_markdown_escapes_url() {
+        for (url, expect) in [
+            (
+                "https://example.com/a)[x](javascript:alert(1)",
+                "[Link](https://example.com/a%29[x]%28javascript:alert%281%29)",
+            ),
+            (
+                "https://example.com/ <b>\n`\\",
+                "[Link](https://example.com/%20%3Cb%3E%60%5C)",
+            ),
+        ] {
+            let link = TextComponent::Web {
+                text: "Link".to_owned(),
+                url: url.to_owned(),
+            };
+            assert_eq!(link.to_markdown(), expect);
+        }
+
+        let video = TextComponent::YouTube {
+            text: "Video".to_owned(),
+            target: UrlTarget::Video {
+                id: "a)[x](javascript:b".to_owned(),
+                start_time: 0,
+            },
+        };
+        assert_eq!(
+            video.to_markdown_yt_host("https://example.com"),
+            "[Video](https://example.com/watch?v=a%29[x]%28javascript:b)"
         );
     }
 

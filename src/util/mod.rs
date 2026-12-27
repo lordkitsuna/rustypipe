@@ -26,7 +26,9 @@ pub use base64::{b64_decode, b64_encode};
 pub use bounded::read_text;
 pub use cookies::parse_netscape_cookies;
 pub use date::{last_weekday, now_sec, shift_months, shift_weeks_monday, shift_years};
-pub use escape::{escape_html, escape_html_append, escape_markdown, escape_markdown_append};
+pub use escape::{
+    escape_html, escape_html_append, escape_markdown, escape_markdown_append, escape_markdown_url,
+};
 pub(crate) use identifiers::is_ytm;
 #[cfg(feature = "userdata")]
 pub use identifiers::map_internal_playlist_err;
