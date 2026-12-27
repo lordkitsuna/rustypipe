@@ -17,8 +17,9 @@
 //! (e.g. store them in a database, send them via mail, log to Sentry, etc).
 
 use std::collections::BTreeMap;
-use std::fs::File;
-use std::io::Error;
+use std::fmt;
+use std::fs::{self, File, OpenOptions};
+use std::io::{Error, ErrorKind};
 use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
@@ -76,7 +77,10 @@ pub struct RustyPipeInfo<'a> {
 }
 
 /// Reported HTTP request data
-#[derive(Debug, Clone, Serialize, Deserialize)]
+///
+/// **Secret:** the headers and bodies carry visitor data, PO tokens and signed
+/// URLs. The `Debug` output shows only their sizes.
+#[derive(Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct HTTPRequest<'a> {
     /// Request URL
@@ -93,6 +97,19 @@ pub struct HTTPRequest<'a> {
     pub status: u16,
     /// HTTP response body
     pub resp_body: String,
+}
+
+impl fmt::Debug for HTTPRequest<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HTTPRequest")
+            .field("url", &self.url)
+            .field("method", &self.method)
+            .field("req_headers", &self.req_header.as_ref().map(BTreeMap::len))
+            .field("req_body_bytes", &self.req_body.as_ref().map(String::len))
+            .field("status", &self.status)
+            .field("resp_body_bytes", &self.resp_body.len())
+            .finish()
+    }
 }
 
 /// Severity of the report
@@ -127,6 +144,8 @@ pub trait Reporter: Sync + Send {
 }
 
 /// [`Reporter`] implementation that writes reports as JSON files to the given folder
+///
+/// On Unix, only the user running RustyPipe can read the files.
 pub struct FileReporter {
     path: PathBuf,
 }
@@ -140,8 +159,8 @@ impl FileReporter {
     }
 
     fn _report(&self, report: &Report) -> Result<(), String> {
-        let report_path = get_report_path(&self.path, report, "json").map_err(|e| e.to_string())?;
-        let file = File::create(&report_path).map_err(|e| e.to_string())?;
+        let (file, report_path) =
+            create_report_file(&self.path, report, "json").map_err(|e| e.to_string())?;
         serde_json::to_writer_pretty(&file, &report).map_err(|e| e.to_string())?;
         tracing::warn!(
             "created report: {}",
@@ -166,10 +185,10 @@ impl Reporter for FileReporter {
     }
 }
 
-fn get_report_path(root: &Path, report: &Report, ext: &str) -> Result<PathBuf, Error> {
-    if !root.is_dir() {
-        std::fs::create_dir_all(root)?;
-    }
+/// Create a new file for `report` in the `root` folder, with a name no other
+/// report has
+fn create_report_file(root: &Path, report: &Report, ext: &str) -> Result<(File, PathBuf), Error> {
+    fs::create_dir_all(root)?;
 
     let filename_prefix = format!(
         "{}_{:?}",
@@ -177,18 +196,74 @@ fn get_report_path(root: &Path, report: &Report, ext: &str) -> Result<PathBuf, E
         report.level
     );
 
-    let mut report_path = root.to_path_buf();
-    report_path.push(format!("{filename_prefix}.{ext}"));
+    let mut options = OpenOptions::new();
+    // Fails if the file exists, so that reports made at the same time do not
+    // overwrite each other
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
 
-    // ensure unique filename
+    let mut report_path = root.join(format!("{filename_prefix}.{ext}"));
     for i in 1..u32::MAX {
-        if report_path.exists() {
-            report_path = root.to_path_buf();
-            report_path.push(format!("{filename_prefix}_{i}.{ext}"));
-        } else {
-            break;
+        match options.open(&report_path) {
+            Ok(file) => return Ok((file, report_path)),
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {
+                report_path = root.join(format!("{filename_prefix}_{i}.{ext}"));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    Err(ErrorKind::AlreadyExists.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{env, process};
+
+    use super::*;
+
+    fn report() -> Report<'static> {
+        Report {
+            info: RustyPipeInfo::new(None, None),
+            level: Level::ERR,
+            operation: "test",
+            error: None,
+            msgs: Vec::new(),
+            deobf_data: None,
+            http_request: HTTPRequest {
+                url: "https://www.youtube.com/youtubei/v1/player",
+                method: "POST",
+                req_header: Some(BTreeMap::from([("x-goog-visitor-id", "SECRET".to_owned())])),
+                req_body: Some("SECRET".to_owned()),
+                status: 200,
+                resp_body: "SECRET".to_owned(),
+            },
         }
     }
 
-    Ok(report_path)
+    #[test]
+    fn reports_of_the_same_second_get_their_own_private_files() {
+        let root = env::temp_dir().join(format!("rustypipe-test-reports-{}", process::id()));
+        let report = report();
+        let (_, first) = create_report_file(&root, &report, "json").unwrap();
+        let (_, second) = create_report_file(&root, &report, "json").unwrap();
+        assert_ne!(first, second, "each report has its own file");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&first).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "only the owner can read a report");
+        }
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn debug_output_has_no_request_data() {
+        let shown = format!("{:?}", report());
+        assert!(!shown.contains("SECRET"), "request data in `{shown}`");
+    }
 }

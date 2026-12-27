@@ -1,23 +1,78 @@
+//! Runs the solver of YouTube's player JavaScript, which transforms the
+//! signature and `n` parameters of stream URLs, in a QuickJS engine.
+
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
 use regex::Regex;
 use reqwest::Client;
-use rquickjs::{Context, Runtime};
+use rquickjs::context::EvalOptions;
+use rquickjs::{Context, Ctx, Function, Object, Runtime};
 use serde::{Deserialize, Serialize};
+use tokio::task;
 
 use crate::error::internal::DeobfError;
 use crate::error::Error;
-use crate::report::{Level, Report, Reporter, RustyPipeInfo};
+use crate::report::{HTTPRequest, Level, Report, Reporter, RustyPipeInfo};
 use crate::util;
 
+/// The evaluated solver of one player version
 pub struct Deobfuscator {
     ctx: Context,
+    timer: Arc<RunTimer>,
+    /// Longest run of one signature or `n` transform
+    call_limit: Duration,
 }
 
-/// rustpiped patch 12: the evaluated solver of the current player,
-/// shared by every player request. Evaluating the 4+ MB preprocessed
-/// player costs 0.3-0.8 s of CPU on the calling (async) thread, so it is
-/// done once per player version instead of once per request.
-static SHARED: std::sync::Mutex<Option<(DeobfKey, std::sync::Arc<Deobfuscator>)>> =
-    std::sync::Mutex::new(None);
+/// The solver every player request uses
+static SHARED: SolverSlot = SolverSlot::new();
+
+/// Keeps the evaluated solver of the current player. Evaluating the 4+ MB
+/// preprocessed player costs 0.3-0.8 s of CPU, so it is done once per player
+/// version instead of once per request.
+struct SolverSlot(Mutex<Option<(DeobfKey, Arc<Deobfuscator>)>>);
+
+impl SolverSlot {
+    const fn new() -> Self {
+        Self(Mutex::new(None))
+    }
+
+    /// The solver for `key`, without waiting: [`None`] if it is not there or
+    /// is being built
+    fn get(&self, key: &DeobfKey) -> Option<Arc<Deobfuscator>> {
+        let slot = self.0.try_lock().ok()?;
+        let (cached, deobf) = slot.as_ref()?;
+        if cached == key {
+            Some(Arc::clone(deobf))
+        } else {
+            None
+        }
+    }
+
+    /// The solver for `data`: reused while the player is the same, rebuilt
+    /// (and the old one dropped) when it changes
+    fn get_or_build(&self, data: &DeobfData) -> Result<Arc<Deobfuscator>, DeobfError> {
+        // Locked while building: requests that start together wait for one
+        // solver instead of building one each.
+        let Ok(mut slot) = self.0.lock() else {
+            // A build panicked. Work without the slot from then on.
+            return Ok(Arc::new(Deobfuscator::new(data)?));
+        };
+        let key = DeobfKey::of(data);
+        if let Some((cached, deobf)) = slot.as_ref() {
+            if *cached == key {
+                return Ok(Arc::clone(deobf));
+            }
+        }
+        let deobf = Arc::new(Deobfuscator::new(data)?);
+        *slot = Some((key, Arc::clone(&deobf)));
+        Ok(deobf)
+    }
+}
 
 /// What identifies the solver code of one [`DeobfData`].
 #[derive(PartialEq, Eq)]
@@ -31,8 +86,7 @@ struct DeobfKey {
 
 impl DeobfKey {
     fn of(data: &DeobfData) -> Self {
-        use std::hash::{Hash, Hasher};
-        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        let mut hasher = DefaultHasher::new();
         data.sig_fn.hash(&mut hasher);
         data.nsig_fn.hash(&mut hasher);
         Self {
@@ -45,11 +99,16 @@ impl DeobfKey {
     }
 }
 
+/// The solver code of one player version, as it is stored in the cache
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DeobfData {
+    /// URL of the player JavaScript
     pub js_url: String,
+    /// Code defining `deobf_sig` (and `deobf_nsig`, see [`DeobfData::extract_fns`])
     pub sig_fn: String,
+    /// Code defining `deobf_nsig` if `sig_fn` does not
     pub nsig_fn: String,
+    /// Signature timestamp, sent to YouTube with player requests
     pub sts: String,
 }
 
@@ -62,11 +121,11 @@ impl DeobfData {
         let player_js = get_response(http, &js_url).await?;
         tracing::debug!("downloaded player.js from {}", js_url);
 
-        // The solver needs a few CPU seconds per player version (rquickjs 0.15):
-        // keep it off the async worker threads (rustpiped patch 10).
+        // The solver needs a few CPU seconds per player version: keep it off
+        // the async worker threads.
         let (res, player_js) = {
             let js_url = js_url.clone();
-            tokio::task::spawn_blocking(move || {
+            task::spawn_blocking(move || {
                 let res = Self::extract_fns(&js_url, &player_js);
                 (res, player_js)
             })
@@ -83,7 +142,7 @@ impl DeobfData {
                     error: Some(e.to_string()),
                     msgs: vec![],
                     deobf_data: None,
-                    http_request: crate::report::HTTPRequest {
+                    http_request: HTTPRequest {
                         url: &js_url,
                         method: "GET",
                         req_header: None,
@@ -99,8 +158,7 @@ impl DeobfData {
     }
 
     /// Extract the deobfuscation code from the player JS with the vendored
-    /// yt-dlp-ejs solver (rustpiped patch 10; the old regex extraction no
-    /// longer matched YouTube's player). `sig_fn` holds the solver's
+    /// yt-dlp-ejs solver. `sig_fn` holds the solver's
     /// preprocessed player, which defines both `deobf_sig` and `deobf_nsig`;
     /// `nsig_fn` stays empty. The result is checked once before it is cached.
     pub fn extract_fns(js_url: &str, player_js: &str) -> Result<Self, Error> {
@@ -118,60 +176,65 @@ impl DeobfData {
 }
 
 impl Deobfuscator {
-    /// The shared solver for `data`: reused while the player is the same,
-    /// rebuilt (and the old one dropped) when it changes (patch 12).
-    pub fn shared(data: &DeobfData) -> Result<std::sync::Arc<Self>, DeobfError> {
-        let key = DeobfKey::of(data);
-        if let Ok(slot) = SHARED.lock() {
-            if let Some((cached, deobf)) = slot.as_ref() {
-                if *cached == key {
-                    return Ok(std::sync::Arc::clone(deobf));
-                }
-            }
+    /// The shared solver for `data`. This evaluates the whole player if it is
+    /// not ready: async code calls [`prepare_shared`](Self::prepare_shared) first.
+    pub fn shared(data: &DeobfData) -> Result<Arc<Self>, DeobfError> {
+        SHARED.get_or_build(data)
+    }
+
+    /// Make the shared solver for `data` ready on a blocking thread
+    pub async fn prepare_shared(data: &DeobfData) -> Result<(), DeobfError> {
+        if SHARED.get(&DeobfKey::of(data)).is_some() {
+            return Ok(());
         }
-        // Built outside the lock: concurrent first requests may each build
-        // one; the last stored wins, and all of them work.
-        let deobf = std::sync::Arc::new(Self::new(data)?);
-        if let Ok(mut slot) = SHARED.lock() {
-            *slot = Some((key, std::sync::Arc::clone(&deobf)));
-        }
-        Ok(deobf)
+        let data = data.clone();
+        task::spawn_blocking(move || Self::shared(&data).map(|_| ()))
+            .await
+            .map_err(|e| DeobfError::Other(format!("deobfuscation task failed: {e}").into()))?
     }
 
     /// Instantiate a new deobfuscator with the given data
     pub fn new(data: &DeobfData) -> Result<Self, DeobfError> {
-        let rt = Runtime::new()?;
+        let (rt, timer) = limited_runtime()?;
         let ctx = Context::full(&rt)?;
         ctx.with(|ctx| {
-            let mut opts = rquickjs::context::EvalOptions::default();
+            timer.start(EVALUATE_TIME_LIMIT);
+            let mut opts = EvalOptions::default();
             opts.strict = false;
             ctx.eval_with_options::<(), _>(data.sig_fn.as_bytes(), opts)?;
-            let mut opts = rquickjs::context::EvalOptions::default();
+            let mut opts = EvalOptions::default();
             opts.strict = false;
             ctx.eval_with_options::<(), _>(data.nsig_fn.as_bytes(), opts)
         })?;
-        Ok(Self { ctx })
+        Ok(Self {
+            ctx,
+            timer,
+            call_limit: CALL_TIME_LIMIT,
+        })
     }
 
     /// Deobfuscate the `s` parameter from the `signature_cipher` field
     pub fn deobfuscate_sig(&self, sig: &str) -> Result<String, DeobfError> {
-        let res = self
-            .ctx
-            .with(|ctx| call_fn(&ctx, DEOBF_SIG_FUNC_NAME, sig))?;
-        tracing::trace!("deobf sig: {sig} -> {res}");
-        Ok(res)
+        Ok(self.call(DEOBF_SIG_FUNC_NAME, sig)?)
     }
 
     /// Deobfuscate the `n` stream URL parameter to circumvent throttling
     pub fn deobfuscate_nsig(&self, nsig: &str) -> Result<String, DeobfError> {
-        let res = self
-            .ctx
-            .with(|ctx| call_fn(&ctx, DEOBF_NSIG_FUNC_NAME, nsig))?;
-        tracing::trace!("deobf nsig: {nsig} -> {res}");
+        let res = self.call(DEOBF_NSIG_FUNC_NAME, nsig)?;
         if res.starts_with("enhanced_except_") || res.ends_with(nsig) {
             return Err(DeobfError::Other("nsig fn returned an exception".into()));
         }
         Ok(res)
+    }
+
+    /// The arguments and results are parts of signed URLs: never log them.
+    fn call(&self, fn_name: &str, arg: &str) -> Result<String, rquickjs::Error> {
+        self.ctx.with(|ctx| {
+            // Started once this call has the engine for itself, so that
+            // waiting for another call does not count.
+            self.timer.start(self.call_limit);
+            call_fn(&ctx, fn_name, arg)
+        })
     }
 }
 
@@ -187,6 +250,56 @@ const EJS_MAX_STACK_BYTES: usize = 16 * 1024 * 1024;
 /// Native stack of the thread that runs the solver (must exceed the
 /// QuickJS budget above).
 const EJS_THREAD_STACK_BYTES: usize = 32 * 1024 * 1024;
+/// Memory limit of each engine, to stop a runaway script. The solver holds the
+/// syntax tree of the whole player; its real need has not been measured, so
+/// this is deliberately generous.
+const MAX_MEMORY_BYTES: usize = 2 * 1024 * 1024 * 1024;
+/// Longest run of the solver (normally a few seconds)
+const SOLVE_TIME_LIMIT: Duration = Duration::from_secs(120);
+/// Longest evaluation of a preprocessed player (normally under a second)
+const EVALUATE_TIME_LIMIT: Duration = Duration::from_secs(30);
+/// Longest run of one signature or `n` transform (normally milliseconds)
+const CALL_TIME_LIMIT: Duration = Duration::from_secs(5);
+
+/// The deadline of the script an engine is running. The engine asks for it
+/// regularly and throws an exception once it has passed.
+struct RunTimer {
+    created: Instant,
+    /// Milliseconds after `created`
+    deadline: AtomicU64,
+}
+
+impl RunTimer {
+    /// Allow the script that is started next to run for `limit`
+    fn start(&self, limit: Duration) {
+        let deadline = self.created.elapsed().saturating_add(limit);
+        self.deadline
+            .store(whole_milliseconds(deadline), Ordering::Relaxed);
+    }
+
+    fn is_expired(&self) -> bool {
+        whole_milliseconds(self.created.elapsed()) > self.deadline.load(Ordering::Relaxed)
+    }
+}
+
+fn whole_milliseconds(duration: Duration) -> u64 {
+    u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+}
+
+/// An engine with a memory limit, and the timer that limits its scripts:
+/// without limit until [`RunTimer::start`] is called.
+fn limited_runtime() -> Result<(Runtime, Arc<RunTimer>), rquickjs::Error> {
+    let rt = Runtime::new()?;
+    rt.set_memory_limit(MAX_MEMORY_BYTES);
+    let timer = Arc::new(RunTimer {
+        created: Instant::now(),
+        deadline: AtomicU64::new(u64::MAX),
+    });
+    let handler_timer = Arc::clone(&timer);
+    rt.set_interrupt_handler(Some(Box::new(move || handler_timer.is_expired())));
+    Ok((rt, timer))
+}
+
 /// QuickJS lacks `structuredClone`, which the solver uses on its own AST
 /// templates (plain objects, arrays, primitives, regexes).
 const EJS_PRELUDE: &str = r#"
@@ -207,7 +320,7 @@ globalThis.require = (name) => lib.lib[name];
 /// function body taking `_result` and setting `_result.n` / `_result.sig`).
 fn ejs_preprocess(player_js: &str) -> Result<String, DeobfError> {
     let player_js = player_js.to_owned();
-    std::thread::Builder::new()
+    thread::Builder::new()
         .name("ejs-solver".into())
         .stack_size(EJS_THREAD_STACK_BYTES)
         .spawn(move || ejs_preprocess_on_this_thread(&player_js))
@@ -217,11 +330,12 @@ fn ejs_preprocess(player_js: &str) -> Result<String, DeobfError> {
 }
 
 fn ejs_preprocess_on_this_thread(player_js: &str) -> Result<String, DeobfError> {
-    let rt = Runtime::new()?;
+    let (rt, timer) = limited_runtime()?;
     rt.set_max_stack_size(EJS_MAX_STACK_BYTES);
     let ctx = Context::full(&rt)?;
     ctx.with(|ctx| {
-        let run = || -> rquickjs::Result<rquickjs::Object> {
+        timer.start(SOLVE_TIME_LIMIT);
+        let run = || -> rquickjs::Result<Object> {
             ctx.eval::<(), _>(EJS_LIB)?;
             ctx.eval::<(), _>(EJS_PRELUDE)?;
             ctx.eval::<(), _>(EJS_CORE)?;
@@ -279,8 +393,8 @@ fn verify(data: &DeobfData) -> Result<(), DeobfError> {
     Ok(())
 }
 
-fn call_fn(ctx: &rquickjs::Ctx, fn_name: &str, arg: &str) -> Result<String, rquickjs::Error> {
-    let f: rquickjs::Function = ctx.globals().get(fn_name)?;
+fn call_fn(ctx: &Ctx, fn_name: &str, arg: &str) -> Result<String, rquickjs::Error> {
+    let f: Function = ctx.globals().get(fn_name)?;
     f.call((arg,))
 }
 
@@ -293,7 +407,8 @@ async fn get_player_js_url(http: &Client) -> Result<String, Error> {
     let text = resp.text().await?;
 
     let player_hash_pattern =
-        Regex::new(r"https:\\/\\/www\.youtube\.com\\/s\\/player\\/([a-z0-9]{8})\\/").unwrap();
+        Regex::new(r"https:\\/\\/www\.youtube\.com\\/s\\/player\\/([a-z0-9]{8})\\/")
+            .expect("the player hash pattern is a valid regex");
     let player_hash = &player_hash_pattern
         .captures(&text)
         .ok_or(DeobfError::Extraction("player hash"))?[1];
@@ -309,7 +424,8 @@ async fn get_response(http: &Client, url: &str) -> Result<String, Error> {
 }
 
 fn get_sts(player_js: &str) -> Result<String, DeobfError> {
-    let sts_pattern = Regex::new("signatureTimestamp[=:](\\d+)").unwrap();
+    let sts_pattern = Regex::new("signatureTimestamp[=:](\\d+)")
+        .expect("the signature timestamp pattern is a valid regex");
 
     Ok(sts_pattern
         .captures(player_js)
@@ -345,12 +461,63 @@ mod tests {
             sig_fn: SIG_DEOBF_FUNC.to_owned(),
             ..data
         };
-        assert!(Deobfuscator::new(&plain).is_ok());
+        assert!(
+            Deobfuscator::new(&plain).is_ok(),
+            "code that defines only `deobf_sig` evaluates"
+        );
     }
 
-    /// Patch 12: one evaluated solver per player, shared across threads.
+    #[test]
+    fn t_simultaneous_requests_build_one_solver() {
+        let slot = SolverSlot::new();
+        let data = DeobfData {
+            sig_fn: ejs_wrapper(
+                "for(let i=0;i<1e5;i++){}_result.sig=(a)=>a+'1';_result.n=(a)=>'1'+a+'1';",
+            ),
+            ..DeobfData::default()
+        };
+        let build = || slot.get_or_build(&data).unwrap();
+        let solvers = thread::scope(|scope| {
+            let handles = [
+                scope.spawn(&build),
+                scope.spawn(&build),
+                scope.spawn(&build),
+            ];
+            handles.map(|handle| handle.join().unwrap())
+        });
+        for solver in &solvers {
+            assert!(
+                Arc::ptr_eq(solver, &solvers[0]),
+                "all threads get the same solver"
+            );
+        }
+    }
+
+    #[test]
+    fn t_endless_script_is_stopped() {
+        let data = DeobfData {
+            sig_fn: ejs_wrapper("_result.sig=(a)=>{while(true){}};_result.n=(a)=>'x'+a.slice(1);"),
+            ..DeobfData::default()
+        };
+        let mut deobf = Deobfuscator::new(&data).unwrap();
+        deobf.call_limit = Duration::from_millis(50);
+        assert!(
+            deobf.deobfuscate_sig("abc").is_err(),
+            "the endless signature function is interrupted"
+        );
+        deobf.call_limit = CALL_TIME_LIMIT;
+        assert_eq!(
+            deobf.deobfuscate_nsig("abc").unwrap(),
+            "xbc",
+            "the engine still works after an interruption"
+        );
+    }
+
+    /// One evaluated solver per player, shared across threads.
     #[test]
     fn t_shared_deobfuscator_is_reused_per_player() {
+        // A slot of its own: other tests use the global one at the same time
+        let slot = SolverSlot::new();
         fn assert_send_sync<T: Send + Sync>() {}
         assert_send_sync::<Deobfuscator>();
         let first = DeobfData {
@@ -359,24 +526,24 @@ mod tests {
             nsig_fn: String::new(),
             sts: "1".to_owned(),
         };
-        let a = Deobfuscator::shared(&first).unwrap();
-        let b = Deobfuscator::shared(&first).unwrap();
+        let a = slot.get_or_build(&first).unwrap();
+        let b = slot.get_or_build(&first).unwrap();
         assert!(
-            std::sync::Arc::ptr_eq(&a, &b),
+            Arc::ptr_eq(&a, &b),
             "the same player reuses one solver"
         );
         let second = DeobfData {
             js_url: "https://www.youtube.com/s/player/bbbb/base.js".to_owned(),
             sig_fn: ejs_wrapper("_result.sig=(a)=>a+'2';_result.n=(a)=>'2'+a;"),
-            ..first.clone()
+            ..first
         };
-        let c = Deobfuscator::shared(&second).unwrap();
+        let c = slot.get_or_build(&second).unwrap();
         assert!(
-            !std::sync::Arc::ptr_eq(&a, &c),
+            !Arc::ptr_eq(&a, &c),
             "a new player gets a new solver"
         );
         assert_eq!(c.deobfuscate_sig("x").unwrap(), "x2");
-        let used_elsewhere = std::thread::spawn(move || a.deobfuscate_sig("x").unwrap())
+        let used_elsewhere = thread::spawn(move || a.deobfuscate_sig("x").unwrap())
             .join()
             .unwrap();
         assert_eq!(
