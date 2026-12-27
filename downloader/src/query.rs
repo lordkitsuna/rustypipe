@@ -294,26 +294,29 @@ impl DownloadQuery {
             fs::create_dir_all(parent).await?;
         }
 
-        // The itag keeps a retry that gets another stream from resuming the wrong file
         let mut downloads: Vec<StreamDownload> = Vec::new();
 
         if let Some(v) = video {
             downloads.push(StreamDownload {
-                file: output_path.with_extension(format!(
-                    "video{}{}",
-                    v.itag,
-                    v.format.extension()
-                )),
+                file: stream_path(
+                    &output_path,
+                    &pv.id,
+                    &format!("video{}", v.itag),
+                    v.size,
+                    v.format.extension(),
+                ),
                 url: v.url.clone(),
             });
         }
         if let Some(a) = audio {
             downloads.push(StreamDownload {
-                file: output_path.with_extension(format!(
-                    "audio{}{}",
-                    a.itag,
-                    a.format.extension()
-                )),
+                file: stream_path(
+                    &output_path,
+                    &pv.id,
+                    &format!("audio{}", a.itag),
+                    Some(a.size),
+                    a.format.extension(),
+                ),
                 url: a.url.clone(),
             });
         }
@@ -436,6 +439,23 @@ impl DownloadQuery {
     }
 }
 
+/// Temporary file of a stream
+///
+/// A file with this name is resumed, or used as it is if it is complete, so the name has to tell
+/// all streams apart. The output path can be the same for several videos, and a video can have
+/// several streams with the same itag (languages, stable volume), which differ in their size.
+fn stream_path(
+    output: &Path,
+    video_id: &str,
+    stream: &str,
+    size: Option<u64>,
+    extension: &str,
+) -> PathBuf {
+    let id = filenamify::filenamify(video_id.to_owned());
+    let size = size.map(|size| format!("-{size}")).unwrap_or_default();
+    output.with_extension(format!("{id}.{stream}{size}{extension}"))
+}
+
 /// Order of the clients for the next attempt: after a failure, start with the one that
 /// follows the failed client
 fn client_order(clients: &[ClientType], failed: Option<ClientType>) -> Cow<'_, [ClientType]> {
@@ -446,4 +466,26 @@ fn client_order(clients: &[ClientType], failed: Option<ClientType>) -> Cow<'_, [
         }
     }
     order
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn stream_files_are_not_mixed_up() {
+        let output = Path::new("music/Intro.opus");
+        let path = |id, size| stream_path(output, id, "audio251", size, ".webm");
+
+        let first = path("5en96GIijXk", Some(18_972_392));
+        assert_eq!(
+            first,
+            Path::new("music/Intro.5en96GIijXk.audio251-18972392.webm")
+        );
+        // Another video with the same title, and the same itag with stable volume
+        assert_ne!(first, path("a3Fo1vYyiDw", Some(18_972_392)));
+        assert_ne!(first, path("5en96GIijXk", Some(18_980_814)));
+
+        assert_eq!(path("../a", None).parent(), output.parent());
+    }
 }
