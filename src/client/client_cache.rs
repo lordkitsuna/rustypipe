@@ -224,7 +224,18 @@ impl RustyPipe {
     }
 
     /// Write the current cache data to the storage backend.
+    ///
+    /// The task goes on if the caller stops waiting: the change is already made in
+    /// memory, and a logout that is not written would be undone by the next start.
     pub(super) async fn store_cache(&self) {
+        let client = self.clone();
+        let stored = tokio::spawn(async move { client.write_cache().await }).await;
+        if let Err(e) = stored {
+            tracing::error!("Could not store cache. Error: {e}");
+        }
+    }
+
+    async fn write_cache(&self) {
         // One at a time, from reading the data to writing it: otherwise an older
         // state could be written last, or two writes mix in one file.
         let _storing = self.inner.cache.storing.lock().await;
@@ -260,9 +271,56 @@ impl RustyPipe {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::Mutex;
+    use std::time::Duration;
+
     use reqwest::{ClientBuilder, Proxy};
 
+    use crate::cache::CacheStorage;
+
     use super::*;
+
+    /// Keeps what was written last
+    #[derive(Clone, Default)]
+    struct MemoryStorage(Arc<Mutex<String>>);
+
+    impl CacheStorage for MemoryStorage {
+        fn write(&self, data: &str) {
+            data.clone_into(&mut self.0.lock().unwrap());
+        }
+
+        fn read(&self) -> Option<String> {
+            Some(self.0.lock().unwrap().clone())
+        }
+    }
+
+    #[tokio::test]
+    async fn a_logout_is_stored_if_nobody_waits_for_it() {
+        let storage = MemoryStorage::default();
+        storage.write(r#"{"auth_cookie":{"cookie":"SID=fake"}}"#);
+        let rp = RustyPipe::builder()
+            .storage(Box::new(storage.clone()))
+            .no_reporter()
+            .no_botguard()
+            .build()
+            .unwrap();
+
+        // The caller gives up while another write is under way
+        let storing = rp.inner.cache.storing.lock().await;
+        let logout = rp.user_auth_remove_cookie();
+        let res = tokio::time::timeout(Duration::from_millis(50), logout).await;
+        assert!(res.is_err(), "the logout waits for the other write");
+        assert!(!rp.inner.cache.has_auth_cookie(), "logged out in memory");
+        drop(storing);
+
+        for _ in 0..500 {
+            if !storage.0.lock().unwrap().contains("SID=fake") {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("the login is still stored");
+    }
 
     /// Nothing listens on port 1 of this machine, so the requests fail at once
     #[tokio::test]
