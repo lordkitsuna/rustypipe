@@ -448,7 +448,7 @@ async fn get_playlist(
     if unlocalized {
         assert_eq!(playlist.name, name);
     }
-    assert!(!playlist.videos.is_empty());
+    assert!(!playlist.videos.items.is_empty(), "got no videos");
     assert_eq!(!playlist.videos.is_exhausted(), is_long);
     assert_gte(
         playlist.video_count,
@@ -1119,6 +1119,8 @@ async fn channel_order_latest(#[case] id: &str, #[case] tab: ChannelVideoTab, rp
         .channel_videos_tab_order(id, tab, ChannelOrder::Latest)
         .await
         .unwrap();
+    assert!(!latest.items.is_empty(), "got no videos");
+
     // Upload dates should be in descending order
     if tab == ChannelVideoTab::Videos {
         let mut latest_items = latest.items.iter().peekable();
@@ -1577,7 +1579,7 @@ async fn music_playlist(
     let playlist = rp.query().music_playlist(id).await.unwrap();
 
     assert_eq!(playlist.id, id);
-    assert!(!playlist.tracks.is_empty());
+    assert!(!playlist.tracks.items.is_empty(), "got no tracks");
     assert_eq!(!playlist.tracks.is_exhausted(), is_long);
     assert_gteo(
         playlist.track_count,
@@ -1609,8 +1611,14 @@ async fn music_playlist(
 #[ignore = "talks to YouTube"]
 async fn music_playlist_cont(#[case] id: &str, rp: RustyPipe) {
     let mut playlist = rp.query().music_playlist(id).await.unwrap();
+    let first_page = playlist.tracks.items.len();
+    let has_next_page = !playlist.tracks.is_exhausted();
 
     playlist.tracks.extend_pages(rp.query(), 5).await.unwrap();
+    assert!(
+        !has_next_page || playlist.tracks.items.len() > first_page,
+        "the next pages have no tracks"
+    );
 
     check_duplicates(&playlist.tracks.items);
 
@@ -1815,7 +1823,11 @@ async fn music_artist(
         if all_albums {
             assert_eq!(albums_got, albums_expect);
         } else {
-            assert!(albums_expect.is_subset(&albums_expect));
+            assert!(
+                albums_expect.is_subset(&albums_got),
+                "albums of the artist page missing: {:?}",
+                albums_expect.difference(&albums_got)
+            );
         }
     }
 }
@@ -2963,9 +2975,19 @@ mod user_data {
 #[tokio::test]
 #[ignore = "talks to YouTube"]
 async fn user_auth_check_login(rp: RustyPipe, auth_enabled: bool) {
-    if auth_enabled {
-        assert!(rp.query().auth_enabled(ClientType::Tv));
+    if !auth_enabled {
+        eprintln!("unauthenticated; login cannot be tested");
+        return;
+    }
+
+    let has_oauth = rp.query().auth_enabled(ClientType::Tv);
+    let has_cookie = rp.query().auth_enabled(ClientType::Desktop);
+    assert!(has_oauth || has_cookie, "expected a login, found none");
+    if has_oauth {
         rp.user_auth_check_login().await.unwrap();
+    }
+    if has_cookie {
+        rp.user_auth_check_cookie().await.unwrap();
     }
 }
 
@@ -3091,7 +3113,7 @@ async fn assert_next_items<T: FromYtItem, Q: AsRef<RustyPipeQuery>>(
 #[track_caller]
 fn assert_frameset(frameset: &Frameset) {
     assert_gte(frameset.frame_height, 20, "frame height");
-    assert_gte(frameset.frame_height, 20, "frame width");
+    assert_gte(frameset.frame_width, 20, "frame width");
     assert_gte(frameset.page_count, 1, "page count");
     assert_gte(frameset.total_count, 50, "total count");
     assert_gte(frameset.frames_per_page_x, 3, "frames per page x");
@@ -3124,13 +3146,16 @@ async fn all_send_and_sync() {
     send_and_sync(rp.user_auth_check_cookie());
     send_and_sync(rp.user_auth_check_login());
     let dc = rp.user_auth_get_code().await.unwrap();
+    let cookie = rustypipe::client::UserAuthCookie::new("").unwrap();
     send_and_sync(rp.user_auth_get_code());
     send_and_sync(rp.user_auth_login(&dc));
     send_and_sync(rp.user_auth_logout());
     send_and_sync(rp.user_auth_remove_cookie());
+    send_and_sync(rp.user_auth_resolve_cookie(&cookie));
     send_and_sync(rp.user_auth_set_cookie(""));
     send_and_sync(rp.user_auth_set_cookie_txt(""));
     send_and_sync(rp.user_auth_wait_for_login(&dc));
+    send_and_sync(rp.version_botguard());
 
     send_and_sync(rp.query().channel_info(""));
     send_and_sync(rp.query().channel_playlists(""));
@@ -3149,6 +3174,15 @@ async fn all_send_and_sync() {
         rp.query()
             .drm_license("", rustypipe::model::DrmSystem::Widevine, "", "", &[]),
     );
+    send_and_sync(rp.query().continuation::<YouTubeItem, _>(
+        "",
+        ContinuationEndpoint::Browse,
+        None,
+    ));
+    send_and_sync(rp.query().get_po_token(""));
+    send_and_sync(rp.query().get_visitor_data(false));
+    send_and_sync(rp.query().get_watch(""));
+    send_and_sync(rp.query().get_watch_from_link("", &rustypipe::model::WatchLink::default()));
     send_and_sync(rp.query().music_album(""));
     send_and_sync(rp.query().music_artist("", false));
     send_and_sync(rp.query().music_artist_albums("", None, None));
@@ -3178,6 +3212,7 @@ async fn all_send_and_sync() {
     send_and_sync(rp.query().player(""));
     send_and_sync(rp.query().player_from_client("", ClientType::Desktop));
     send_and_sync(rp.query().player_from_clients("", &[]));
+    send_and_sync(rp.query().playlist(""));
     send_and_sync(rp.query().raw(ClientType::Desktop, "", ""));
     send_and_sync(rp.query().resolve_string("", false));
     send_and_sync(rp.query().resolve_url("", false));
@@ -3187,6 +3222,7 @@ async fn all_send_and_sync() {
             .search_filter::<YouTubeItem, _>("", &SearchFilter::default()),
     );
     send_and_sync(rp.query().search_suggestion(""));
+    send_and_sync(rp.query().send_playback_report("", ""));
     send_and_sync(rp.query().trending());
     send_and_sync(rp.query().video_comments("", None));
     send_and_sync(rp.query().video_details(""));
