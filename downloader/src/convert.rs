@@ -47,6 +47,12 @@ fn ffmpeg_args(downloads: &[StreamDownload], output: &Path, title: &str) -> Vec<
     let mut mapping_args: Vec<OsString> = vec![];
 
     for (i, d) in downloads.iter().enumerate() {
+        // Without a format, ffmpeg guesses it from the content. A server could then send a
+        // playlist that names other files on this computer.
+        if let Some(format) = d.file.extension() {
+            args.push("-f".into());
+            args.push(format.into());
+        }
         args.push("-i".into());
         args.push(file_url(&d.file));
 
@@ -92,5 +98,23 @@ mod tests {
             "got {args:?}"
         );
         assert_eq!(args.last(), Some(&"file:-5 degrees.opus".into()));
+    }
+
+    #[test]
+    fn format_is_not_guessed() {
+        let downloads = ["a.video137.mp4", "a.audio251.webm"].map(|file| StreamDownload {
+            file: PathBuf::from(file),
+            url: String::new(),
+        });
+        let args = ffmpeg_args(&downloads, Path::new("a.mp4"), "a");
+        for expected in [
+            ["-f", "mp4", "-i", "file:a.video137.mp4"],
+            ["-f", "webm", "-i", "file:a.audio251.webm"],
+        ] {
+            assert!(
+                args.windows(4).any(|args| args == expected),
+                "{expected:?} is missing in {args:?}"
+            );
+        }
     }
 }
