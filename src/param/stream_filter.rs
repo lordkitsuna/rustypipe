@@ -29,7 +29,7 @@ pub struct StreamFilter {
     drm_system: Option<DrmSystem>,
 }
 
-const N_RES_AUDIO: usize = 5;
+const N_RES_AUDIO: usize = 7;
 const N_RES_VIDEO: usize = 7;
 type AudioRes = Option<[i64; N_RES_AUDIO]>;
 type VideoRes = Option<[i64; N_RES_VIDEO]>;
@@ -252,6 +252,9 @@ impl StreamFilter {
             None => 0,
         };
 
+        // Decides if the track types are unknown or the same
+        let is_default = stream.track.as_ref().is_some_and(|t| t.is_default);
+
         let channels = stream.channels.unwrap_or_default();
         if let Some(max_channels) = self.audio_max_channels {
             if channels > max_channels {
@@ -264,9 +267,11 @@ impl StreamFilter {
         Some([
             language,
             track_type,
+            is_default.into(),
             // Before the channels: surround sound does not override the limit
             -excess(stream.average_bitrate, self.audio_max_bitrate),
             channels.into(),
+            (!stream.is_drc()).into(),
             cmp_bitrate(stream).into(),
         ])
     }
@@ -499,6 +504,38 @@ mod tests {
             selection.track.as_ref().unwrap().track_type,
             Some(AudioTrackType::Original)
         );
+    }
+
+    /// All tracks have about the same bitrate, so only the default flag tells them apart
+    #[test]
+    fn t_select_default_audio_without_track_types() {
+        let mut player = PLAYER_ML.clone();
+        for track in player
+            .audio_streams
+            .iter_mut()
+            .filter_map(|s| s.track.as_mut())
+        {
+            track.track_type = None;
+        }
+
+        let selection = player.select_audio_stream(&StreamFilter::new()).unwrap();
+        assert!(selection.track.as_ref().unwrap().is_default);
+    }
+
+    /// Each audio format of this video exists with and without a changed volume
+    #[test]
+    fn t_select_audio_with_unchanged_volume() {
+        let mut player = PLAYER_SURROUND.clone();
+        for stream in &mut player.audio_streams {
+            if stream.url.contains("xtags=drc%3D1") {
+                stream.xtags = Some("drc=1".to_owned());
+            }
+        }
+
+        let filter = StreamFilter::new().audio_codecs([AudioCodec::Mp4a]);
+        let selection = player.select_audio_stream(&filter).unwrap();
+        assert_eq!(selection.itag, 140);
+        assert_eq!(selection.xtags, None);
     }
 
     /// The 5.1 streams of this video have 384 kbit/s, the stereo ones up to 129 kbit/s

@@ -393,6 +393,18 @@ pub struct AudioTrack {
     pub track_type: Option<AudioTrackType>,
 }
 
+impl AudioStream {
+    /// Whether this is the "stable volume" variant: the same audio with a
+    /// compressed dynamic range, which YouTube lists next to the normal one
+    pub(crate) fn is_drc(&self) -> bool {
+        self.xtags.as_deref().is_some_and(|xtags| {
+            AudioTrack::tags(xtags)
+                .iter()
+                .any(|(key, value)| key == "drc" && value == "1")
+        })
+    }
+}
+
 impl AudioTrack {
     /// The key/value pairs of a format's `xtags`, empty if it has none
     ///
