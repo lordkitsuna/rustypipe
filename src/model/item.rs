@@ -3,11 +3,13 @@
 use serde::{Deserialize, Serialize};
 use time::{Date, OffsetDateTime};
 
+use crate::util;
+
 use super::paginator::Paginator;
 use super::{ChannelTag, Thumbnail, Verification};
 
 /// YouTube search result
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SearchResult<T> {
     /// Search result items
     pub items: Paginator<T>,
@@ -20,6 +22,12 @@ pub struct SearchResult<T> {
     /// YouTube visitor data ID
     pub visitor_data: Option<String>,
 }
+
+util::debug_redacted!(
+    SearchResult<T>,
+    shown: [items, corrected_query],
+    secret: [visitor_data]
+);
 
 /// YouTube item (Video/Channel/Playlist)
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

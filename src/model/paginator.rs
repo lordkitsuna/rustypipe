@@ -4,12 +4,14 @@ use std::ops::Not;
 
 use serde::{Deserialize, Serialize};
 
+use crate::util;
+
 /// Wrapper around progressively fetched items
 ///
 /// The paginator is a wrapper around a list of items that are fetched
 /// in pages from the YouTube API (e.g. playlist items,
 /// video recommendations or comments).
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Paginator<T> {
     /// Total number of items if finite and known.
@@ -39,6 +41,12 @@ pub struct Paginator<T> {
     #[serde(default, skip_serializing_if = "<&bool>::not")]
     pub authenticated: bool,
 }
+
+util::debug_redacted!(
+    Paginator<T>,
+    shown: [count, items, endpoint, authenticated],
+    secret: [ctoken, visitor_data]
+);
 
 impl<T> Default for Paginator<T> {
     fn default() -> Self {
@@ -136,5 +144,25 @@ impl<T> Paginator<T> {
     /// is exhausted and does not contain any items.
     pub fn is_empty(&self) -> bool {
         self.items.is_empty() && self.is_exhausted()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn debug_output_names_no_visitor() {
+        let paginator = Paginator::new_ext(
+            None,
+            vec!["item"],
+            Some("SECRET".to_owned()),
+            Some("SECRET".to_owned()),
+            ContinuationEndpoint::Browse,
+            false,
+        );
+        let shown = format!("{paginator:?}");
+        assert!(!shown.contains("SECRET"), "{shown}");
+        assert!(shown.contains("item"), "{shown}");
     }
 }

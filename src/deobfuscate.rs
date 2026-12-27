@@ -404,7 +404,7 @@ async fn get_player_js_url(http: &Client) -> Result<String, Error> {
         .send()
         .await?
         .error_for_status()?;
-    let text = resp.text().await?;
+    let text = util::read_text(resp).await?;
 
     let player_hash_pattern =
         Regex::new(r"https:\\/\\/www\.youtube\.com\\/s\\/player\\/([a-z0-9]{8})\\/")
@@ -420,7 +420,7 @@ async fn get_player_js_url(http: &Client) -> Result<String, Error> {
 
 async fn get_response(http: &Client, url: &str) -> Result<String, Error> {
     let resp = http.get(url).send().await?.error_for_status()?;
-    Ok(resp.text().await?)
+    util::read_text(resp).await
 }
 
 fn get_sts(player_js: &str) -> Result<String, DeobfError> {

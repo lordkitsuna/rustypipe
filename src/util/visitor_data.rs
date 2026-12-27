@@ -144,7 +144,7 @@ impl VisitorDataCache {
             None => {
                 if resp.status().is_success() {
                     // Extract visitor data from html
-                    let html = resp.text().await?;
+                    let html = util::read_text(resp).await?;
 
                     util::get_cg_from_regex(&VISITOR_DATA_REGEX, &html, 1).ok_or(Error::Extraction(
                         ExtractionError::InvalidData(

@@ -1,6 +1,7 @@
 //! Helpers used by the whole crate
 
 mod base64;
+mod bounded;
 mod cookies;
 mod date;
 mod escape;
@@ -22,6 +23,7 @@ pub mod timeago;
 pub(crate) mod tests;
 
 pub use base64::{b64_decode, b64_encode};
+pub use bounded::read_text;
 pub use cookies::parse_netscape_cookies;
 pub use date::{last_weekday, now_sec, shift_months, shift_weeks_monday, shift_years};
 pub use escape::{escape_html, escape_html_append, escape_markdown, escape_markdown_append};
@@ -40,6 +42,7 @@ pub use numbers::{
 };
 pub use protobuf::{string_from_pb, ProtoBuilder};
 pub use random::{generate_content_playback_nonce, random_uuid, retry_delay};
+pub(crate) use redacted::debug_redacted;
 pub use redacted::Redacted;
 pub use split_tokens::{lang_by_char, SplitTokens};
 pub use strings::{get_cg_from_regex, strip_prefix};

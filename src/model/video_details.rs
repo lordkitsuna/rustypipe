@@ -3,13 +3,15 @@
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
+use crate::util;
+
 use super::paginator::Paginator;
 use super::richtext::RichText;
 use super::{ChannelTag, Thumbnail, VideoItem};
 
 /// VideoDetails contains additional information that YouTube shows next
 /// to the video player.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct VideoDetails {
     /// Unique YouTube video ID
@@ -60,6 +62,12 @@ pub struct VideoDetails {
     /// YouTube visitor data ID
     pub visitor_data: Option<String>,
 }
+
+util::debug_redacted!(
+    VideoDetails,
+    shown: [id, name, description, channel, view_count, like_count, publish_date, publish_date_txt, is_live, is_ccommons, chapters, recommended, top_comments, latest_comments],
+    secret: [visitor_data]
+);
 
 /// Chapter of a video
 ///

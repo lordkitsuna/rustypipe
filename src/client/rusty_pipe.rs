@@ -129,7 +129,7 @@ impl RustyPipe {
         let status = res.status();
 
         if status.is_client_error() || status.is_server_error() {
-            let error_msg = if let Ok(body) = res.text().await {
+            let error_msg = if let Ok(body) = util::read_text(res).await {
                 serde_json::from_str::<response::ErrorResponse>(&body)
                     .map(|r| Cow::from(r.error.message))
                     .ok()
@@ -145,7 +145,7 @@ impl RustyPipe {
 
     /// Execute the given http request, returning the response body as a string.
     pub(super) async fn http_request_txt(&self, request: &Request) -> Result<String, Error> {
-        Ok(self.http_request_estatus(request).await?.text().await?)
+        util::read_text(self.http_request_estatus(request).await?).await
     }
 
     /// Get the version string (e.g. `rustypipe-botguard 0.1.1`) of the used botguard binary

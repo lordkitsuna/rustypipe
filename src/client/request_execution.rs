@@ -15,6 +15,7 @@ use time::UtcOffset;
 use crate::error::{AuthError, Error, ExtractionError};
 use crate::report::{HTTPRequest, Level, Report};
 use crate::serializer::MapResult;
+use crate::util;
 
 use super::request_body;
 use super::request_context::QBody;
@@ -121,7 +122,7 @@ impl RustyPipeQuery {
         let response = self.client.http_request_after_timeouts(&request).await?;
 
         let status = response.status();
-        let body = response.text().await?;
+        let body = util::read_text(response).await?;
         tracing::debug!("fetched {} bytes from YT", body.len());
         if ctype == ClientType::Desktop && status.is_success() {
             self.store_consistency_token(&body);

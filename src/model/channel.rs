@@ -5,6 +5,8 @@ use time::{Date, OffsetDateTime};
 
 use crate::param::Country;
 
+use crate::util;
+
 use super::Thumbnail;
 
 /// Channel identifier
@@ -64,7 +66,7 @@ impl Verification {
 ///
 /// Contains channel metadata as well as additional content
 /// depending on which channel tab is fetched.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[non_exhaustive]
 pub struct Channel<T> {
     /// Unique YouTube Channel-ID (e.g. `UC-lHJZR3Gqxm24_Vd_AJ5Yw`)
@@ -99,6 +101,12 @@ pub struct Channel<T> {
     /// Content fetched from the channel
     pub content: T,
 }
+
+util::debug_redacted!(
+    Channel<T>,
+    shown: [id, name, handle, subscriber_count, video_count, avatar, verification, description, tags, banner, has_shorts, has_live, content],
+    secret: [visitor_data]
+);
 
 /// Detailed channel information
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

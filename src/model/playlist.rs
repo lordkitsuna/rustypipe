@@ -3,12 +3,14 @@
 use serde::{Deserialize, Serialize};
 use time::Date;
 
+use crate::util;
+
 use super::paginator::Paginator;
 use super::richtext::RichText;
 use super::{ChannelId, Thumbnail, VideoItem};
 
 /// YouTube playlist
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Playlist {
     /// Unique YouTube playlist ID
@@ -32,3 +34,9 @@ pub struct Playlist {
     /// YouTube visitor data ID
     pub visitor_data: Option<String>,
 }
+
+util::debug_redacted!(
+    Playlist,
+    shown: [id, name, videos, video_count, thumbnail, description, channel, last_update, last_update_txt],
+    secret: [visitor_data]
+);
