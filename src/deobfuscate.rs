@@ -220,7 +220,7 @@ impl Deobfuscator {
 
     /// Deobfuscate the `s` parameter from the `signature_cipher` field
     pub fn deobfuscate_sig(&self, sig: &str) -> Result<String, DeobfError> {
-        Ok(self.call(DEOBF_SIG_FUNC_NAME, sig)?)
+        self.call(DEOBF_SIG_FUNC_NAME, sig)
     }
 
     /// Deobfuscate the `n` stream URL parameter to circumvent throttling
@@ -233,13 +233,17 @@ impl Deobfuscator {
     }
 
     /// The arguments and results are parts of signed URLs: never log them.
-    fn call(&self, fn_name: &str, arg: &str) -> Result<String, rquickjs::Error> {
-        self.ctx.with(|ctx| {
+    fn call(&self, fn_name: &str, arg: &str) -> Result<String, DeobfError> {
+        let res = self.ctx.with(|ctx| {
             // Started once this call has the engine for itself, so that
             // waiting for another call does not count.
             self.timer.start(self.call_limit);
             call_fn(&ctx, fn_name, arg)
-        })
+        })?;
+        if res.len() > MAX_RESULT_BYTES {
+            return Err(DeobfError::Other("the result is too long".into()));
+        }
+        Ok(res)
     }
 }
 
@@ -259,6 +263,14 @@ const EJS_THREAD_STACK_BYTES: usize = 32 * 1024 * 1024;
 /// syntax tree of the whole player; its real need has not been measured, so
 /// this is deliberately generous.
 const MAX_MEMORY_BYTES: usize = 2 * 1024 * 1024 * 1024;
+/// Longest signature or `n` value (normally about 100 bytes). It is copied into
+/// the URL of every stream.
+const MAX_RESULT_BYTES: usize = 4 * 1024;
+/// Largest preprocessed player (normally 4-5 MB). It is kept in the cache file and
+/// copied for every player request.
+const MAX_PREPROCESSED_BYTES: usize = 64 * 1024 * 1024;
+/// Longest part of a script's error message that is repeated in ours
+const MAX_MESSAGE_CHARS: usize = 300;
 /// Longest run of the solver (normally a few seconds)
 const SOLVE_TIME_LIMIT: Duration = Duration::from_secs(120);
 /// Longest evaluation of a preprocessed player (normally under a second)
@@ -378,21 +390,30 @@ fn ejs_preprocess(player_js: &str) -> Result<String, DeobfError> {
                     .and_then(|e| e.message())
                     .or_else(|| thrown.as_string().and_then(|s| s.to_string().ok()))
                     .unwrap_or_else(|| "unknown exception".to_owned());
-                return Err(DeobfError::Other(format!("ejs solver: {message}").into()));
+                return Err(script_error(&message));
             }
             Err(e) => return Err(e.into()),
         };
         let kind: String = out.get("type")?;
         if kind != "result" {
             let error: Option<String> = out.get("error")?;
-            return Err(DeobfError::Other(
-                format!("ejs solver: {}", error.unwrap_or_default()).into(),
-            ));
+            return Err(script_error(&error.unwrap_or_default()));
         }
         let pre: Option<String> = out.get("preprocessed_player")?;
-        pre.filter(|p| !p.is_empty())
+        pre.filter(|p| !p.is_empty() && p.len() <= MAX_PREPROCESSED_BYTES)
             .ok_or(DeobfError::Extraction("ejs preprocessed player"))
     })
+}
+
+/// The error for a `message` from the solver. The player can choose that text, and it
+/// ends up in logs: it is shortened and has no control characters.
+fn script_error(message: &str) -> DeobfError {
+    let message: String = message
+        .chars()
+        .take(MAX_MESSAGE_CHARS)
+        .map(|c| if c.is_control() { ' ' } else { c })
+        .collect();
+    DeobfError::Other(format!("ejs solver: {message}").into())
 }
 
 /// Script that runs the preprocessed player and exposes the two functions
@@ -530,6 +551,27 @@ mod tests {
             "xbc",
             "the engine still works after an interruption"
         );
+    }
+
+    #[test]
+    fn t_oversized_results_are_refused() {
+        let data = DeobfData {
+            sig_fn: ejs_wrapper(
+                "_result.sig=(a)=>'x'.repeat(1e6);_result.n=(a)=>'x'.repeat(1e6)+'y';",
+            ),
+            ..DeobfData::default()
+        };
+        let deobf = Deobfuscator::new(&data).unwrap();
+        assert!(deobf.deobfuscate_sig("abc").is_err(), "long signature");
+        assert!(deobf.deobfuscate_nsig("abc").is_err(), "long n value");
+    }
+
+    #[test]
+    fn t_script_errors_are_short_and_printable() {
+        let message = format!("\u{1b}[2J\n{}", "é".repeat(100_000));
+        let shown = script_error(&message).to_string();
+        assert!(shown.len() < 1000, "{} bytes", shown.len());
+        assert!(!shown.contains(char::is_control), "{shown:?}");
     }
 
     #[test]
