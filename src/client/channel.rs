@@ -253,7 +253,7 @@ impl MapResponse<Channel<Paginator<PlaylistItem>>> for response::Channel {
                 header: self.header,
                 metadata: self.metadata,
                 microformat: self.microformat,
-                visitor_data,
+                visitor_data: visitor_data.clone(),
                 has_shorts: content.has_shorts,
                 has_live: content.has_live,
             },
@@ -266,10 +266,14 @@ impl MapResponse<Channel<Paginator<PlaylistItem>>> for response::Channel {
             channel_data.warnings,
         );
         mapper.map_response(content.content);
-        let p = Paginator {
-            authenticated: ctx.authenticated,
-            ..Paginator::new(None, mapper.items, mapper.ctoken)
-        };
+        let p = Paginator::new_ext(
+            None,
+            mapper.items,
+            mapper.ctoken,
+            visitor_data,
+            ContinuationEndpoint::Browse,
+            ctx.authenticated,
+        );
 
         Ok(MapResult {
             c: combine_channel_data(channel_data.c, p),
@@ -903,6 +907,16 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_channel_playlists_{name}"), map_res.c);
+    }
+
+    /// The next page is fetched by the visitor who got the first one
+    #[test]
+    fn playlists_are_continued_by_the_same_visitor() {
+        let map_res = map_changed("playlists_base", |json| {
+            json["responseContext"]["visitorData"] = "visitor".into();
+        })
+        .unwrap();
+        assert_eq!(map_res.c.content.visitor_data.as_deref(), Some("visitor"));
     }
 
     /// The next page of a signed-in answer is fetched with the login, too
