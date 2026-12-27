@@ -1220,7 +1220,8 @@ mod tests {
             ]
         }"#;
         let image: ImageViewOl = serde_json::from_str(json).unwrap();
-        assert_eq!(image.overlays.len(), 2);
+        // The overlay without `thumbnailBadges` is skipped, the other one is read
+        assert_eq!(image.overlays.len(), 1);
         let (_, is_live, is_upcoming) = lockup_overlay_info(&image.overlays);
         assert_eq!(lockup_overlay_info(&image.overlays), (Some(185), false, false));
         assert!(!is_live && !is_upcoming);
