@@ -142,7 +142,8 @@ impl RustyPipeQuery {
             self.store_consistency_token(&body);
         }
 
-        let res = if status.is_client_error() || status.is_server_error() {
+        // Redirects are not followed, so they are errors, too
+        let res = if !status.is_success() {
             let error_msg = serde_json::from_str::<response::ErrorResponse>(&body)
                 .map(|r| Cow::from(r.error.message));
 

@@ -123,7 +123,7 @@ impl RustyPipe {
     }
 
     /// Execute the given http request, returning an error in case of a
-    /// non-successful status code.
+    /// non-successful status code. Redirects are not followed, but returned.
     pub(super) async fn http_request_estatus(&self, request: &Request) -> Result<Response, Error> {
         let res = self.http_request(request).await?;
         let status = res.status();

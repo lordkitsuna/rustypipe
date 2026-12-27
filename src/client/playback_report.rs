@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use reqwest::header;
+use reqwest::{header, Response};
 
 use crate::error::Error;
 
@@ -112,14 +112,21 @@ impl RustyPipeQuery {
             .header("X-YouTube-Client-Version", client_version)
             .build()
             .map_err(|_| Error::Http(Cow::Borrowed("playback report request failed")))?;
-        // reqwest's error text names the URL: keep only the kind.
-        match self.client.http_request_estatus(&request).await {
-            Ok(_) => Ok(()),
-            Err(Error::HttpStatus(code, _)) => Err(Error::HttpStatus(code, Cow::default())),
-            Err(Error::Http(_)) => {
-                Err(Error::Http(Cow::Borrowed("playback report request failed")))
-            }
-            Err(other) => Err(other),
-        }
+        report_result(self.client.http_request_estatus(&request).await)
+    }
+}
+
+/// Whether a report has arrived. A redirect is not followed, so it has not.
+pub(super) fn report_result(answer: Result<Response, Error>) -> Result<(), Error> {
+    // reqwest's error text names the URL: keep only the kind.
+    match answer {
+        Ok(response) if response.status().is_success() => Ok(()),
+        Ok(response) => Err(Error::HttpStatus(
+            response.status().as_u16(),
+            Cow::default(),
+        )),
+        Err(Error::HttpStatus(code, _)) => Err(Error::HttpStatus(code, Cow::default())),
+        Err(Error::Http(_)) => Err(Error::Http(Cow::Borrowed("playback report request failed"))),
+        Err(other) => Err(other),
     }
 }

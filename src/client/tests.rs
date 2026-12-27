@@ -19,6 +19,7 @@ use crate::model::WatchLink;
 use super::client_cache::{CacheEntry, ClientData};
 use super::login_cookie::AuthCookie;
 use super::oauth::OauthToken;
+use super::playback_report;
 use super::request_body;
 use super::request_context::QBody;
 use super::{
@@ -522,6 +523,19 @@ async fn requests_are_repeated_after_half_an_answer() {
     let rp = offline_client().await;
     let request = rp.inner.http.get(url).build().unwrap();
     assert_eq!(rp.http_request_txt(&request).await.unwrap(), "hello");
+}
+
+/// Redirects are not followed
+#[tokio::test]
+async fn a_redirected_playback_report_has_not_arrived() {
+    let url = answering_server(&[
+        "HTTP/1.1 302 Found\r\nLocation: /other\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+    ]);
+    let rp = offline_client().await;
+    let request = rp.inner.http.get(url).build().unwrap();
+    let answer = rp.http_request_estatus(&request).await;
+    let err = playback_report::report_result(answer).unwrap_err();
+    assert!(matches!(err, Error::HttpStatus(302, _)), "{err:?}");
 }
 
 /// A storage that notices when two writes overlap
