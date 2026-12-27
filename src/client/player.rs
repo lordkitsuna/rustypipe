@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fmt::Debug;
+use std::fmt::{self, Debug};
 use std::sync::Arc;
 
 use once_cell::sync::Lazy;
@@ -21,7 +21,7 @@ use crate::model::{
 use crate::util;
 
 use super::response;
-use super::response::player::{self, Format, GetWatch, PlayabilityStatus};
+use super::response::player::{self, Format, GetWatch, PlayabilityStatus, Secret};
 use super::{
     ClientType, MapRespCtx, MapRespOptions, MapResponse, MapResult, PoToken, RustyPipeQuery,
     WebPage,
@@ -189,7 +189,8 @@ struct QDevicePlaybackCapabilities {
     support_xhr: bool,
 }
 
-#[derive(Debug, Serialize)]
+/// Not `Debug`: it carries the DRM session and license request
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct QDrmLicense<'a> {
     drm_system: &'a str,
@@ -201,10 +202,16 @@ struct QDrmLicense<'a> {
     drm_video_feature: &'a str,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct ServiceIntegrity {
     po_token: String,
+}
+
+impl fmt::Debug for ServiceIntegrity {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("ServiceIntegrity(<redacted>)")
+    }
 }
 
 #[derive(Default)]
@@ -501,7 +508,10 @@ impl RustyPipeQuery {
     /// Get a license to play back DRM protected videos
     ///
     /// Requires authentication (either via OAuth or cookies).
-    #[tracing::instrument(skip(self), level = "error")]
+    #[tracing::instrument(
+        skip(self, session_id, drm_params, license_request),
+        level = "error"
+    )]
     pub async fn drm_license(
         &self,
         video_id: &str,
@@ -560,17 +570,30 @@ impl MapResponse<VideoPlayer> for response::Player {
                 .ok_or(ExtractionError::InvalidData(Cow::Borrowed(
                     "no streaming data",
                 )))?;
-        let mut server_abr_streaming_url = streaming_data.server_abr_streaming_url.clone();
+        let mut server_abr_streaming_url = streaming_data
+            .server_abr_streaming_url
+            .map(Secret::into_inner);
         let video_playback_ustreamer_config = self
             .player_config
             .media_common_config
             .as_ref()
             .and_then(|c| c.media_ustreamer_request_config.as_ref())
-            .and_then(|c| c.video_playback_ustreamer_config.clone());
+            .and_then(|c| c.video_playback_ustreamer_config.clone())
+            .map(Secret::into_inner);
         let playback_tracking = self.playback_tracking.as_ref().and_then(|tracking| {
             Some(PlaybackTracking {
-                playback_url: tracking.videostats_playback_url.as_ref()?.base_url.clone(),
-                watchtime_url: tracking.videostats_watchtime_url.as_ref()?.base_url.clone(),
+                playback_url: tracking
+                    .videostats_playback_url
+                    .as_ref()?
+                    .base_url
+                    .clone()
+                    .into_inner(),
+                watchtime_url: tracking
+                    .videostats_watchtime_url
+                    .as_ref()?
+                    .base_url
+                    .clone()
+                    .into_inner(),
                 cpn: util::generate_content_playback_nonce(),
             })
         });
@@ -649,7 +672,7 @@ impl MapResponse<VideoPlayer> for response::Player {
                 .map(|c| {
                     let lang_auto = c.name.strip_suffix(" (auto-generated)");
                     Subtitle {
-                        url: c.base_url,
+                        url: c.base_url.into_inner(),
                         lang: c.language_code,
                         lang_name: lang_auto.unwrap_or(&c.name).to_owned(),
                         auto_generated: lang_auto.is_some(),
@@ -672,13 +695,13 @@ impl MapResponse<VideoPlayer> for response::Player {
                     .web_drm_config
                     .and_then(|c| c.widevine_service_cert)
                     .and_then(|c| data_encoding::BASE64URL.decode(c.as_bytes()).ok()),
-                drm_params,
+                drm_params: drm_params.into_inner(),
                 authorized_track_types: streaming_data
                     .initial_authorized_drm_track_types
                     .into_iter()
                     .map(|t| t.into())
                     .collect(),
-                drm_session_id,
+                drm_session_id: drm_session_id.into_inner(),
             });
 
         let mut valid_until = OffsetDateTime::now_utc()
@@ -696,8 +719,8 @@ impl MapResponse<VideoPlayer> for response::Player {
                 subtitles,
                 expires_in_seconds: streaming_data.expires_in_seconds,
                 valid_until,
-                hls_manifest_url: streaming_data.hls_manifest_url,
-                dash_manifest_url: streaming_data.dash_manifest_url,
+                hls_manifest_url: streaming_data.hls_manifest_url.map(Secret::into_inner),
+                dash_manifest_url: streaming_data.dash_manifest_url.map(Secret::into_inner),
                 preview_frames,
                 drm,
                 client_type: ctx.client_type,
@@ -1108,23 +1131,24 @@ impl<'a> StreamsMapper<'a> {
         Ok(())
     }
 
+    /// The errors name no part of the URL or cipher: they end up in logs and
+    /// warnings.
     fn map_url(
         &mut self,
-        url: &Option<String>,
-        signature_cipher: &Option<String>,
+        url: Option<&str>,
+        signature_cipher: Option<&str>,
     ) -> Result<UrlMapRes, ExtractionError> {
         let (url_base, mut url_params) =
             match url {
                 Some(url) => util::url_to_params(url).map_err(|_| {
-                    ExtractionError::InvalidData(format!("Could not parse url `{url}`").into())
+                    ExtractionError::InvalidData("could not parse stream url".into())
                 }),
                 None => match signature_cipher {
                     Some(signature_cipher) => {
                         self.cipher_to_url_params(signature_cipher).map_err(|e| {
                             ExtractionError::InvalidData(
-                        format!("Could not deobfuscate signatureCipher `{signature_cipher}`: {e}")
-                            .into(),
-                    )
+                                format!("could not deobfuscate signatureCipher: {e}").into(),
+                            )
                         })
                     }
                     None if self.sabr_only => {
@@ -1157,8 +1181,8 @@ impl<'a> StreamsMapper<'a> {
         let Some((mtype, codecs)) = parse_mime(&f.mime_type) else {
             return Err(ExtractionError::InvalidData(
                 format!(
-                    "Invalid mime type `{}` in video format {:?}",
-                    f.mime_type, f
+                    "invalid mime type `{}` in video format. itag: {}",
+                    f.mime_type, f.itag
                 )
                 .into(),
             ));
@@ -1168,7 +1192,10 @@ impl<'a> StreamsMapper<'a> {
                 format!("invalid video format. itag: {}", f.itag).into(),
             ));
         };
-        let map_res = self.map_url(&f.url, &f.signature_cipher)?;
+        let map_res = self.map_url(
+            f.url.as_ref().map(Secret::as_str),
+            f.signature_cipher.as_ref().map(Secret::as_str),
+        )?;
         // `Format::is_video` is only true if all of them are there
         let (Some(width), Some(height), Some(fps), Some(quality)) =
             (f.width, f.height, f.fps, f.quality_label)
@@ -1209,8 +1236,8 @@ impl<'a> StreamsMapper<'a> {
         let Some((mtype, codecs)) = parse_mime(&f.mime_type) else {
             return Err(ExtractionError::InvalidData(
                 format!(
-                    "Invalid mime type `{}` in video format {:?}",
-                    f.mime_type, f
+                    "invalid mime type `{}` in audio format. itag: {}",
+                    f.mime_type, f.itag
                 )
                 .into(),
             ));
@@ -1218,7 +1245,10 @@ impl<'a> StreamsMapper<'a> {
         let format = get_audio_format(mtype).ok_or_else(|| {
             ExtractionError::InvalidData(format!("invalid audio format. itag: {}", f.itag).into())
         })?;
-        let map_res = self.map_url(&f.url, &f.signature_cipher)?;
+        let map_res = self.map_url(
+            f.url.as_ref().map(Secret::as_str),
+            f.signature_cipher.as_ref().map(Secret::as_str),
+        )?;
         // Some videos (seen 2026-12-21 on an hour-long
         // one, every client) carry audio formats without `contentLength`.
         // Failing here made the whole video unplayable; the size is only
@@ -1367,7 +1397,7 @@ impl MapResponse<DrmLicense> for response::DrmLicense {
 
         let license = DrmLicense {
             license: data_encoding::BASE64URL
-                .decode(self.license.as_bytes())
+                .decode(self.license.as_str().as_bytes())
                 .map_err(|_| ExtractionError::InvalidData("license: invalid b64".into()))?,
             authorized_formats: self
                 .authorized_formats
@@ -1502,6 +1532,20 @@ mod sabr_tests {
             Some(true),
             "the default flag comes from audioTrack.audioIsDefault"
         );
+    }
+
+    #[test]
+    fn signed_values_are_not_in_debug_output() {
+        let player: response::Player =
+            serde_json::from_str(SABR_FIXTURE).expect("fixture deserializes as a player response");
+        let shown = format!("{player:?}");
+        for secret in [
+            "REDACTED-signed-url",
+            "REDACTED-videoPlaybackUstreamerConfig",
+        ] {
+            assert!(SABR_FIXTURE.contains(secret), "{secret} is in the fixture");
+            assert!(!shown.contains(secret), "{secret} is shown");
+        }
     }
 
     #[test]
@@ -1669,12 +1713,30 @@ mod tests {
         );
     }
 
+    #[rstest]
+    #[case::url(Some("signed.example/videoplayback?sig=SECRET"), None)]
+    #[case::cipher(None, Some("s=SECRET&sp=sig&url=https://signed.example/?ei=SECRET"))]
+    fn url_errors_do_not_name_the_signed_url(
+        #[case] url: Option<&str>,
+        #[case] signature_cipher: Option<&str>,
+    ) {
+        let mut mapper = StreamsMapper::new(None, None).unwrap();
+        let error = mapper
+            .map_url(url, signature_cipher)
+            .err()
+            .expect("neither can be mapped without a deobfuscator");
+        assert!(
+            !error.to_string().contains("SECRET"),
+            "signed values in `{error}`"
+        );
+    }
+
     #[test]
     fn cipher_to_url() {
         let signature_cipher = "s=w%3DAe%3DA6aDNQLkViKS7LOm9QtxZJHKwb53riq9qEFw-ecBWJCAiA%3DcEg0tn3dty9jEHszfzh4Ud__bg9CEHVx4ix-7dKsIPAhIQRw8JQ0qOA&sp=sig&url=https://rr5---sn-h0jelnez.googlevideo.com/videoplayback%3Fexpire%3D1659376413%26ei%3Dvb7nYvH5BMK8gAfBj7ToBQ%26ip%3D2003%253Ade%253Aaf06%253A6300%253Ac750%253A1b77%253Ac74a%253A80e3%26id%3Do-AB_BABwrXZJN428ZwDxq5ScPn2AbcGODnRlTVhCQ3mj2%26itag%3D251%26source%3Dyoutube%26requiressl%3Dyes%26mh%3DhH%26mm%3D31%252C26%26mn%3Dsn-h0jelnez%252Csn-4g5ednsl%26ms%3Dau%252Conr%26mv%3Dm%26mvi%3D5%26pl%3D37%26initcwndbps%3D1588750%26spc%3DlT-Khi831z8dTejFIRCvCEwx_6romtM%26vprv%3D1%26mime%3Daudio%252Fwebm%26ns%3Db_Mq_qlTFcSGlG9RpwpM9xQH%26gir%3Dyes%26clen%3D3781277%26dur%3D229.301%26lmt%3D1655510291473933%26mt%3D1659354538%26fvip%3D5%26keepalive%3Dyes%26fexp%3D24001373%252C24007246%26c%3DWEB%26rbqsm%3Dfr%26txp%3D4532434%26n%3Dd2g6G2hVqWIXxedQ%26sparams%3Dexpire%252Cei%252Cip%252Cid%252Citag%252Csource%252Crequiressl%252Cspc%252Cvprv%252Cmime%252Cns%252Cgir%252Cclen%252Cdur%252Clmt%26lsparams%3Dmh%252Cmm%252Cmn%252Cms%252Cmv%252Cmvi%252Cpl%252Cinitcwndbps%26lsig%3DAG3C_xAwRQIgCKCGJ1iu4wlaGXy3jcJyU3inh9dr1FIfqYOZEG_MdmACIQCbungkQYFk7EhD6K2YvLaHFMjKOFWjw001_tLb0lPDtg%253D%253D";
         let mut mapper = StreamsMapper::new(Some(&DEOBF_DATA), None).unwrap();
         let url = mapper
-            .map_url(&None, &Some(signature_cipher.to_owned()))
+            .map_url(None, Some(signature_cipher))
             .unwrap()
             .url;
 

@@ -1,3 +1,4 @@
+use std::fmt;
 use std::ops::Range;
 
 use serde::Deserialize;
@@ -7,6 +8,28 @@ use serde_with::{DefaultOnError, DisplayFromStr, VecSkipError};
 use super::{Empty, ResponseContext, Thumbnails};
 use crate::serializer::text::Text;
 use crate::serializer::MapResult;
+
+/// A signed URL or a token: usable by anyone who sees it, so it is not shown in
+/// `Debug` output
+#[derive(Default, Clone, Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Secret(String);
+
+impl Secret {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    pub fn into_inner(self) -> String {
+        self.0
+    }
+}
+
+impl fmt::Debug for Secret {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("<redacted>")
+    }
+}
 
 #[serde_as]
 #[derive(Debug, Deserialize)]
@@ -48,8 +71,7 @@ pub(crate) struct GetWatchPart {
     pub watch_next_response: Option<super::VideoDetails>,
 }
 
-/// The report URLs. Their query carries signed ids: treat them like tokens,
-/// never log them.
+/// The report URLs. Their query carries signed ids.
 #[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PlaybackTracking {
@@ -62,7 +84,7 @@ pub(crate) struct PlaybackTracking {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TrackingUrl {
-    pub base_url: String,
+    pub base_url: Secret,
 }
 
 #[serde_as]
@@ -129,17 +151,17 @@ pub(crate) struct StreamingData {
     #[serde(default)]
     pub adaptive_formats: MapResult<Vec<Format>>,
     /// Only on livestreams
-    pub dash_manifest_url: Option<String>,
+    pub dash_manifest_url: Option<Secret>,
     /// Only on livestreams
-    pub hls_manifest_url: Option<String>,
-    pub drm_params: Option<String>,
+    pub hls_manifest_url: Option<Secret>,
+    pub drm_params: Option<Secret>,
     #[serde(default)]
     #[serde_as(deserialize_as = "VecSkipError<_>")]
     pub initial_authorized_drm_track_types: Vec<DrmTrackType>,
     /// Signed SABR (server-abr) playback endpoint, sent alongside the plain
-    /// URLs on recent clients. Treat like a signed URL: do not log.
+    /// URLs on recent clients
     #[serde(default)]
-    pub server_abr_streaming_url: Option<String>,
+    pub server_abr_streaming_url: Option<Secret>,
 }
 
 #[serde_as]
@@ -147,7 +169,7 @@ pub(crate) struct StreamingData {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct Format {
     pub itag: u32,
-    pub url: Option<String>,
+    pub url: Option<Secret>,
 
     #[serde(default, rename = "type")]
     pub format_type: FormatType,
@@ -187,7 +209,7 @@ pub(crate) struct Format {
     pub loudness_db: Option<f32>,
     pub audio_track: Option<AudioTrack>,
 
-    pub signature_cipher: Option<String>,
+    pub signature_cipher: Option<Secret>,
 
     #[serde(default)]
     #[serde_as(deserialize_as = "VecSkipError<_>")]
@@ -311,7 +333,7 @@ pub(crate) struct PlayerCaptionsTracklistRenderer {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CaptionTrack {
-    pub base_url: String,
+    pub base_url: Secret,
     #[serde_as(as = "Text")]
     pub name: String,
     pub language_code: String,
@@ -367,10 +389,9 @@ pub(crate) struct MediaCommonConfig {
 #[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MediaUstreamerRequestConfig {
-    /// Base64url player configuration echoed back by the SABR server.
-    /// Treat like a token: do not log.
+    /// Base64url player configuration echoed back by the SABR server
     #[serde(default)]
-    pub video_playback_ustreamer_config: Option<String>,
+    pub video_playback_ustreamer_config: Option<Secret>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -382,7 +403,7 @@ pub(crate) struct WebDrmConfig {
 #[derive(Default, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct HeartbeatParams {
-    pub drm_session_id: Option<String>,
+    pub drm_session_id: Option<Secret>,
 }
 
 impl From<DrmTrackType> for crate::model::DrmTrackType {
@@ -410,7 +431,7 @@ impl From<DrmFamily> for crate::model::DrmSystem {
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DrmLicense {
     pub status: String,
-    pub license: String,
+    pub license: Secret,
     pub authorized_formats: Vec<AuthorizedFormat>,
 }
 
