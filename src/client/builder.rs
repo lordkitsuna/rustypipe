@@ -171,6 +171,7 @@ impl RustyPipeBuilder {
                     snapshot_file
                 }),
                 po_token_cache: self.po_token_cache,
+                slots: BotguardCfg::new_slots(),
             }
         });
 

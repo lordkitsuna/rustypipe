@@ -8,6 +8,7 @@ use std::{fmt, io, thread};
 
 use time::OffsetDateTime;
 use tokio::process::Command;
+use tokio::sync::Semaphore;
 
 use crate::error::{Error, ExtractionError};
 
@@ -22,11 +23,23 @@ const BOTGUARD_TIMEOUT: Duration = Duration::from_secs(60);
 /// Longest run of the program to state its version
 const BOTGUARD_VERSION_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// Most programs that run at the same time. Each one is a JavaScript engine, and
+/// every player request starts one unless the tokens are cached.
+const MAX_BOTGUARD_PROCESSES: usize = 8;
+
 pub(super) struct BotguardCfg {
     pub(super) program: OsString,
     pub(super) version: String,
     pub(super) snapshot_file: PathBuf,
     pub(super) po_token_cache: bool,
+    /// One permit for each program that may run
+    pub(super) slots: Semaphore,
+}
+
+impl BotguardCfg {
+    pub(super) fn new_slots() -> Semaphore {
+        Semaphore::new(MAX_BOTGUARD_PROCESSES)
+    }
 }
 
 /// Proof-of-origin token
@@ -117,6 +130,20 @@ async fn output_within(mut command: Command, timeout: Duration) -> Result<Output
         .map_err(|e| Error::Extraction(ExtractionError::Botguard(e.to_string().into())))
 }
 
+/// Like [`output_within`], once one of the `slots` is free. Waiting for it is given
+/// up after `timeout`, too.
+async fn output_in_slot(
+    slots: &Semaphore,
+    command: Command,
+    timeout: Duration,
+) -> Result<Output, Error> {
+    let _slot = tokio::time::timeout(timeout, slots.acquire())
+        .await
+        .map_err(|_| Error::Extraction(ExtractionError::Botguard("too many running".into())))?
+        .map_err(|e| Error::Extraction(ExtractionError::Botguard(e.to_string().into())))?;
+    output_within(command, timeout).await
+}
+
 impl RustyPipeQuery {
     /// Generate PO tokens
     pub(super) async fn get_po_tokens(
@@ -137,7 +164,7 @@ impl RustyPipeQuery {
             .arg(&bg.snapshot_file)
             .arg("--")
             .args(idents);
-        let cmd = output_within(command, BOTGUARD_TIMEOUT).await?;
+        let cmd = output_in_slot(&bg.slots, command, BOTGUARD_TIMEOUT).await?;
         if !cmd.status.success() {
             return Err(Error::Extraction(ExtractionError::Botguard(
                 String::from_utf8_lossy(&cmd.stderr).into_owned().into(),
@@ -251,5 +278,26 @@ mod tests {
             "extraction error: botguard error: timed out"
         );
         assert!(start.elapsed() < Duration::from_secs(5), "waited too long");
+    }
+
+    #[tokio::test]
+    async fn only_so_many_programs_run_at_once() {
+        let slots = Semaphore::new(1);
+        let timeout = Duration::from_millis(50);
+        let running = slots.acquire().await.unwrap();
+        let err = output_in_slot(&slots, Command::new("true"), timeout)
+            .await
+            .unwrap_err();
+        assert_eq!(
+            err.to_string(),
+            "extraction error: botguard error: too many running"
+        );
+
+        drop(running);
+        let output = output_in_slot(&slots, Command::new("true"), Duration::from_secs(5))
+            .await
+            .unwrap();
+        assert!(output.status.success(), "{:?}", output.status);
+        assert_eq!(slots.available_permits(), 1, "the slot is free again");
     }
 }
