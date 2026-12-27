@@ -42,11 +42,13 @@ jobs:
           cargo xwin build --release --package=$CRATE --target x86_64-pc-windows-msvc
 
       - name: Prepare release
+        env:
+          REF_NAME: ${{ github.ref_name }}
         run: |
           CRATE="rustypipe-cli"
           BIN="rustypipe"
           echo "CRATE=$CRATE" >> "$GITHUB_ENV"
-          echo "CRATE_VERSION=$(echo '${{ github.ref_name }}' | awk 'BEGIN{RS="/"} NR==2{print}')" >> "$GITHUB_ENV"
+          echo "CRATE_VERSION=$(echo "$REF_NAME" | awk 'BEGIN{RS="/"} NR==2{print}')" >> "$GITHUB_ENV"
           CL_PATH="cli/CHANGELOG.md"
           {
             echo 'CHANGELOG<<END_OF_FILE'
