@@ -1,11 +1,8 @@
 //! The commands for YouTube Music's releases and charts
 
-use std::str::FromStr;
-
 use rustypipe::client::RustyPipe;
-use rustypipe::param::Country;
 
-use crate::args::Format;
+use crate::args::{self, Format};
 use crate::output::{
     fmt_print_entities, fmt_print_tracks, print_data, print_entities, print_h1, print_h2,
     print_tracks,
@@ -34,7 +31,7 @@ pub async fn charts(
     pretty: bool,
 ) -> anyhow::Result<()> {
     let country = match country {
-        Some(c) => Some(Country::from_str(&c)?),
+        Some(c) => Some(args::parse_country(&c)?),
         None => None,
     };
     let charts = rp.query().music_charts(country).await?;

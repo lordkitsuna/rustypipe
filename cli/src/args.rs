@@ -1,12 +1,15 @@
 //! Command line arguments
 
 use std::ffi::OsString;
+use std::num::NonZeroUsize;
 use std::path::PathBuf;
+use std::str::FromStr;
 
+use anyhow::Context;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use const_format::formatcp;
 use rustypipe::client::ClientType;
-use rustypipe::param::search_filter;
+use rustypipe::param::{search_filter, Country};
 
 #[derive(Parser)]
 #[clap(
@@ -185,8 +188,8 @@ pub struct DownloadArgs {
     #[clap(short, long)]
     pub audio: bool,
     /// Number of videos downloaded in parallel
-    #[clap(short, long, default_value_t = 8)]
-    pub parallel: usize,
+    #[clap(short, long, default_value = "8")]
+    pub parallel: NonZeroUsize,
     /// Use YouTube Music for downloading playlists
     #[clap(short, long)]
     pub music: bool,
@@ -463,5 +466,41 @@ impl From<SubscriptionFormat> for Format {
             SubscriptionFormat::Yaml => Self::Yaml,
             _ => Self::default(),
         }
+    }
+}
+
+/// Parse a country code in upper or lower case
+pub fn parse_country(country: &str) -> anyhow::Result<Country> {
+    Country::from_str(&country.to_ascii_uppercase()).context("invalid country")
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+
+    use super::*;
+
+    #[test]
+    fn arguments_are_consistent() {
+        Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn country_in_any_case() {
+        assert_eq!(parse_country("de").unwrap(), Country::De);
+        assert_eq!(parse_country("DE").unwrap(), Country::De);
+        parse_country("1").unwrap_err();
+    }
+
+    #[test]
+    fn parallel_has_a_limit() {
+        // The stream combinator takes 0 as "no limit"
+        assert!(
+            Cli::try_parse_from(["rustypipe", "download", "id", "--parallel", "0"]).is_err(),
+            "0 is rejected"
+        );
+        Cli::try_parse_from(["rustypipe", "download", "id"])
+            .map(|_| ())
+            .unwrap();
     }
 }

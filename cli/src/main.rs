@@ -16,12 +16,13 @@ use std::process;
 use std::str::FromStr;
 use std::time::Duration;
 
+use anyhow::Context;
 use clap::Parser;
 use indicatif::MultiProgress;
 use owo_colors::OwoColorize;
 use rustypipe::cache::FileStorage;
 use rustypipe::client::RustyPipe;
-use rustypipe::param::{Country, Language};
+use rustypipe::param::Language;
 use rustypipe::report::FileReporter;
 use tracing::level_filters::LevelFilter;
 use tracing_subscriber::fmt::MakeWriter;
@@ -78,11 +79,11 @@ async fn run() -> anyhow::Result<()> {
         .with_writer(ProgWriter(multi.clone()))
         .init();
 
-    let mut storage_dir = dirs::data_dir().expect("no data dir");
+    let mut storage_dir = dirs::data_dir().context("no data directory found")?;
     storage_dir.push("rustypipe");
 
     if cli.cache_file.is_none() || cli.report_dir.is_none() {
-        fs::create_dir_all(&storage_dir).expect("could not create data dir");
+        fs::create_dir_all(&storage_dir).context("could not create the data directory")?;
     }
 
     let mut rp = RustyPipe::builder()
@@ -103,10 +104,10 @@ async fn run() -> anyhow::Result<()> {
             .reporter(Box::new(FileReporter::new("rustypipe_reports")));
     }
     if let Some(lang) = cli.lang {
-        rp = rp.lang(Language::from_str(&lang).expect("invalid language"));
+        rp = rp.lang(Language::from_str(&lang).context("invalid language")?);
     }
     if let Some(country) = cli.country {
-        rp = rp.country(Country::from_str(&country.to_ascii_uppercase()).expect("invalid country"));
+        rp = rp.country(args::parse_country(&country)?);
     }
     if let Some(botguard_bin) = cli.botguard_bin {
         rp = rp.botguard_bin(botguard_bin);
@@ -120,7 +121,7 @@ async fn run() -> anyhow::Result<()> {
         use time::OffsetDateTime;
         use time_tz::{Offset, TimeZone};
 
-        let tz = time_tz::timezones::get_by_name(&timezone).expect("invalid timezone");
+        let tz = time_tz::timezones::get_by_name(&timezone).context("invalid timezone")?;
         let offset = tz
             .get_offset_utc(&OffsetDateTime::now_utc())
             .to_utc()

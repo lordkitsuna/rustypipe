@@ -1,5 +1,6 @@
 //! The `download` command
 
+use std::num::NonZeroUsize;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
@@ -54,7 +55,7 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
             download_video(&dl, &id, &target, cts.as_deref()).await?;
         }
         UrlTarget::Channel { id } => {
-            target.assert_dir();
+            target.check_multiple()?;
             let mut channel = rp.query().channel_videos(id).await?;
             channel.content.extend_limit(&rp.query(), limit).await?;
             let videos = channel
@@ -67,7 +68,7 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
             download_videos(&dl, videos, &target, parallel, cts.as_deref(), multi).await?;
         }
         UrlTarget::Playlist { id } => {
-            target.assert_dir();
+            target.check_multiple()?;
             let videos = if music {
                 let mut playlist = rp.query().music_playlist(id).await?;
                 playlist.tracks.extend_limit(&rp.query(), limit).await?;
@@ -92,7 +93,7 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
             download_videos(&dl, videos, &target, parallel, cts.as_deref(), multi).await?;
         }
         UrlTarget::Album { id } => {
-            target.assert_dir();
+            target.check_multiple()?;
             let album = rp.query().music_album(id).await?;
             let videos = album
                 .tracks
@@ -107,14 +108,17 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
 }
 
 impl DownloadTarget {
-    fn assert_dir(&self) {
+    /// Fail if several videos would get the same name
+    fn check_multiple(&self) -> anyhow::Result<()> {
         if self.output_file.is_some() {
-            panic!("Cannot download multiple videos to a single file")
-        } else if let Some(template) = &self.template {
+            anyhow::bail!("Cannot download multiple videos to a single file");
+        }
+        if let Some(template) = &self.template {
             if !template.contains("{id}") && !template.contains("{title}") {
-                panic!("Template must contain {{id}} or {{title}} variables")
+                anyhow::bail!("Template must contain {{id}} or {{title}} variables");
             }
         }
+        Ok(())
     }
 
     fn apply(&self, q: DownloadQuery) -> DownloadQuery {
@@ -159,7 +163,7 @@ async fn download_videos(
     dl: &Downloader,
     videos: Vec<DownloadVideo>,
     target: &DownloadTarget,
-    parallel: usize,
+    parallel: NonZeroUsize,
     client_types: Option<&[ClientType]>,
     multi: MultiProgress,
 ) -> anyhow::Result<()> {
@@ -179,7 +183,7 @@ async fn download_videos(
     let n_failed = Arc::new(AtomicUsize::default());
 
     stream::iter(videos)
-        .for_each_concurrent(parallel, |video| {
+        .for_each_concurrent(parallel.get(), |video| {
             let dl = dl.clone();
             let main = main.clone();
             let id = video.id().to_owned();
