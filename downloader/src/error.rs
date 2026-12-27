@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 use rustypipe::client::ClientType;
 
+pub(crate) type Result<T> = core::result::Result<T, DownloadError>;
+
 /// Error from the video downloader
 #[derive(thiserror::Error, Debug)]
 #[non_exhaustive]
