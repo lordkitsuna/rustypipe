@@ -136,6 +136,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Dave is chasing fart noises in this JBL Charge 3 waterproof speaker.\nA teardown, and powerup on the bench to find the mysterious fart noises.\nWill it get repaired, or will the fault do a Harold..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CPkBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "GRRvGj8OT_A",
@@ -178,6 +181,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Burden Voltage is a BIG trap with Multimeters, don\'t get caught out!\nA short video demonstrating the impact of Burden Voltage / Shunt Resistance on current measurement.\n\nMutlimeter Shunt Tutorial..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CPIBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "Nl9NL1oup3Q",
@@ -220,6 +226,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("The 1km Colas Wattway Solar Roadway in Normandy in France is finally being scrapped.\nPress F in the chat.\n€5M of taxpayer money down the drain. That money could have bought a 5MW commercial..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("COsBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "u6tuZ7plOa4",
@@ -262,6 +271,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Repair of a Sony HCD-SBT20B Bluetooth Stereo. What it\'s like to nail the repair and then, well come-a-gutsa and have to go down the rabbit hole to fix the fix all whilst battling bad design..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("COQBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "gZIRPJt69sM",
@@ -304,6 +316,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("How VFD (Vacuum Fluorescent) Displays Work.\nExtracted from a hacking video #717: https://www.youtube.com/watch?v=clUVEyi_YNM\n\nForum: https://www.eevblog.com/forum/blog/eevblog-1601-how-vfd-(vacuum-..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CN0BENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "SGwHRImfE4E",
@@ -346,6 +361,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Rouute: Road Based Energy! Harvest kinestic energy from cars using speed bumps. Will this decarbonise and save the planet? Do the numbers add up?\n\nhttps://www.rouute.com/road-based-energy\nDiscount..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CNYBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "XYdmX8w8xwI",
@@ -388,6 +406,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("The TOP 5 Jellybean Bipolar Junction Transistors (BJT)\n\n00:00 - What is a Jellybean Component?\n01:30 - Low Power BJT: 2N3904 / 3906, SMD Marking 1A\n06:49 - 2N2222\n08:52 - BC547 fanboys\n09:28..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CM8BENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "igQoD_I7Arw",
@@ -430,6 +451,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Teardown and reverse engineering of the ANENG AC11 Smart Mains Socket Tester + DaveCAD schematic.\n\nForum: https://www.eevblog.com/forum/blog/eevblog-1598-aneng-ac11-socket-tester-teardown-schematic..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CMgBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "kpzNVsSmUu0",
@@ -472,6 +496,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Looking at the new $80 Zoyi/Zotech ZT703S Dual channel 50MHz 25,000 count 0.05% handheld oscilloscope/multimeter compared to the single channel 10MHz 10,000 count ZT702S\nhttps://s.click.aliexpress...."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CMEBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "AUsENwVjiDQ",
@@ -514,6 +541,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Teardown of the UNRELEASED Digilent Analog Discovery Pro ADP2230\nIt will be released on the 29th Feb 2024 for US$695\nFeaturing the AvE Widlarizer!\nhttps://digilent.com/reference/test-and-measuremen..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CLoBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "nEmO8DcOap4",
@@ -556,6 +586,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("A Chinese startup has developed a tiny 50 year life diamond nuclear battery that\'s going to change the world! Yeah, nah. Same old betavoltaic, same old limitations, and same old startup marketing..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CLMBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "fIEH4-P2nyQ",
@@ -598,6 +631,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("An in-depth look at the engineering inside a quantum computer, and also demonstrating the operational results live and how they are measured.\nWith Professor Andrea Morello who is the Scientia..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CKwBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "cO45J-8qTZ4",
@@ -640,6 +676,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Repairing the Haefely Trench PESD-1600 ESD Tester, plus some testing and discussion of the IEC 61000-4-2 standard.\nPart 1 teardown: https://www.youtube.com/watch?v=-xtZvSG4N9I\nRotary encoder..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CKUBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "AFz0qmkq4LM",
@@ -682,6 +721,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Fluke 287 Multmeter Teardown.\nTesting video: https://www.youtube.com/watch?v=FgkD8K0Ssdc\nForum: https://www.eevblog.com/forum/blog/eevblog-1592-fluke-287-multimeter-teardown/\nTeardown photos:..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CJ4BENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "bnQCKa6GNWo",
@@ -724,6 +766,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Colas Wattway is back with the two 1000sqm solar cycleway installations in the Netherlands!\nhttps://electrek.co/2023/12/18/dutch-riding-bikes-solar-cycle-paths/\n\nJust 4 months ago! https://www.yout..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CJcBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "-g-MD69V0CU",
@@ -766,6 +811,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Is a modern $33 boombox from Kmart any good?\n\nTHE 80\'s boombox teardown: https://www.youtube.com/watch?v=hULNdrsh6uw\nBoombox REPAIR: https://www.youtube.com/watch?v=8ToVCAhLg8A\n\nForum: https://www...."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CJABENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "KKMrT2HeRsQ",
@@ -808,6 +856,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("A closer look at the scanner array head from the dumpster FAX machine teardown.\n\n00:00 - Linear Scanner Array\n04:40 - CCD sensor grouping\n08:24 - The optical zebra strip\n11:30 - Under the x400..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CIkBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "W_W_BDcebao",
@@ -850,6 +901,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("The Elon Musk vision of Hyperloop has come-a-gutsa. Vigin Hyperloop One has gone out of business. Who could have predicted it?\nAnd who\'s left standing in the Hyperloop world?\nPart 2: TUM Hyperloop:..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CIIBENwwIhMIv-qO59yShQMV0R8GAB0bsgbeWhhVQzJEakZFN1hmMTFVUlpxV0JpZ2NWT1GaAQMQ8jg="),
+        )),
       ),
       VideoItem(
         id: "FknxWtZkuUE",
@@ -892,6 +946,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Teardown of a Brother FAX machine found in the dumpster, just because.\nForum: https://www.eevblog.com/forum/blog/eevblog-1587-dumpster-fax-teardown/\n\n\nIf you find my videos useful you may consider..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CHsQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "AuFSMpFzAnw",
@@ -934,6 +991,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("The huge Youtube bot comment spam problem has to end.\nForum: https://www.eevblog.com/forum/blog/eevblab-117-the-youtube-porn-bot-comment-problem/\n\nIf you find my videos useful you may consider..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CHQQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "WIEb1Zd1NdI",
@@ -976,6 +1036,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("A $12 6 decade resistor box, is it any good?\nAnd it\'s not every day you have to repair a brand new product.\nhttps://s.click.aliexpress.com/e/_Ddfe4PL\nhttps://s.click.aliexpress.com/e/_DnK2irb..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CG0Q3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "PhGPacEg3zw",
@@ -1018,6 +1081,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("The Portable Kinetic Molecular Heater is an obvious SCAM.\nWe shouldn\'t have to look at why, but let\'s do it anyway.\n\nForum: https://www.eevblog.com/forum/blog/eevblog-1585-scam!-portable-kinetic-mo..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CGYQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "sisD61ohzK0",
@@ -1060,6 +1126,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("The US Department of Transport have authorised a $250M grant program to fund Wireless EV charging roads. A look at the pilot program in Detroit Michigan with the startup company Electreon:..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CF8Q3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "1YK_GlnUlI8",
@@ -1102,6 +1171,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("A practical demonstration on how to use advanced oscillocope trigger features to trigger on an unsyncronised infrequenct runt/glitch pulse.\nIncludes Pulse/Glitch, Runt, Interval, Zone triggering,..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CFgQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "HR6_Lp7fH_c",
@@ -1144,6 +1216,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("A look at the FNIRSI DPOX180H 180MHz Handheld Digital Phosphor Oscilloscope for $123.\nhttps://www.aliexpress.com/item/1005005564788266.html\nhttps://eevblog.store/products/eevblog-bm036-ac-dc-clamp-..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CFEQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "m_8jh_MpWBE",
@@ -1186,6 +1261,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Elon Musk just announced that the Tesla Roadster is now open source! Do we get schematics? Let\'s have a look...\nhttps://service.tesla.com/roadster\nPart 2: https://www.youtube.com/watch?v=r7Cw3GVXl4..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEoQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "eeNKvh2cFPQ",
@@ -1228,6 +1306,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("More Mailbag!\n\n00:00 - Mailbag Monday time\n01:42 - T-88C Analog Multimeter\nhttps://s.click.aliexpress.com/e/_DEojyDp\n07:26 - Teardown\n12:11 - PCB proto boards from Jon Newcomb\nhttp://www.jnewcomb.c..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEMQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "5M5MF6KE-jY",
@@ -1270,6 +1351,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("The Nuclear Diamond Battery that made a huge marketing splash back in Aug 2020 and raised $1.2M in funding, NDB Inc and it\'s founder Nima Golsharifi is now being sued by the SEC for fraud...."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CDwQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "IWHS2FDyh7s",
@@ -1312,6 +1396,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("A multimeter without any screws? A 1990\'s vintage Metrix MX44 multimeter torn down, tested and calibration adjusted.\n\nTektronix Multimeter Repair-o-thon\nhttps://www.youtube.com/watch?v=2QZ8GWwzXXY..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CDUQ3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
       VideoItem(
         id: "CnJ7mQ_Fo-8",
@@ -1354,6 +1441,9 @@ Channel(
         is_upcoming: false,
         short_description: Some("Kathy Joseph from Kathy Loves Physics joins me on The Amp Hour to discuss history and physics and we end up discussing the intricate history of the development of television and the Cathode..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CC4Q3DAiEwi_6o7n3JKFAxXRHwYAHRuyBt5aGFVDMkRqRkU3WGYxMVVSWnFXQmlnY1ZPUZoBAxDyOA=="),
+        )),
       ),
     ],
     ctoken: Some("4qmFsgKrCBIYVUMyRGpGRTdYZjExVVJacVdCaWdjVk9RGo4IOGdhRUJocUJCbnItQlFyNUJRclFCVUZtYW5Fd2RrNDNNVTFSUkdVd2VGWXdSVXRSVlhORk16ZzFWRXQ2ZDJVelNrVlpXamhIWDJ4d2NIZG1SM2hXTm1ObFVVY3pkVWhoYUdWYVgzTjRUREZRYkhBdGNIVnlhQzF3VTNKMVlrVTRjRGRuVGxOdmFrdHJRbVozWHpKaVJXVmtVRUZyUTJ4M01WRlhZbloxV0d0eWRUUlZkM2s0VjNRMVYxRk9SVkV6Y2xwTlpIUllWelpSY3pCelJVeFFkVEJLU25aUFpESk9XVkE1T1hZdFYzUjFVbFV0Wm1ZM1F6VkdVa2hrY0UxYVlUaG1aa1I2ZWxWRWNHUXpUbmsxUlhJeGMyZGxTRFpOWTBWeE0wZzVVVkl6WjAxTWVrZEJkeTFVYVZSWFozbGtiME5oUW5oVFRGbFNkVkE1UWtaekxUbHRjVTVKWWtSMmVIRlBNMmRtVkhOd1ZuVkNSR3RFUlZJd1MxUlhkV3BNVVRBMlNGbFlUV0ZOVEd0NFNWUk1UREV4TWpoc1ZqUmpWamRhUlRWQ1prdDFMWFpZU1VKSlVXcFZWSGhKY0U5aExUZDFjbWRKU0hCNmQwRmxkMmhXV0dST00wbFVUMWxQYld4MGJVRjNlalJVZGxjNGIzTXdabEE1VTJ3eGVXUkZZbEl5YW1ZM1pqaFFkRGhhYUdOM1JGVjNNelI1WTFGVFNFbFllbFUxUkRoU04zVkVZVEJhVFVacFFqUnVhR1JTVjNBdGQyRjFOR05YVVVSWGJERktRbDlZU1U1NVJtNVpNR1ZhTWpSWVdYYzVhak4xTUcxcmVYTjZjVzFNWDBSS09WaHhObDlTUVV0cGNUSk9iVVZVVkZneExWRXdTRlZVYVZkRk4yOTFhRFZ4VDA1UmIzUkVVbTgxTjFsc2VuZExjRzVQWjNCdk0zTlRSV3hxU1dwQk9VcGZja2xTVjFBeGVEaFNSMWRKYzJ4UVN5MVRVVE5pTTJOZmMxRndORmh6TjFWUGRqUkdSbmN0WVc0eVRubHFhV3RuZVZONFV5MTFZelZVU0ZOd1NTMHhUVXRWTTNGbVZtcHRTRVpDUkhoaU9WWmtkbk14UW5aTmEzcGZWV3BhUlRaWkxVVXpNRTFRYVVaemVEaFhYMlJCT0ZOeE5Gb3lSWHBzY3psdGNWbGlUV0YxT0MxeU1XdHpiMXBpTjJ0d1ZqTjRVWEJGYW5rMVoxTm1TMXBXWW5OMllVYzVSVll5TVVFeWNDMXJPR3BHTm1ST1JUbFNWekZYWW00eldHRjVWaElrTmpZek16RTRaVEl0TURBd01DMHlNakZpTFdGak9XTXROVGd5TkRJNVlXVmpPR1V3R0FFJTNE"),

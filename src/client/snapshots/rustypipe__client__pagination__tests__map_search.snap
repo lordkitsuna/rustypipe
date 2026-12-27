@@ -108,6 +108,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("So many questions I wasn\'t able to answer, but if you comment below I\'ll try and answer every single one of them!!!! A little bit of\u{a0}..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CGkQ3DAYAiITCN_I26mt1foCFZWCOAod3ysHDDIGc2VhcmNoUgpkb29ieWRvYmFwmgEDEPQk"),
+      )),
     )),
     Video(VideoItem(
       id: "GvutfmW26JQ",
@@ -179,6 +182,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Sesame Granola Recipe 2 cups old-fashioned instant oats 2 cups mixture of seeds / nuts of your choice (I used ½ cup each of\u{a0}..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CF0Q3DAYBCITCN_I26mt1foCFZWCOAod3ysHDDIGc2VhcmNoUgpkb29ieWRvYmFwmgEDEPQk"),
+      )),
     )),
     Video(VideoItem(
       id: "NudTbo2CJMY",
@@ -217,6 +223,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Tomato Beef Curry 1 packet Japanese Curry Roux 250g thinly sliced beef 2 large onions 2 tbsp butter 2 tbsp neutral oil 1 can\u{a0}..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CFkQ3DAYBSITCN_I26mt1foCFZWCOAod3ysHDDIGc2VhcmNoUgpkb29ieWRvYmFwmgEDEPQk"),
+      )),
     )),
     Video(VideoItem(
       id: "Nc0HzyDRjm0",
@@ -255,6 +264,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Stekki-Don (for two, or for one very hungry person) 500g Ribeye 1 tsp Kosher salt 2 tbsp unsalted butter Sauce 4 tbsp light soy\u{a0}..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CEsQ3DAYBiITCN_I26mt1foCFZWCOAod3ysHDDIGc2VhcmNoUgpkb29ieWRvYmFwmgEDEPQk"),
+      )),
     )),
     Video(VideoItem(
       id: "pvSWHm4wlxY",
@@ -425,6 +437,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Stay on for bloopers! Vlog coming on Tuesday!! Location   의천각 Uicheongag 수정구 신흥동 6907번지 성남시 경기도 KR\u{a0}..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CB4Q3DAYCyITCN_I26mt1foCFZWCOAod3ysHDDIGc2VhcmNoUgpkb29ieWRvYmFwmgEDEPQk"),
+      )),
     )),
     Video(VideoItem(
       id: "35Gu3Q6qEn4",
@@ -529,6 +544,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Ingredients for jjaglee 1 cup pork belly 1 cup fermented kimchi ½ onion 1 leek 1 firm tofu 1.5 tbsp gochujang 2 tbsp coarse\u{a0}..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CAoQ3DAYDiITCN_I26mt1foCFZWCOAod3ysHDDIGc2VhcmNoUgpkb29ieWRvYmFwmgEDEPQk"),
+      )),
     )),
     Video(VideoItem(
       id: "zt1Lx9L619w",

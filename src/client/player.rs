@@ -16,7 +16,7 @@ use crate::{
     model::{
         traits::QualityOrd, AudioCodec, AudioFormat, AudioStream, AudioTrack, DrmLicense,
         DrmSystem, Frameset, Subtitle, VideoCodec, VideoFormat, VideoPlayer, VideoPlayerDetails,
-        VideoPlayerDrm, VideoStream,
+        VideoPlayerDrm, VideoStream, WatchLink,
     },
     util,
 };
@@ -126,6 +126,9 @@ struct QGetWatch<'a> {
 #[serde(rename_all = "camelCase")]
 struct QWatchPlayer<'a> {
     video_id: &'a str,
+    /// The clicked link's `playerParams`
+    #[serde(skip_serializing_if = "Option::is_none")]
+    params: Option<&'a str>,
     playback_context: QWatchPlaybackContext<'a>,
     racy_check_ok: bool,
     content_check_ok: bool,
@@ -404,8 +407,11 @@ impl RustyPipeQuery {
                 deobf: deobf.as_ref(),
                 unlocalized: true,
                 session_po_token: player_po.session_po_token,
-                page: browser.then_some(page.as_str()),
-                client_screen: browser.then_some("WATCH"),
+                page: super::WebPage {
+                    path: browser.then_some(page.as_str()),
+                    client_screen: browser.then_some("WATCH"),
+                    click_tracking_params: None,
+                },
                 ..Default::default()
             },
         )
@@ -423,6 +429,21 @@ impl RustyPipeQuery {
         &self,
         video_id: S,
     ) -> Result<(VideoPlayer, crate::model::VideoDetails), Error> {
+        self.get_watch_from_link(video_id, &WatchLink::default())
+            .await
+    }
+
+    /// [`get_watch`](Self::get_watch) for a video that was opened by clicking
+    /// `link` ([`VideoItem::watch_link`](crate::model::VideoItem::watch_link))
+    ///
+    /// The browser sends the link's `playerParams` as `playerRequest.params` and
+    /// its `clickTrackingParams` in the context (captures 2026-12-24 and
+    /// 2026-12-27). The link must come from an answer to the same login.
+    pub async fn get_watch_from_link<S: AsRef<str> + Debug>(
+        &self,
+        video_id: S,
+        link: &WatchLink,
+    ) -> Result<(VideoPlayer, crate::model::VideoDetails), Error> {
         let video_id = video_id.as_ref();
         let client_type = ClientType::Desktop;
         let (deobf, player_po) = tokio::try_join!(self.client.get_deobf_data(), async {
@@ -433,7 +454,13 @@ impl RustyPipeQuery {
             }
         })?;
         let page = format!("/watch?v={video_id}");
-        let request_body = get_watch_body(video_id, &page, &deobf.sts, player_po.content_po_token);
+        let request_body = get_watch_body(
+            video_id,
+            &page,
+            &deobf.sts,
+            link.player_params.as_deref(),
+            player_po.content_po_token,
+        );
         self.execute_request_ctx::<response::player::GetWatch, _, _>(
             client_type,
             "get_watch",
@@ -445,7 +472,11 @@ impl RustyPipeQuery {
                 deobf: Some(&deobf),
                 unlocalized: true,
                 session_po_token: player_po.session_po_token,
-                page: Some(page.as_str()),
+                page: super::WebPage {
+                    path: Some(page.as_str()),
+                    client_screen: None,
+                    click_tracking_params: link.click_tracking_params.as_deref(),
+                },
                 ..Default::default()
             },
         )
@@ -792,11 +823,13 @@ fn get_watch_body<'a>(
     video_id: &'a str,
     page: &'a str,
     sts: &'a str,
+    params: Option<&'a str>,
     po_token: Option<ServiceIntegrity>,
 ) -> QGetWatch<'a> {
     QGetWatch {
         player_request: QWatchPlayer {
             video_id,
+            params,
             playback_context: QWatchPlaybackContext {
                 content_playback_context: QWatchContentContext {
                     current_url: page,
@@ -845,8 +878,14 @@ fn get_watch_body<'a>(
 /// is (the request adds the context and the token).
 pub fn get_watch_request_layout(video_id: &str, signature_timestamp: &str) -> String {
     let page = format!("/watch?v={video_id}");
-    serde_json::to_string(&get_watch_body(video_id, &page, signature_timestamp, None))
-        .unwrap_or_default()
+    serde_json::to_string(&get_watch_body(
+        video_id,
+        &page,
+        signature_timestamp,
+        None,
+        None,
+    ))
+    .unwrap_or_default()
 }
 
 impl MapResponse<(VideoPlayer, crate::model::VideoDetails)> for response::player::GetWatch {
@@ -1517,6 +1556,35 @@ mod tests {
         sts: "19201".to_owned(),
     }
     });
+
+    /// The browser's fields in the browser's order (capture 2026-12-27)
+    #[rstest]
+    #[case::typed_url(None, "")]
+    #[case::clicked_link(Some("linkparams"), r#""params":"linkparams","#)]
+    fn get_watch_body_is_laid_out_like_the_browsers(
+        #[case] params: Option<&str>,
+        #[case] expected_params: &str,
+    ) {
+        let body = get_watch_body("dQw4w9WgXcQ", "/watch?v=dQw4w9WgXcQ", "20802", params, None);
+        let expected = [
+            r#"{"playerRequest":{"videoId":"dQw4w9WgXcQ","#,
+            expected_params,
+            r#""playbackContext":{"contentPlaybackContext":{"#,
+            r#""currentUrl":"/watch?v=dQw4w9WgXcQ","vis":0,"splay":false,"#,
+            r#""autoCaptionsDefaultOn":false,"autonavState":"STATE_NONE","#,
+            r#""html5Preference":"HTML5_PREF_WANTS","signatureTimestamp":20802,"#,
+            r#""referer":"https://www.youtube.com/","lactMilliseconds":"-1","#,
+            r#""watchAmbientModeContext":{"hasShownAmbientMode":true,"#,
+            r#""watchAmbientModeEnabled":true}},"#,
+            r#""devicePlaybackCapabilities":{"supportsVp9Encoding":true,"supportXhr":true}},"#,
+            r#""racyCheckOk":true,"contentCheckOk":true},"#,
+            r#""watchNextRequest":{"videoId":"dQw4w9WgXcQ","racyCheckOk":true,"#,
+            r#""contentCheckOk":true,"autonavState":"STATE_NONE","#,
+            r#""playbackContext":{"vis":0,"lactMilliseconds":"-1"},"captionsRequested":false}}"#,
+        ]
+        .concat();
+        assert_eq!(serde_json::to_string(&body).unwrap(), expected);
+    }
 
     #[rstest]
     #[case::desktop(ClientType::Desktop)]

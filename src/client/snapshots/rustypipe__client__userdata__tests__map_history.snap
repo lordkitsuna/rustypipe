@@ -53,6 +53,9 @@ Paginator(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("COIPENwwGAAiEwjrzp27gL-KAxVTXXoFHW3XPPFaCUZFaGlzdG9yeZoBBwi4ARDx8AU="),
+        )),
       ),
       playback_date: "[date]",
       playback_date_txt: Some("Yesterday"),
@@ -105,6 +108,9 @@ Paginator(
         is_upcoming: false,
         short_description: Some("What can I say other than that was one heck of a time\n\nScribble Showdown Tickets: https://www.scribbleshowdown.com/\n\n\n♥ The Team ♥\nDenny: https://www.instagram.com/90percentknuckles/\nAtrox:..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CNgPENwwGAEiEwjrzp27gL-KAxVTXXoFHW3XPPFaCUZFaGlzdG9yeZoBBwi4ARDx8AU="),
+        )),
       ),
       playback_date: "[date]",
       playback_date_txt: Some("Yesterday"),
@@ -157,6 +163,9 @@ Paginator(
         is_upcoming: false,
         short_description: Some("Folgt mir auf Instagram!\nhttps://instagram.com/plankton.gif  \n\nÜBER DEN KANAL:\nRede viel wenn der Tag lang ist"),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CM4PENwwGAIiEwjrzp27gL-KAxVTXXoFHW3XPPFaCUZFaGlzdG9yeZoBBwi4ARDx8AU="),
+        )),
       ),
       playback_date: "[date]",
       playback_date_txt: Some("Yesterday"),
@@ -209,6 +218,9 @@ Paginator(
         is_upcoming: false,
         short_description: Some("okay, so I wasn\'t the BEST ... but I tried my best!\n▶ Black Friday Merch sale: https://www.hereforthechaos.com\n▶ SNEAK PEEKS ON PATREON! http://patreon.com/illymation\n\n▶ BG ARTIST: Ingrid..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CMQPENwwGAMiEwjrzp27gL-KAxVTXXoFHW3XPPFaCUZFaGlzdG9yeZoBBwi4ARDx8AU="),
+        )),
       ),
       playback_date: "[date]",
       playback_date_txt: Some("Yesterday"),
@@ -261,6 +273,9 @@ Paginator(
         is_upcoming: false,
         short_description: Some("This first year has been somewhat hectic, and certainly was tricky in the first semester; however, I have enjoyed it immensely and, as I said, am sad that this term has now ended. I am returning..."),
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CLoPENwwGAQiEwjrzp27gL-KAxVTXXoFHW3XPPFaCUZFaGlzdG9yeZoBBwi4ARDx8AU="),
+        )),
       ),
       playback_date: "[date]",
       playback_date_txt: Some("Yesterday"),

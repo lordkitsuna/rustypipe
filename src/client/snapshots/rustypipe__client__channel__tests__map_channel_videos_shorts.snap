@@ -161,6 +161,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("COMBEJQ1GAIiEwiBsejZ26b6AhV11REIHbn6Bk8yCmctaGlnaC1jcnZaGFVDaDhnSGR0ek8ydFhkNTkzX2JqRXJXZ5oBBRDyOBhmqgEYVVVoOGdIZHR6TzJ0WGQ1OTNfYmpFcldn"),
+        )),
       ),
       VideoItem(
         id: "cNx0ql9gnf4",
@@ -284,6 +287,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CMcBEJQ1GAYiEwiBsejZ26b6AhV11REIHbn6Bk8yCmctaGlnaC1jcnZaGFVDaDhnSGR0ek8ydFhkNTkzX2JqRXJXZ5oBBRDyOBhmqgEYVVVoOGdIZHR6TzJ0WGQ1OTNfYmpFcldn"),
+        )),
       ),
       VideoItem(
         id: "gTG2WDbiYGo",
@@ -407,6 +413,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CKsBEJQ1GAoiEwiBsejZ26b6AhV11REIHbn6Bk8yCmctaGlnaC1jcnZaGFVDaDhnSGR0ek8ydFhkNTkzX2JqRXJXZ5oBBRDyOBhmqgEYVVVoOGdIZHR6TzJ0WGQ1OTNfYmpFcldn"),
+        )),
       ),
       VideoItem(
         id: "CqFGACRrWJE",
@@ -476,6 +485,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CJ8BEJQ1GAwiEwiBsejZ26b6AhV11REIHbn6Bk8yCmctaGlnaC1jcnZaGFVDaDhnSGR0ek8ydFhkNTkzX2JqRXJXZ5oBBRDyOBhmqgEYVVVoOGdIZHR6TzJ0WGQ1OTNfYmpFcldn"),
+        )),
       ),
       VideoItem(
         id: "DdGr6t2NqKc",
@@ -707,6 +719,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CGMQlDUYFCITCIGx6NnbpvoCFXXVEQgdufoGTzIKZy1oaWdoLWNydloYVUNoOGdIZHR6TzJ0WGQ1OTNfYmpFcldnmgEFEPI4GGaqARhVVWg4Z0hkdHpPMnRYZDU5M19iakVyV2c="),
+        )),
       ),
       VideoItem(
         id: "RdFk4WaifEo",
@@ -938,6 +953,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CCcQlDUYHCITCIGx6NnbpvoCFXXVEQgdufoGTzIKZy1oaWdoLWNydloYVUNoOGdIZHR6TzJ0WGQ1OTNfYmpFcldnmgEFEPI4GGaqARhVVWg4Z0hkdHpPMnRYZDU5M19iakVyV2c="),
+        )),
       ),
       VideoItem(
         id: "9JboRKeJ2m4",

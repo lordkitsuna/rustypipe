@@ -183,6 +183,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CJQBEKQwGAAiEwjO8evSyKz6AhXSRnoFHQY0D_gyB3JlbGF0ZWRIkZeu3Of16vNlmgEFCAEQ-B0="),
+        )),
       ),
       VideoItem(
         id: "lCXqNCd0m10",
@@ -221,6 +224,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CIwBEKQwGAMiEwjO8evSyKz6AhXSRnoFHQY0D_gyB3JlbGF0ZWRIkZeu3Of16vNlmgEFCAEQ-B0="),
+        )),
       ),
       VideoItem(
         id: "tDukIfFzX18",
@@ -259,6 +265,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CIYBEKQwGAUiEwjO8evSyKz6AhXSRnoFHQY0D_gyB3JlbGF0ZWRIkZeu3Of16vNlmgEFCAEQ-B0="),
+        )),
       ),
       VideoItem(
         id: "e-ORhEE9VVg",
@@ -297,6 +306,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CIEBEKQwGAYiEwjO8evSyKz6AhXSRnoFHQY0D_gyB3JlbGF0ZWRIkZeu3Of16vNlmgEFCAEQ-B0="),
+        )),
       ),
       VideoItem(
         id: "qfVuRQX0ydQ",
@@ -335,6 +347,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CHwQpDAYByITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "tyrVtwE8Gv0",
@@ -373,6 +388,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CHcQpDAYCCITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "X-uJtV8ScYk",
@@ -411,6 +429,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CHIQpDAYCSITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "MjCZfZfucEc",
@@ -449,6 +470,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CG0QpDAYCiITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "2FzSv66c7TQ",
@@ -487,6 +511,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CGgQpDAYCyITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "CevxZvSJLk8",
@@ -525,6 +552,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CGMQpDAYDCITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "bwmSjveL3Lc",
@@ -563,6 +593,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CF4QpDAYDSITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "CM4CkVFmTds",
@@ -601,6 +634,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CFkQpDAYDiITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "ioNng23DkIM",
@@ -639,6 +675,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CFQQpDAYDyITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "BL-aIpCLWnU",
@@ -677,6 +716,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CE8QpDAYECITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "Jh4QFaPmdss",
@@ -715,6 +757,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEoQpDAYESITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "WPdWvnAAurg",
@@ -753,6 +798,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEUQpDAYEiITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
       VideoItem(
         id: "Z7yNvMzz2zg",
@@ -791,6 +839,9 @@ VideoDetails(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEAQpDAYEyITCM7x69LIrPoCFdJGegUdBjQP-DIHcmVsYXRlZEiRl67c5_Xq82WaAQUIARD4HQ=="),
+        )),
       ),
     ],
     ctoken: Some("CBQSExILWmVlcnJudUxpNUXAAQHIAQEYACreBjJzNkw2d3pfQkFyOEJBb0Q4ajRBQ2czQ1Bnb0l5dFdIekt5Tm1ZMXBDZ1B5UGdBS0o5SS1KQW9pVUV4eU1UUldiR05sYkRKVE16UlpSMmw1WlZkRU1rOW9jbU4wVGt4Q1psVk9PUW9EOGo0QUNoTFNQZzhLRFZKRVdtVmxjbkp1ZFV4cE5VVUtBX0ktQUFvT3dqNExDTjIyMHJ2Q3h2cVNsQUVLQV9JLUFBb3cwajR0Q2l0U1JFTk1RVXMxZFhsZmF6STNkWFV0UlhSUlgySTFWVEp5TWpaRVRrUmFUMjFPY1Vka1kyTlZTVWRSQ2dQeVBnQUtEc0ktQ3dqZnZzMkxuNFRwbmJRQkNnUHlQZ0FLRGNJLUNnallxdldKeExEazhYc0tBX0ktQUFvT3dqNExDTlNUMDZfUXlOdjZxUUVLQV9JLUFBb093ajRMQ1AyMThJbnd0cldWdHdFS0FfSS1BQW9Od2o0S0NJbmp5ZmpWdHVMMVh3b0Q4ajRBQ2czQ1Bnb0l4LUM1djltdnBwZ3lDZ1B5UGdBS0RzSS1Dd2kwMnZQMC10ZTBydGdCQ2dQeVBnQUtEY0ktQ2dqUDNLU2s3Nno4OVFrS0FfSS1BQW9Od2o0S0NMZTVyN3p2MGVTRWJ3b0Q4ajRBQ2czQ1Bnb0kyNXVaaTVYU2dPY0lDZ1B5UGdBS0RzSS1Dd2lEb1k3dXR2RFp3WW9CQ2dQeVBnQUtEY0ktQ2dqMXRLMkVxY1RtM3dRS0FfSS1BQW9Od2o0S0NNdnRtWl9hZ29TUEpnb0Q4ajRBQ2czQ1Bnb0l1UFdDZ09mWDFmdFlDZ1B5UGdBS0RjSS1DZ2k0dHNfbnpMZWozbWNTRkFBQ0JBWUlDZ3dPRUJJVUZoZ2FIQjRnSWlRbUdnUUlBQkFCR2dRSUFoQURHZ1FJQkJBRkdnUUlCaEFIR2dRSUNCQUpHZ1FJQ2hBTEdnUUlEQkFOR2dRSURoQVBHZ1FJRUJBUkdnUUlFaEFUR2dRSUZCQVZHZ1FJRmhBWEdnUUlHQkFaR2dRSUdoQWJHZ1FJSEJBZEdnUUlIaEFmR2dRSUlCQWhHZ1FJSWhBakdnUUlKQkFsR2dRSUpoQW5LaFFBQWdRR0NBb01EaEFTRkJZWUdod2VJQ0lrSmdqD3dhdGNoLW5leHQtZmVlZA%3D%3D"),

@@ -47,6 +47,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("World Friends Facebook\n👉  / 100090310914821   \n\nTODAY 10 EUROPEAN Compare each countries LUXURY BRAND Pronunciation differences!!\n\nHope you enjoy the video! \nAlso, please follow our panels!..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMUIENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Bwk3WHXLuBk",
@@ -90,6 +93,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("one of my favorite christmas songs! discovered this through Phoebe Bridgers cover, but the original is by McCarthy Trenching!\n\n\nsubscriber count: 232"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLsIENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "3Id9l4Lhg5g",
@@ -133,6 +139,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Merry Christmas everybody :) i hope you are staying warm. i know the holidays can feel rough at times but you got this!!\n\n\nsubscriber count: 232"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLEIENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "3Z-OPYGhCXo",
@@ -176,6 +185,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("We got our WLED-friend PCBs today, and we only made one mistake: the wrong resistor on the 3.3V feedback line. Now that it\'s fixed, the board seems to work great with the latest version of..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKcIENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "M0qiZHV4E3U",
@@ -219,6 +231,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("freestyle of HEY NOW by kenny\n\ndirector: TYLER OKONMA\ndp: LUIS \"PANCH\" PEREZ\nproduction: HAPPY PLACE\neditor: STEVE FORNER\nhair: NENA (LADYSOULFLY) / RONNIE MCCOY III\nclothing: le FLEUR*\nlocation:..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNAHENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "hMdOrERJxCw",
@@ -262,6 +277,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Horse sense."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMYHENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "FXflfh5jdIc",
@@ -305,6 +323,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("The fate of the nation relies on one man. The Night Agent Season 2 returns January 23, only on Netflix.\r\n\r\nWatch on Netflix: https://www.netflix.com/title/81654821\r\n\r\nAbout Netflix:\r\nNetflix..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLwHENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "NLbryiwuHko",
@@ -348,6 +369,9 @@ Paginator(
       is_upcoming: true,
       short_description: Some("🇯🇵 Learn Japanese: https://migaku.com/akidearest\n➣PATREON: https://www.patreon.com/akidearest\n\nI make a lot of videos on true crime, creepy, horror, and personal experiences from Japan...."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLEHENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Wey_XcfQScE",
@@ -391,6 +415,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("[Stray Kids(스트레이 키즈) : SKZ-TALKER(슼즈토커)] Ep.68\n\nListen to \"合 (HOP)\" now💦\nhttps://Stray-Kids.lnk.to/HOP\n\nListen to \"Walkin On Water (Remixes)\" now🛷\nhttps://Stray-Kids.lnk..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKcHENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "E-Jeoe8kdlM",
@@ -434,6 +461,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Connect with TOMORROW X TOGETHER:\nhttps://txt.ibighit.com\nhttps://x.com/TXT_bighit\nhttps://x.com/TXT_members \nhttps://x.com/TXT_bighit_jp\nhttps://www.facebook.com/TXT.bighit\nhttps://www.instagram.c..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJ0HENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "x_wXmqSrHzE",
@@ -477,6 +507,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("STARSHIP SQUARE (Domestic) : https://bit.ly/3HtQ7GF\nSTARSHIP SQUARE (Global) : https://bit.ly/3JWPxm0\nIVE US EXCLUSIVE STORE : https://shop.ive-starship.com/  \n\nIVE X (Twitter)\n: https://twitter.co..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJMHENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "d5JLXY3WOOM",
@@ -520,6 +553,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("The woes for Disney continue. Their Twitter account got community noted and mocked by Sonic 3 fans after lying about the box office numbers of Mufasa: The Lion King.\nUse code \"REV\" for 10%..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIkHENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "jE_TRugW9U4",
@@ -563,6 +599,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("#newproducts  \nJP’s Product Pick of the Week 12/24/24 \nINA3221 Triple 0-26VDC ±3.2 Amp Power Monitor - STEMMA QT/ / Qwiic\nhttps://www.adafruit.com/product/6062\n Deep discount during livestream..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CP8GENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "nSyLYlTuktc",
@@ -606,6 +645,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("This is America, 1857. Taylor Kitsch and Betty Gilpin star in American Primeval, a gripping new limited series from director Peter Berg. Coming Jan. 9, only on Netflix.\n\nWatch on Netflix: https://w..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CPUGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "T0fjgHDBirw",
@@ -649,6 +691,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("This may be the end, but we’re not good at goodbyes…because COBRA KAI NEVER DIES! The final episodes of the greatest karate saga of all time arrive on February 13th, 2025, only on Netflix...."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COsGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "-Bj3ce8MCts",
@@ -692,6 +737,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Build a custom controller to trigger a smart outlet using a Feather ESP32-S2, CircuitPython, Adafruit IO and the itsaSNAP app for iOS.\n\nTutorial, Files and Code\nhttps://learn.adafruit.com/holiday-i..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COEGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "LiAYFTPxgis",
@@ -735,6 +783,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Merry Christmas Fellows!"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNcGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "DXl7EC4JWSk",
@@ -778,6 +829,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("슼케어리 타운 (SKZ-ARY TOWN) #2｜[SKZ CODE(스키즈 코드)] Ep.68\n\nListen to \"合 (HOP)\" now💦\nhttps://Stray-Kids.lnk.to/HOP\n\nListen to \"Walkin On Water (Remixes)\" now🛷\nhttps://Stray-..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CM0GENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Wwb-U41oLIc",
@@ -821,6 +875,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("IVE and David Guetta have dropped a cool BE@RBRICK video!\nSpend your Christmas with the Supernova Love BE@RBRICK MV and make it extra special.\nYou can pre-order exclusive BE@RBRICK products..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMMGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "y68Ux3M4xbc",
@@ -864,6 +921,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("STARSHIP SQUARE (Domestic) : https://bit.ly/3HtQ7GF\nSTARSHIP SQUARE (Global) : https://bit.ly/3JWPxm0\nIVE US EXCLUSIVE STORE : https://shop.ive-starship.com/  \n\nIVE X (Twitter)\n: https://twitter.co..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLkGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "pr2vDhaNqjQ",
@@ -907,6 +967,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Every week we\'ll 3D print designs from the community and showcase slicer settings, use cases and of course, Time-lapses! This Week: \n\nBig Dreidel\nBy Noe Ruiz\nprintables.com/model/1118598-big-dreide..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CK8GENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "ts47WdEBBoc",
@@ -950,6 +1013,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Tati Gabrielle, the actress behind the main protagonist of Naughty Dog\'s Intergalactic, made a now deleted post attacking gamers and embracing DEI.\nUse code \"REV\" for 10% off my new AdvancedGG..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKUGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "NG55c0d-x_I",
@@ -993,6 +1059,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Der Song „Was wichtig ist“, gesungen von Adel Tawil zusammen mit Jasmin Jürgens, der Enkelin von Udo Jürgens, war das große emotionale Highlight der TV-Show\u{a0}„Udo Jürgens Forever..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJsGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "4L_psS1MVk8",
@@ -1036,6 +1105,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Thanks to MSI for sponsoring this video! Check out their MEG X870E GODLIKE motherboard at https://lmg.gg/l2uLA and check out all of the other parts used in this video below!\n\nMSI is back, back..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJEGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "5r5323WnpXg",
@@ -1079,6 +1151,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("The ideal quiche has tender, flaky pastry and velvety custard.\n\nGet our Cast Iron Simple Cheese Quiche recipe: https://cooks.io/48EL9TC\n\nGet exclusive access to every recipe, review, and more:..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIcGENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Fl5aSJFPkV8",
@@ -1122,6 +1197,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("SUBSCRIBE: http://bit.ly/XQm1Nq\r\n\r\nAbout OneRepublic:\r\nOneRepublic is an American alternative rock band from Colorado Springs, Colorado. This is their official YouTube Channel.\r\n\r\nConnect with..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CP0FENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Ata-wi-zGGo",
@@ -1165,6 +1243,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Occam\'s razor?"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CPMFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "0QRhHZkAQro",
@@ -1208,6 +1289,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("+-=÷× (Tour Collection: Live) with live recordings from the Mathematics tour is out 27th Dec: https://es.lnk.to/mathematicstourcollectionID \n\n+-=÷× (Tour Collection) is out now: https://es.lnk...."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COkFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "pkWgjmc6FHM",
@@ -1251,6 +1335,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("As we organize our new office room, we\'re looking for good storage solutions for the thousands of components and dev boards we have lying around. We have a mix of small through-hole parts like..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CN8FENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "quVC-LXcnZg",
@@ -1294,6 +1381,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("In the wake of a devastating cyber attack, a former President (Robert De Niro) is tasked with finding the perpetrators and seeking truth when another attack is imminent — but is the greatest..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNUFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "NI2NBjZGYfM",
@@ -1337,6 +1427,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("리노(Lee Know) \"Youth\" | [Stray Kids(스트레이 키즈) : SKZ-PLAYER(슼즈 플레이어)]\n\nListen to \"合 (HOP)\" now💦\nhttps://Stray-Kids.lnk.to/HOP\n\nListen to \"Walkin On Water (Remixes)\"..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMsFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "p4gr406eMas",
@@ -1380,6 +1473,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Don\'t worry, they\'re here to help. Lovers Anonymous, January 16th only on Netflix.\r\n\r\nWatch on Netflix: https://www.netflix.com/title/81614606\r\n\r\nAbout Netflix:\r\nNetflix is one of the world\'s..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMEFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "5EsVmlcKPqY",
@@ -1423,6 +1519,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("This week, Ladyada tests the Sparkle Motion WLED board with xLights for large-scale LED animations and began decorating. A smaller version of Sparkle Motion and a NeoPixel-inspired USB PCB,..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLcFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "8I6TK3jpU-0",
@@ -1466,6 +1565,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("PRE-SAVE IT HERE: https://distrokid.com/hyperfollow/yurishin/from-and-for-me\n\nNEW MUSIC NEW MUSIC NEW MUSIC!\n\n\nsubscriber count: 217"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CK0FENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "yH32GsHQSw4",
@@ -1509,6 +1611,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("\"Indiana Jones and the Great Circle\" is struggling after release. Many are blaming poor advertising and a \"modern audience\" comment from Narrative designer for its poor reception.\n\nMerch: https://u..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKMFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "uZix9dGiu18",
@@ -1552,6 +1657,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Sidos Weihnachtsshow 2024 - Live aus Berlin\nKanal abonnieren: http://bitly.com/SidoOfficial\n \nMehr Infos:\nhttps://www.instagram.com/shawnstein\nhttps://www.facebook.com/sidomusik\nhttp://www.sido.de..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJkFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "7V4xoL96HKU",
@@ -1595,6 +1703,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Get 20% off DeleteMe US consumer plans when you go to http://joindeleteme.com/LTT20  and use promo code LTT20 at checkout.\nDeleteMe International Plans: https://international.joindeleteme.com/..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CI8FENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "jYQYcXLXFWw",
@@ -1638,6 +1749,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Liebe Freundinnen und Freunde der ZNS Stiftung!✌🏾\u{a0}Das Jahr neigt sich dem Ende zu und ich möchte die Gelegenheit nutzen,  um Allen zu danken, die unsere ZNS-Stiftung unterstützen.♥\u{fe0f}..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIUFENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "9fr2PuJYcBE",
@@ -1681,6 +1795,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Is it good? Is it bad? Neigh, it just is."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CPsEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "v2rSk9nZ8oo",
@@ -1724,6 +1841,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("DREiNACHTEN EP STREAMEN► https://wtw.lnk.to/dreinachten\nALBUM JETZT VORBESTELLEN► https://schlussmitlustig.shop/\nTiCKETS ZUR ARENA TOUR 2025 BESTELLEN► http://finch-live.de/\nKANAL ABONNiEREN..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CPEEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "mpxfcEaoibw",
@@ -1767,6 +1887,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("covered the outro of this song!\n\n\n\nsubscriber count: 215"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COcEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "sRHsFNAhfv8",
@@ -1810,6 +1933,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("World Friends Facebook\n👉  / 100090310914821   \n\nTODAY 10 EUROPEAN GUESS EACH OTHER’S NATIONALITY IN ONE MINUTE!!!!\n\nHope you enjoy the video! \nAlso, please follow our panels!\n\n\nRU Taya..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CN0EENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "t4YJEekL1f8",
@@ -1853,6 +1979,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("창빈(Changbin) \"ULTRA\" | [Stray Kids(스트레이 키즈) : SKZ-PLAYER(슼즈 플레이어)]\n\nListen to \"合 (HOP)\" now💦\nhttps://Stray-Kids.lnk.to/HOP\n\nListen to \"Walkin On Water (Remixes)\"..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNMEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "2DXQvSjg4YM",
@@ -1896,6 +2025,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Das Messer wird im Laufe des Jahres 2025 bei Böker erscheinen, als \"Böker Plus\" Midgards Messer Modell. Der Designer ist Jörg Sprave und es trägt auch das Midgards Messer Logo.\nDer Preis..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMkEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "hry77MdIp5A",
@@ -1939,6 +2071,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("STARSHIP SQUARE (Domestic) : https://bit.ly/3HtQ7GF\nSTARSHIP SQUARE (Global) : https://bit.ly/3JWPxm0\nIVE US EXCLUSIVE STORE : https://shop.ive-starship.com/  \n\nIVE X (Twitter)\n: https://twitter.co..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CL8EENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "t8eU18jj27I",
@@ -1982,6 +2117,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("It appears that the Sweet Baby Inc website has gone done for the second time recently. Additionally, Kim Belair had a lot to say about her critics (gamers) in latest interview.\nMy alt channel:..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLUEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Cv3VopvZ_ho",
@@ -2025,6 +2163,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Gregor Hägele – Mama (Live)\n► Hier kannst du die Single streamen und downloaden: https://umg.lnk.tt/Mama_Live\n#GregorHaegele #mama\n \n► Nichts mehr von Gregor Hägele verpassen: \nInstagram:..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKsEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "BjoLQvj7lAE",
@@ -2068,6 +2209,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Thanks to Jacob and their team for the incredible work putting this together! \nIf you want to play it, join Jacob\'s community discord and be nice: https://discord.com/invite/alpharad\n\n✦ The..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKEEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "nnsnXffEc88",
@@ -2111,6 +2255,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("my first original Christmas song! i wrote it two years ago and i still love it today.\n\nlyrics: \n\nin Georgia it barely snows\nso instead I put up the christmas lights that glow\nI watch the lights..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJcEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Jy2-yI1t-w8",
@@ -2154,6 +2301,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("With chocolate chips now coming in different shapes, sizes, and even cacao percentages, how do you choose? We tested 13 options to find the best. \n\nRead our full review: https://cooks.io/49HV2jX..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CI0EENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "kjn79Cs5Hco",
@@ -2197,6 +2347,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Go to https://bit.ly/LMGHOLIDAYXP and check out Green Man Gaming’s Holiday Sale to save big on some of the hottest titles out right now! You can even use code LMGHOLIDAYXP to instantly become..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIMEENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Ia1jc2bxibQ",
@@ -2240,6 +2393,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Pull up a stump! Plenty of room for you around the fire."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CPkDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "sIzz0l-6_Jk",
@@ -2283,6 +2439,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Check out TuxCare\'s partner Program to enrich your own Enterprise solutions: https://tuxcare.com/partners/?utm_campaign=The%20Linux%20Experiment&utm_source=youtube&utm_medium=social\n\nGrab a..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CO8DENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "SetFQPnlxvY",
@@ -2326,6 +2485,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("World Friends Facebook\n👉  / 100090310914821   \n\nCountry names are different!!\n\nRussia, Portugal, Spain, Italy, Poland\n\nHope you enjoy the video! \nAlso, please follow our panels!\n\n\nRU Taya..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COUDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "ccoQmKWMy1s",
@@ -2369,6 +2531,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("STARSHIP SQUARE (Domestic) : https://bit.ly/3HtQ7GF\nSTARSHIP SQUARE (Global) : https://bit.ly/3JWPxm0\nIVE US EXCLUSIVE STORE : https://shop.ive-starship.com/  \n\nIVE X (Twitter)\n: https://twitter.co..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNsDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "LWEDJ_YgEaA",
@@ -2412,6 +2577,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("not bad ninja, not bad at all\nTake your cleaning to the next level this holiday season! 😏 https://roborock.pxf.io/POzk1R - From now until 12/29, snag Roborock Qrevo Slim with up to 30% OFF!..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNEDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Rjqru848FSM",
@@ -2455,6 +2623,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Visit the Adafruit shop online - http://www.adafruit.com\n\n-----------------------------------------\nLIVE CHAT IS HERE! http://adafru.it/discord\nSubscribe to Adafruit on YouTube: http://adafru.it/su..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMcDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "a-TF1iOUYhU",
@@ -2498,6 +2669,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("#BINI : Our cutesy animated BINI is spreading joy-joy-joy to the world, but real-life BINI is bringing the LOLs w/ their reactions!🎄😂\n\nWho’s fangirling over their cartoon selves the..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CL0DENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "3yp17XEP5ck",
@@ -2541,6 +2715,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("현진(Hyunjin) \"So Good\" | [Stray Kids(스트레이 키즈) : SKZ-PLAYER(슼즈 플레이어)]\n\nListen to \"合 (HOP)\" now💦\nhttps://Stray-Kids.lnk.to/HOP\n\nListen to \"Walkin On Water (Remixes)\"..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLMDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "x2zuG__aGXU",
@@ -2584,6 +2761,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Connect with TOMORROW X TOGETHER:\nhttps://txt.ibighit.com\nhttps://x.com/TXT_bighit\nhttps://x.com/TXT_members \nhttps://x.com/TXT_bighit_jp\nhttps://www.facebook.com/TXT.bighit\nhttps://www.instagram.c..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKkDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "eOSX4WPiokI",
@@ -2627,6 +2807,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Presented By\n\"THE COLLAB X\"\n \nArtists:\nIVE x DAVID GUETTA x BE@RBRICK\n \nProduced by:\nE2W GROUP\nMOVE INTERACTIVE\nExecutive Producer:\nDaniel Kim, Dennis Kim\nCG Director:\nVictor Choi\nLicensed..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJ8DENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "pF-1W-JxXSc",
@@ -2670,6 +2853,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Save 10% and get free shipping at Ridge by using the code WAN at https://www.ridge.com/wan\n\nGo to http://rocketmoney.com/wan to cancel your unwanted subscriptions with Rocket Money.\n\nTry Pulseway..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJUDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "PxUKjvZesTw",
@@ -2713,6 +2899,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("A Christmas Story around the fire."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIsDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "gs1g-z8ZLcY",
@@ -2756,6 +2945,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Knife here: https://aveworkshop.myshopify.com/"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIEDENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "dWYSIw8AYQY",
@@ -2799,6 +2991,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("CD Projekt Red\'s franchise and lore designer has been exposed for being woke and hating gamers. This adds more concern about the lore of Witcher 4 being corrupted.\n\nMerch: https://uwumarket.us/coll..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CPcCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "QULJ0ScQEoc",
@@ -2842,6 +3037,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("🥤Buy Waifu Cups at https://gamersupps.gg/TrashTaste with code [trashtaste]\n\nSupport Us On Patreon:\nhttps://www.patreon.com/trashtaste\n\nFollow Trash Taste:\nhttps://twitter.com/TrashTastePod..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CO0CENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "xrjr1jYxuXE",
@@ -2885,6 +3083,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("This buying guide highlights our favorite equipment for achieving the ultimate Holiday breakfast. \n\nBuy our winning Breville Citrus Juicer: https://cooks.io/4ey7yU0\nBuy our best-buy Dash Citrus..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COMCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "1wgVMVeb34A",
@@ -2928,6 +3129,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Under the Tree, from the Netflix film “That Christmas”, out now on Netflix. \n\nSingle out now: https://es.lnk.to/UnderTheTree  \nWatch the official video: https://youtu.be/nBCkXe3ZfoI\n\nSubscribe..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNkCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "hk3_fFvRt34",
@@ -2971,6 +3175,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Stand By Me Out Now: https://lnk.to/CC_StandByMe\n\r\nFollow Cheat Codes:\r\nFacebook: https://www.facebook.com/cheatcodes\r\nTwitter: https://twitter.com/cheatcodesmusic\r\nInstagram: https://www.instagram..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CM8CENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "k4oI1nzcJIs",
@@ -3014,6 +3221,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Lilí and Miguel\'s peaceful escape is shattered when she\'s forced into a risky quest for the Tear of Fire diamond, risking everything to save her friends.\n\nWatch on Netflix: https://www.netflix.com..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMUCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "g0xgOKRsJLI",
@@ -3057,6 +3267,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Netflix Sports brings you closer to the stories and athletes you love the most. And the best is yet to come. \r\n\r\nAnnouncing upcoming series and films for Netflix Sports: Court of Gold, Elway,..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLsCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "khdq9L5ygxw",
@@ -3100,6 +3313,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("World Friends Facebook\n👉  / 100090310914821   \n\nCan you read the Russian Alphabet? Let\'s Learn!\n\nHope you enjoy the video! \nAlso, please follow our panels!\n\n\nRU Taya @tae_yeon04.10\nPT Miguel..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLECENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "Kc68RUhF8Eg",
@@ -3143,6 +3359,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("CircuitPython Wiz Library: https://github.com/adafruit/Adafruit_CircuitPython_Wiz\n\nVisit the Adafruit shop online - http://www.adafruit.com\n\n-----------------------------------------\nLIVE CHAT..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKcCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "_eiTelPB56s",
@@ -3186,6 +3405,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Klein: https://amzn.to/3TZHQ3q Bahco: https://amzn.to/3YhaEa4 SK: https://amzn.to/3Y4BIIj Workpro: https://amzn.to/3ZUXfWr\nOur lifetime worth of *TOOL RANKINGS* https://torquetestchannel.etsy.com/l..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJ0CENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "0mcING0Zdis",
@@ -3229,6 +3451,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Das ganze Abschiedskonzert im \"Goldener Schluss\" Box-Set:\nhttps://tp4l.de\n\n►►TRAILERPARK:◄◄\nhttp://www.facebook.com/trailerpark"),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJMCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "6o5RprIJmfA",
@@ -3272,6 +3497,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Today we tour an Industrial diamond manufacturing facility, that makes real diamonds right here in the USA. Utah to be exact. US Synthetic uses massive presses the size of a car to smash diamond..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIkCENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "MHiH9x1n7Do",
@@ -3315,6 +3543,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("How I Made “Just Can’t Stop” - Marshmello Music Production Breakdown\nListen to \"Just Can\'t Stop\" on my new EP \"The R♾\u{fe0f}ts\":  https://marshmello.ffm.to/theroots\n\nOfficial Marshmello..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CP8BENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "DzBB7izZnZk",
@@ -3358,6 +3589,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("한(HAN) \"Hold my hand\" | [Stray Kids(스트레이 키즈) : SKZ-PLAYER(슼즈 플레이어)]\n\nListen to \"合 (HOP)\" now💦\nhttps://Stray-Kids.lnk.to/HOP\n\nListen to \"Walkin On Water (Remixes)\"..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CPUBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "MB1S8soDTn4",
@@ -3401,6 +3635,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("STARSHIP SQUARE (Domestic) : https://bit.ly/3HtQ7GF\nSTARSHIP SQUARE (Global) : https://bit.ly/3JWPxm0\nIVE US EXCLUSIVE STORE : https://shop.ive-starship.com/  \n\nIVE X (Twitter)\n: https://twitter.co..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COsBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "BICoukMrTJo",
@@ -3444,6 +3681,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("#LE_SSERAFIM #르세라핌 공식 채널\n#LE_SSERAFIM #르세라핌 OFFICIAL CHANNEL\n\nConnect with LE SSERAFIM:\nOFFICIAL INSTAGRAM https://www.instagram.com/le_sserafim/\nOFFICIAL X (TWITTER)..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("COEBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "1qY64k4dFLQ",
@@ -3487,6 +3727,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("JOHN PARK\'S WORKSHOP LIVE 12/19/24\nProject: Dancing Gnomes\nCircuitPython Parsec\nJPPPoW recap\nProjects\nand more!\n\nVisit the Adafruit shop online - http://www.adafruit.com\n\n--------------------------..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CNcBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "U9MnGYDbhtU",
@@ -3530,6 +3773,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Pods open, eyes shut, feelings on. Love Is Blind is coming to Germany! January 3, only on Netflix.\r\n\r\nWatch on Netflix: https://www.netflix.com/title/81682953\r\n\r\nAbout Netflix:\r\nNetflix is..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CM0BENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "jQy9oyQvpXA",
@@ -3573,6 +3819,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Round Panel Mount Micro SD Card Extender (0:17)\nhttps://www.adafruit.com/product/6070\n\nUSB-C Screw Panel Mount to 4pin JST PH Cable (2:11)\nhttps://www.adafruit.com/product/6071\n\nSnap-In Panel..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CMMBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "NLc24clKRuU",
@@ -3616,6 +3865,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("The first chapter of the manga \"Drama Queen\" has been censored after users complained about its \"insensitive\" themes including a scene mocking gender neutral terms.\n\nMerch: https://uwumarket.us/col..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CLkBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "ZO_MHVDiQZc",
@@ -3659,6 +3911,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("DREiNACHTEN EP STREAMEN► https://wtw.lnk.to/dreinachten\nALBUM JETZT VORBESTELLEN► https://schlussmitlustig.shop/\nTiCKETS ZUR ARENA TOUR 2025 BESTELLEN► http://finch-live.de/\nKANAL ABONNiEREN..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CK8BENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "kNZAnOQ8Y4w",
@@ -3702,6 +3957,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("DREiNACHTEN EP STREAMEN► https://wtw.lnk.to/dreinachten\nALBUM JETZT VORBESTELLEN► https://schlussmitlustig.shop/\nTiCKETS ZUR ARENA TOUR 2025 BESTELLEN► http://finch-live.de/\nKANAL ABONNiEREN..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CKUBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "usMaoeE1gKE",
@@ -3745,6 +4003,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("DREiNACHTEN EP STREAMEN► https://wtw.lnk.to/dreinachten\nALBUM JETZT VORBESTELLEN► https://schlussmitlustig.shop/\nTiCKETS ZUR ARENA TOUR 2025 BESTELLEN► http://finch-live.de/\nKANAL ABONNiEREN..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJsBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "PcnWneULGAQ",
@@ -3788,6 +4049,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Go to https://ground.news/ltt to get 50% off the Ground News Vantage plan. Outsmart algorithms and optimize the way you read the news.\n\nCheckout MSI’s laptops deals at https://msi.gm/S621A5A8..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CJEBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "X6sbHrfIcYI",
@@ -3831,6 +4095,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("From small clubs to the world’s biggest stages – Avicii took the world by storm with Levels. Discover Tim Bergling\'s story and see where it all began in the documentary Avicii - I’m Tim..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CIcBENwwIhMInfL4orPDigMVbHR6BR25GwwEMgZnLWhpZ2haD0ZFc3Vic2NyaXB0aW9uc5oBBwi3ARDw8AU="),
+      )),
     ),
     VideoItem(
       id: "pDMVpVXDfbg",
@@ -3874,6 +4141,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("► Komm auf meine Tour: https://bausa-tickets.com\n\n►VIDEO\nAbonniere Bausa auf YouTube, um kein neues Video zu verpassen: http://smarturl.it/BAUSA_YouTube \n\n►BAUSA IM NETZ\nTikTok: https://www.t..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CH0Q3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "kf9e1o7rUeo",
@@ -3917,6 +4187,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("How far would you go to live forever - or even just slow down the aging process? This startling documentary by Chris Smith (Fyre, 100 Foot Wave) is told through intimate access to Bryan Johnson,..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CHMQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "PUZBEpPffV4",
@@ -3960,6 +4233,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Music video by The Weeknd, Anitta performing São Paulo (The Making of \'São Paulo\' | Vevo Footnotes).© 2024 The Weeknd XO Music ULC, marketed by Republic Records, a division of UMG Recordings, Inc."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CGkQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "-hlwlML6pEg",
@@ -4003,6 +4279,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("So yeah, the MrBeast Beast Games are wilder than you think - I have NEVER seen Tech like this just to make ONE YOUTUBE VIDEO\n\nI spend a LOT of time trying to make my videos as concise, polished..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CF8Q3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "gs8qfL9PNac",
@@ -4046,6 +4325,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Watch Beast Games now on Prime Video: https://unfur.ly/BeastGames\nThank you to @MoneyLion for partnering with me on Beast Games. You can enter the MoneyLion Beast Games Giveaway where over..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CFUQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "nUUr_UkTrVE",
@@ -4089,6 +4371,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("In 2025 go inside the story of the Dallas Cowboys owner, president and general manager Jerry Jones risked everything for a chance at transforming and leading the franchise to three NFL titles..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CEsQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "4OVJekZzNyo",
@@ -4132,6 +4417,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("This week\'s EYE ON NPI is an EYE ON A PI - it\'s the Raspberry Pi Compute Module 5 (https://www.digikey.com/en/product-highlight/r/raspberry-pi/raspberry-pi-compute-module-5), the latest update..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CEEQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "YYCtqaP8aw4",
@@ -4175,6 +4463,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("The hush-hush news from Adafruit in Industry City, Brooklyn, New York. Broadcast December 18, 2024\n\nThese are items or concept products that may/might/could be introduced into the Adafruit..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CDcQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "HJcvJjTh1gU",
@@ -4218,6 +4509,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("The wonderful world of Python on hardware! Episode 301 (December 18, 2024). This is our weekly Python video highlights! Ladyada and PT review the Python on hardware news of the week.\n\nThe news..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CC0Q3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "5J9yh1i0sog",
@@ -4261,6 +4555,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Try out Proton Mail, the secure email that protects your privacy: https://proton.me/mail/TheLinuxEXP\n\n👏 SUPPORT THE CHANNEL:\nGet access to:\n- a Daily Linux News show\n- a weekly patroncast..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CCMQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
     VideoItem(
       id: "ybzJy_jdJgA",
@@ -4304,6 +4601,9 @@ Paginator(
       is_upcoming: false,
       short_description: Some("Gabriel “Fluffy” Iglesias’s new stand-up special, LEGEND OF FLUFFY, will premiere globally on January 7, 2025!\n\nIn Gabriel Iglesias: Legend of Fluffy (which marks his 27th year in comedy!),..."),
       is_members_only: false,
+      watch_link: Some(WatchLink(
+        click_tracking_params: Some("CBkQ3DAiEwid8viis8OKAxVsdHoFHbkbDAQyBmctaGlnaFoPRkVzdWJzY3JpcHRpb25zmgEHCLcBEPDwBQ=="),
+      )),
     ),
   ],
   ctoken: Some("4qmFsgKSARIPRkVzdWJzY3JpcHRpb25zGmJDR1Y2UUc5d1QwUjNkMnR4U1dkM1NYcGZWM2QxZDFsUk1Vb3lkbWhuU1hsR1VXOUhRMUJFY0d0TWMwZEZaM1ExV1c1d1MyVldPWEZhUlhCdVVWUnBVVUV3YUd6SUJnQSUzRJoCGmJyb3dzZS1mZWVkRkVzdWJzY3JpcHRpb25z"),

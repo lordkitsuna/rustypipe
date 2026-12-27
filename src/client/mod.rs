@@ -244,6 +244,9 @@ struct YTContext<'a> {
     /// only used on desktop
     #[serde(skip_serializing_if = "Option::is_none")]
     request: Option<RequestYT>,
+    /// only used on desktop, for a request that follows a clicked link
+    #[serde(skip_serializing_if = "Option::is_none")]
+    click_tracking: Option<ClickTracking<'a>>,
     /// only used for the embedded player
     #[serde(skip_serializing_if = "Option::is_none")]
     third_party: Option<ThirdParty<'a>>,
@@ -332,6 +335,12 @@ impl Default for RequestYT {
             internal_experiment_flags: vec![],
         }
     }
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ClickTracking<'a> {
+    click_tracking_params: &'a str,
 }
 
 #[derive(Clone, Debug, Serialize, Default)]
@@ -2205,8 +2214,7 @@ impl RustyPipeQuery {
         ctype: ClientType,
         localized: bool,
         visitor_data: &'a str,
-        page: Option<&str>,
-        client_screen: Option<&'a str>,
+        page: WebPage<'a>,
     ) -> YTContext<'a> {
         let (hl, gl) = if localized {
             (self.opts.lang, self.opts.country)
@@ -2220,8 +2228,8 @@ impl RustyPipeQuery {
             ClientType::Desktop => YTContext {
                 client: ContextClient::Browser(Box::new(browser::BrowserClientInfo::new(
                     &browser_profile(),
-                    page.unwrap_or("/"),
-                    client_screen,
+                    page.path.unwrap_or("/"),
+                    page.client_screen,
                     self.client.get_client_version(ctype).await,
                     visitor_data,
                     hl,
@@ -2230,6 +2238,9 @@ impl RustyPipeQuery {
                 request: Some(RequestYT {
                     consistency_token_jars: Some(self.consistency_token_jars()),
                     ..RequestYT::default()
+                }),
+                click_tracking: page.click_tracking_params.map(|params| ClickTracking {
+                    click_tracking_params: params,
                 }),
                 user: User::default(),
                 third_party: None,
@@ -2249,6 +2260,7 @@ impl RustyPipeQuery {
                 }
                 .into(),
                 request: Some(RequestYT::default()),
+                click_tracking: None,
                 user: User::default(),
                 third_party: None,
             },
@@ -2267,6 +2279,7 @@ impl RustyPipeQuery {
                 }
                 .into(),
                 request: Some(RequestYT::default()),
+                click_tracking: None,
                 user: User::default(),
                 third_party: None,
             },
@@ -2286,6 +2299,7 @@ impl RustyPipeQuery {
                 }
                 .into(),
                 request: Some(RequestYT::default()),
+                click_tracking: None,
                 user: User::default(),
                 third_party: Some(ThirdParty {
                     embed_url: YOUTUBE_TV_URL,
@@ -2308,6 +2322,7 @@ impl RustyPipeQuery {
                 }
                 .into(),
                 request: None,
+                click_tracking: None,
                 user: User::default(),
                 third_party: None,
             },
@@ -2328,6 +2343,7 @@ impl RustyPipeQuery {
                 }
                 .into(),
                 request: None,
+                click_tracking: None,
                 user: User::default(),
                 third_party: None,
             },
@@ -2348,6 +2364,7 @@ impl RustyPipeQuery {
                 }
                 .into(),
                 request: None,
+                click_tracking: None,
                 user: User::default(),
                 third_party: None,
             },
@@ -2860,13 +2877,7 @@ impl RustyPipeQuery {
         };
 
         let context = self
-            .get_context(
-                ctype,
-                !ctx_src.unlocalized,
-                &visitor_data,
-                ctx_src.page,
-                ctx_src.client_screen,
-            )
+            .get_context(ctype, !ctx_src.unlocalized, &visitor_data, ctx_src.page)
             .await;
         let req_body = QBody { context, body };
 
@@ -3141,7 +3152,7 @@ impl RustyPipeQuery {
         };
 
         let context = self
-            .get_context(ctype, true, &visitor_data, None, None)
+            .get_context(ctype, true, &visitor_data, WebPage::default())
             .await;
         let req_body = QBody { context, body };
 
@@ -3180,11 +3191,18 @@ struct MapRespOptions<'a> {
     artist: Option<ArtistId>,
     unlocalized: bool,
     session_po_token: Option<PoToken>,
-    /// The page a desktop WEB request is made from (`/watch?v=…`);
-    /// `None` is the home page.
-    page: Option<&'a str>,
-    /// `context.client.clientScreen` of a desktop WEB request
+    page: WebPage<'a>,
+}
+
+/// What a desktop WEB request states about the page that makes it
+#[derive(Clone, Copy, Debug, Default)]
+struct WebPage<'a> {
+    /// The page's path (`/watch?v=…`); `None` is the home page.
+    path: Option<&'a str>,
+    /// `context.client.clientScreen`
     client_screen: Option<&'a str>,
+    /// `context.clickTracking.clickTrackingParams` of the clicked link
+    click_tracking_params: Option<&'a str>,
 }
 
 #[allow(clippy::needless_lifetimes)]
@@ -3383,7 +3401,7 @@ mod tests {
         let cookie = UserAuthCookie::new(USER_COOKIE).unwrap();
         let query = rp.query().user_auth_cookie(&cookie).authenticated();
         let context = query
-            .get_context(ClientType::Desktop, true, "visitor", None, None)
+            .get_context(ClientType::Desktop, true, "visitor", WebPage::default())
             .await;
         let body = QBody {
             context,
@@ -3426,10 +3444,14 @@ mod tests {
     async fn only_the_player_context_has_a_client_screen() {
         let rp = offline_client().await;
         let query = rp.query();
-        let page = Some("/watch?v=dQw4w9WgXcQ");
         for (client_screen, expected) in [(None, None), (Some("WATCH"), Some("WATCH"))] {
+            let page = WebPage {
+                path: Some("/watch?v=dQw4w9WgXcQ"),
+                client_screen,
+                ..WebPage::default()
+            };
             let context = query
-                .get_context(ClientType::Desktop, true, "visitor", page, client_screen)
+                .get_context(ClientType::Desktop, true, "visitor", page)
                 .await;
             let context = serde_json::to_value(&context).unwrap();
             let client = &context["client"];
@@ -3444,10 +3466,35 @@ mod tests {
         }
     }
 
+    /// `clickTracking` follows `request` (capture 2026-12-27) and is left out
+    /// if the request follows no link.
+    #[tokio::test]
+    async fn the_clicked_link_is_the_last_part_of_the_context() {
+        let rp = offline_client().await;
+        let query = rp.query();
+        for (click_tracking_params, expected_end) in [
+            (
+                Some("click"),
+                r#""internalExperimentFlags":[]},"clickTracking":{"clickTrackingParams":"click"}}"#,
+            ),
+            (None, r#""internalExperimentFlags":[]}}"#),
+        ] {
+            let page = WebPage {
+                click_tracking_params,
+                ..WebPage::default()
+            };
+            let context = query
+                .get_context(ClientType::Desktop, true, "visitor", page)
+                .await;
+            let json = serde_json::to_string(&context).unwrap();
+            assert!(json.ends_with(expected_end), "{json}");
+        }
+    }
+
     /// `context.request` of a desktop query, as JSON text
     async fn request_context(query: &RustyPipeQuery) -> String {
         let context = query
-            .get_context(ClientType::Desktop, true, "visitor", None, None)
+            .get_context(ClientType::Desktop, true, "visitor", WebPage::default())
             .await;
         serde_json::to_string(&context.request).unwrap()
     }

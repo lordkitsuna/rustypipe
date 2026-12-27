@@ -9,7 +9,7 @@ use super::{
     ImageViewOverlay, PhMetadataView, ThumbnailBadges, Thumbnails,
 };
 use crate::{
-    model::{Channel, ChannelItem, ChannelTag, PlaylistItem, VideoItem, YouTubeItem},
+    model::{Channel, ChannelItem, ChannelTag, PlaylistItem, VideoItem, WatchLink, YouTubeItem},
     param::Language,
     serializer::{
         text::{AttributedText, Text, TextComponent},
@@ -133,6 +133,10 @@ pub(crate) struct VideoRenderer {
     pub detailed_metadata_snippets: Option<Vec<DetailedMetadataSnippet>>,
     /// Release date for upcoming videos
     pub upcoming_event_data: Option<UpcomingEventData>,
+    /// The link to the video
+    #[serde(default)]
+    #[serde_as(as = "DefaultOnError")]
+    pub navigation_endpoint: Option<WatchCommand>,
 }
 
 /// Short video item
@@ -203,6 +207,51 @@ pub(crate) struct LockupViewModel {
     pub content_type: LockupContentType,
     pub content_image: ContentImage,
     pub metadata: LockupViewModelMetadata,
+    /// What a click on the item does
+    #[serde(default)]
+    #[serde_as(deserialize_as = "DefaultOnError")]
+    pub renderer_context: Option<LockupRendererContext>,
+}
+
+/// `{"commandContext": {"onTap": {"innertubeCommand": {...}}}}`
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LockupRendererContext {
+    pub command_context: LockupCommandContext,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LockupCommandContext {
+    pub on_tap: LockupOnTap,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LockupOnTap {
+    pub innertube_command: WatchCommand,
+}
+
+/// A command that opens a video's watch page
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WatchCommand {
+    pub click_tracking_params: Option<String>,
+    /// Absent if the command opens something else, e.g. a Short
+    pub watch_endpoint: Option<WatchCommandEndpoint>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct WatchCommandEndpoint {
+    pub player_params: Option<String>,
+}
+
+impl WatchCommand {
+    fn into_watch_link(self) -> Option<WatchLink> {
+        self.watch_endpoint
+            .map(|endpoint| WatchLink::new(endpoint.player_params, self.click_tracking_params))
+    }
 }
 
 #[derive(Default, Debug, Deserialize)]
@@ -255,6 +304,10 @@ pub(crate) struct PlaylistVideoRenderer {
     pub thumbnail_overlays: Vec<TimeOverlay>,
     /// Release date for upcoming videos
     pub upcoming_event_data: Option<UpcomingEventData>,
+    /// The link to the video
+    #[serde(default)]
+    #[serde_as(as = "DefaultOnError")]
+    pub navigation_endpoint: Option<WatchCommand>,
 }
 
 /// Playlist displayed in search results
@@ -635,6 +688,9 @@ impl<T> YouTubeListMapper<T> {
             is_short,
             is_upcoming: video.upcoming_event_data.is_some(),
             is_members_only: video.badges.is_members_only(),
+            watch_link: video
+                .navigation_endpoint
+                .and_then(WatchCommand::into_watch_link),
             short_description: video
                 .detailed_metadata_snippets
                 .and_then(|snippets| snippets.into_iter().next().map(|s| s.snippet_text))
@@ -669,6 +725,7 @@ impl<T> YouTubeListMapper<T> {
             is_short: true,
             is_upcoming: false,
             is_members_only: false,
+            watch_link: None,
             short_description: None,
         }
     }
@@ -702,6 +759,7 @@ impl<T> YouTubeListMapper<T> {
                 is_short: true,
                 is_upcoming: false,
                 is_members_only: false,
+                watch_link: None,
                 short_description: None,
             })
         } else {
@@ -761,6 +819,9 @@ impl<T> YouTubeListMapper<T> {
             is_short: video.thumbnail_overlays.is_short(),
             is_upcoming: video.upcoming_event_data.is_some(),
             is_members_only: false,
+            watch_link: video
+                .navigation_endpoint
+                .and_then(WatchCommand::into_watch_link),
             short_description: None,
         }
     }
@@ -905,6 +966,12 @@ impl<T> YouTubeListMapper<T> {
                     is_short: false,
                     is_upcoming,
                     is_members_only,
+                    watch_link: lockup.renderer_context.and_then(|ctx| {
+                        ctx.command_context
+                            .on_tap
+                            .innertube_command
+                            .into_watch_link()
+                    }),
                     short_description: None,
                 }))
             }
@@ -1232,6 +1299,43 @@ mod tests {
             (Some(185), false, false)
         );
         assert!(!is_live && !is_upcoming);
+    }
+
+    /// The link of a lockup is the command its click runs (captures 2026-12-24
+    /// and 2026-12-27: `get_watch` repeats both values).
+    #[test]
+    fn a_lockup_link_carries_its_click_values() {
+        let link = |command: &str| {
+            let context =
+                format!(r#"{{"commandContext": {{"onTap": {{"innertubeCommand": {command}}}}}}}"#);
+            let context: LockupRendererContext = serde_json::from_str(&context).unwrap();
+            context
+                .command_context
+                .on_tap
+                .innertube_command
+                .into_watch_link()
+        };
+        assert_eq!(
+            link(
+                r#"{"clickTrackingParams": "click",
+                "watchEndpoint": {"videoId": "aaaaaaaaaaa", "playerParams": "player"}}"#
+            ),
+            Some(WatchLink::new(
+                Some("player".to_owned()),
+                Some("click".to_owned())
+            ))
+        );
+        // Most links have no `playerParams`
+        assert_eq!(
+            link(
+                r#"{"clickTrackingParams": "click", "watchEndpoint": {"videoId": "aaaaaaaaaaa"}}"#
+            ),
+            Some(WatchLink::new(None, Some("click".to_owned())))
+        );
+        assert_eq!(
+            link(r#"{"clickTrackingParams": "click", "reelWatchEndpoint": {}}"#),
+            None
+        );
     }
 
     /// rustpiped patch: a lockup video with `rows` as its metadata rows.

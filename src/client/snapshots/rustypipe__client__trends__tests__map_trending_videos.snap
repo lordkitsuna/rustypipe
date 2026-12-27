@@ -45,6 +45,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Thank you to Undeniably Dairy for sponsoring this video! Check them out! http://www.bit.ly/UDMrBeast\n\nI challenged six YouTubers to compete for $1,000,000!\n\nSUBSCRIBE OR YOU\'LL HAVE BAD LUCK..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKwEENwwGAAiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "8TzH0ayIcdo",
@@ -88,6 +91,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Get Honey for FREE today ▸ https://joinhoney.com/wendigoon\nHoney finds coupons with one click. Thanks to Honey for sponsoring!\n\nMy Links\n\nSecond channel/ Wendigang: https://www.youtube.com/channe..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKgEENwwGAEiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "s9PzYuVwCSE",
@@ -131,6 +137,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Lyrical Lemonade Presents\nLil Yachty - Poland (Official Music Video)\n\nDirected & Edited by Cole Bennett\nSong Produced by F1LTHY\n\nDirector of Photography - Franklin Ricart\nColorist - Loren White..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKQEENwwGAIiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "y8qhSduN6sk",
@@ -174,6 +183,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Scott plays The Sims 2 Pets without a caps lock key.\n\nTwitter: https://www.twitter.com/ScottTheWoz\r\nFacebook: https://www.facebook.com/ScottTheWoz/\r\nInstagram: https://www.instagram.com/scottthewoz..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJIDENwwGAAiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "U9HAaHc3wnc",
@@ -217,6 +229,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Meet Iono, an influencer, streamer, and Gym Leader who specializes in Electric-type Pokémon ⚡\u{fe0f}\n\nCan you guess Iono’s partner Pokémon? 🤔\n\nPre-order Pokémon Scarlet & Pokémon Violet..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CI4DENwwGAEiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "MBzi6hRrkww",
@@ -260,6 +275,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("In honor of US Hispanic Heritage Month, today’s animated video Doodle celebrates the life and legacy of American “Nuyorican” musician and internationally-renowned entertainer, Tito Puente...."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIoDENwwGAIiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "DvkTX-AquQo",
@@ -303,6 +321,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("SUBSCRIBE OR YOU\'LL HAVE BAD LUCK\n\nCHECK OUT THESE CHANNELS OR ELSE\n\nFA 92\nhttps://www.youtube.com/watch?v=oaUH-nAg6UU\n\nRM Media\nhttps://www.youtube.com/watch?v=DFG-vaT0qgk\n\nThe Dodo\nhttps://cdn.jw..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIYDENwwGAMiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "T-8fCPT-ZKI",
@@ -346,6 +367,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("DDG ft. Offset - Bulletproof Maybach (Official Music Video)\n\n\"It\'s Not Me It\'s You\" available at: https://DDG.lnk.to/ItsNotMeItsYou \n\nFollow DDG:\nhttps://twitter.com/pontiacmadeddg \nhttps://www.fac..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIIDENwwGAQiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "dFlDRhvM4L0",
@@ -389,6 +413,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("オープニング・テーマ\n米津玄師\u{3000}「KICK BACK」 Kenshi Yonezu – KICK BACK\n作詞・作曲\u{3000}米津玄師\n\u{3000}\u{3000}\u{3000}編曲\u{3000}米津玄師\u{3000}常田大希 (King Gnu / millennium..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CP4CENwwGAUiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "G9W8CSckzAc",
@@ -432,6 +459,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: None,
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CPoCENwwGAYiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "PuOUI2kwftA",
@@ -475,6 +505,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("The video you have all been waiting for is here! Our wedding vlog! We had so many people who filmed and helped make this video happen. Dakota and I were so excited to spend the weekend in Californi..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CPYCENwwGAciEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "lkOGhJX6LKU",
@@ -518,6 +551,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Tens of millions of older Americans are about to get what may be the biggest raise of their lifetimes.\n\nStay in the know with WPRI 12 News. Local news, weather, sports, and award winning investigat..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CPICENwwGAgiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "zkvIzKwzYNc",
@@ -561,6 +597,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Kep1er 3rd Mini Album ‘TROUBLESHOOTER\' \n2022.10.13 THU 6PM (KST)\n\nKep1er Official \nInstagram : https://www.instagram.com/official.kep1er/\nTwitter : https://twitter.com/official_kep1er\nFacebook..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CO4CENwwGAkiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "foMQG_Bpcag",
@@ -604,6 +643,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Go to http://audible.com/dylanisintrouble or text \'dylanisintrouble\' to 500 500 to get your free 30 day trial!\n\nTwitter: https://twitter.com/theDMatthews\nInstagram: https://www.instagram.com/neat_d..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("COoCENwwGAoiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "iquXFFSEKyE",
@@ -647,6 +689,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Stream \"Do It Again\" now: https://nlechoppax2rare.lnk.to/doitagain\n\nWEBSITE: HERBS \nhttps://www.nlehealthandwellness.com 💜\nWEBSITE: MERCH\nhttps://www.nlehealthandwellness.com/new-collection..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("COYCENwwGAsiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "ijj_hheGEi0",
@@ -690,6 +735,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("QUEEN rediscovered track featuring Freddie Mercury ‘FACE IT ALONE’ arrives as digital single release Thursday October 13\nPrecedes arrival of Queen ‘The Miracle Collector’s Edition’..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("COICENwwGAwiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "nwMxp7mRbx4",
@@ -733,6 +781,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Not all fairy tales end with a happily ever after. Premieres November 30th on Dropout. FAQ here: https://bit.ly/D20NeverafterFAQ\n\nWelcome to Dimension 20, Dropout.tv\'s anthology actualplay..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CN4CENwwGA0iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "7IGD5URBGZ8",
@@ -776,6 +827,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Valentina  @Basic Valentina \n\nInstagram: https://www.instagram.com/basicvalent...\nTikTok: https://vm.tiktok.com/ZM8Gsmm4B/\nYouTube: https://youtube.com/channel/UCQxnOdDS...\n\nJayco  @Jaycoset..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CNoCENwwGA4iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "eKAIQDxai9Y",
@@ -819,6 +873,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("I remade these Minecraft mobs into Rainbow Friends characters! Check them out and let us know which one was your favorite! \n\n✅ SUBSCRIBE TO Kipper ► https://www.youtube.com/channel/UCoRDf_M8ljQ..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CNYCENwwGA8iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "5sRVxb2wkGM",
@@ -862,6 +919,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("We See It? We Buy It! NO EXCEPTIONS\n💃 GET OUR NEW LIMITED WAIFU CUPS 👉🏻 https://bit.ly/coldoneswaifu\n🌈 Get 10% OFF OUR CLOTHES with code \"COLDONES\"  👉🏻 https://bit.ly/coolshirtzz..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CNICENwwGBAiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "9gbScp1JVN4",
@@ -905,6 +965,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("At least watch the last 5 minutes :)  Btw You can thrift my picks at https://thredup.com/x/micarah and use my code MICARAH for an extra 30% off and free shipping on your first order(Offer expires..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CM4CENwwGBEiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "qRao6FARFRo",
@@ -948,6 +1011,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Welcome to the team, Harbor.\n\nHailing from the coast of India, this new Controller Agent commands a mix of tide and torrent to shield allies and pummel opponents.\n\nMade in partnership with..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CMoCENwwGBIiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "F8sGGKxSYNM",
@@ -991,6 +1057,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("ESPN MMA’s Brett Okamoto speaks with Charles Oliveira about his lightweight title fight against Islam Makhachev at UFC 280 in Abu Dhabi.\n\n#UFC #UFC280 #Oliveira\n✔ For more UFC, sign up..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CMYCENwwGBMiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "ZnQP13rYpUY",
@@ -1034,6 +1103,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Lokisla By Tivi Gunz, Rochy RD, Harryson, Onguito Wa, El Perrote Wz\nDisponible Ya: https://lnk.to/Lokisla\nProd By Zunna / Directed By Izy Films, R14 Films\n\nSubscribete: \nhttps://lnk.to/TiviGunz..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CMICENwwGBQiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "WArWsWRmdJw",
@@ -1077,6 +1149,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Toast, Sykkuno and Valkyrae test their Among Us knowledge in a brand new way to play Among Us, Among Us GeoGuessr.\n\nSubscribe to Disguised Toast! ►http://bit.ly/1cRxhZa\n\nWatch me Live on..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CL4CENwwGBUiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "wP9zsx04fWY",
@@ -1120,6 +1195,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("We’re coming. Tour’s coming. Album’s coming. Tom’s coming. \nTickets for the world tour go on sale starting Monday, 10/17 at 10am local\nNew Single EDGING out on 10/14\nEverything coming..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CLoCENwwGBYiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "Wz0Gb4_Q5rM",
@@ -1163,6 +1241,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Mariners vs. Astros full game highlights from 10/11/22, presented by @Chevrolet \r\n\r\nCheck out http://MLB.com/video for more!\r\n\r\nAbout MLB.com: About MLB.com: Baseball Commissioner Allan H...."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CLYCENwwGBciEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "ICULY_gTngs",
@@ -1206,6 +1287,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Head to http://squarespace.com/schaffrillas to save 10% off your first purchase of a website or domain. Thanks to Squarespace for sponsoring this video!\n\nSchaff and the MCU are drifting apart...."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CLICENwwGBgiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "bunhaERjxmE",
@@ -1249,6 +1333,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Please *boop* the like button if you enjoy the video! :)\nEmpires SMP is a 1.19 vanilla Minecraft server with some other fun Minecraft Youtubers! Each player chooses a biome to rule over and..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CK4CENwwGBkiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "tDhfNCUqZDs",
@@ -1292,6 +1379,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Produced by EMRLD\nhttps://instagram.com/emrldbeats?igshid=YmMyMTA2M2Y=\n\nPre-Save “The Club Godfather” now: https://bandmanrill.lnk.to/ClubGodfather\n\nFollow BandmanRill & Sha Ek\nhttps://www.inst..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKoCENwwGBoiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "MEZe4chAeZA",
@@ -1335,6 +1425,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("PATREON📺: http://Patreon.com/Yaboyroshi\nCHECK OUT OUR MERCH 👕: http://www.yaboyroshi.com\nGAMING CHANNEL: http://youtube.com/ybrszn\nJOIN THE DISCORD! https://discord.gg/6gAg8Vh\nFOLLOW..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKYCENwwGBsiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "NMA_isZYsYQ",
@@ -1378,6 +1471,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Provided to YouTube by Sony Music Labels Inc.\n\nKICK BACK · Kenshi Yonezu\n\nKICK BACK\n\n℗ 2022 Sony Music Labels Inc.\n\nReleased on: 2022-10-12\n\nArranger: Daiki Tsuneta\nComposer, Lyricist: Tsunku..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKICENwwGBwiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "qe6Oy8oEOhI",
@@ -1421,6 +1517,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("It’s Day 2 of October Amazon Prime Day Early Access 2022!! Here are the best deals on Laptops, TV’s, Smart Home & Apple Deals!\n👇🏼 ALL DEAL LINKS ARE FEATURED IN THE DESCRIPTION BELOW..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJ4CENwwGB0iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "odWKEfp2QMY",
@@ -1464,6 +1563,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("“THE LONELIEST” – New single by Måneskin \nListen & Download THE LONELIEST: https://maneskinofficial.lnk.to/THELONELIEST\n\nFollow Måneskin:\nInstagram - https://www.instagram.com/maneskinoffic..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJoCENwwGB4iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "BRb4U99OU80",
@@ -1507,6 +1609,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("meet M3GAN. your new best friend.\n\nM3GAN - official trailer\nonly in theaters january 13\n\nFrom the most prolific minds in horror—James Wan, the filmmaker behind the Saw, Insidious and The..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJYCENwwGB8iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "F-7rQBY8uIQ",
@@ -1550,6 +1655,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Music video by Lil Baby performing Heyy. Quality Control Music/Motown Records; © 2022 Quality Control Music, LLC, under exclusive license to UMG Recordings, Inc.\n\nhttp://vevo.ly/IFLIVM"),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJICENwwGCAiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "3sPxvgrKwEg",
@@ -1593,6 +1701,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("🤖 Install Mech Arena for FREE here on Mobile and PC ✅ https://clik.cc/87hRz and get a special starter pack to help kickstart your game! ⭐\n\nThis Hero Tier list is based on my competitive..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CI4CENwwGCEiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "_akEYecFdyM",
@@ -1636,6 +1747,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Ashe main\n\n\n►zan clan meme merch\nhttps://crowdmade.com/collections/zanny\n►Kirin & Miro shirts and hoodies\nhttps://projectorochi.com/collections/originals\n\n►My things\nTwitch: https://www.twitc..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIoCENwwGCIiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "6MKcY5wTcpY",
@@ -1679,6 +1793,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("LEE CHAE YEON (이채연) - HUSH RUSH MV\n\nLEE CHAE YEON(이채연) 1st Mini Album \"HUSH RUSH\" has been released.\n\n이채연의 첫 미니 앨범 \'HUSH RUSH\'는 고성에 갇힌 뱀파이어가..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIYCENwwGCMiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "xIeYK9w03i4",
@@ -1722,6 +1839,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("第1話 エンディング・テーマ\nVaundy 「CHAINSAW BLOOD」\n作詞・作曲・編曲  Vaundy\n(SDR / Sony Music Labels Inc.)\n\n楽曲配信リンク：https://lnk.to/CHAINSAW_BLOOD\n\n2022年10..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIICENwwGCQiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "s4y_kzpCthQ",
@@ -1765,6 +1885,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Get \"Back In Uni\"  by BLAQBONEZ here: https://Blaqbonez.lnk.to/BackInUniOM\n\n#Blaqbonez #BackInUni #YoungPreacher\n\nFollow Blaqbonez On: \nFacebook: https://bit.ly/2GuhhPj \nTwitter: http://twitter.com..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CP4BENwwGCUiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "_SKVFtLtJws",
@@ -1808,6 +1931,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Charli D\'Amelio and Mark Ballas Jazz (Week 4) | Dancing With The Stars on Disney+\nSubscribe: @charli d\'amelio \nWatch next: Charli D\'Amelio and Mark Ballas Rumba (Week 3) | Dancing With The..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CPoBENwwGCYiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "BtJPMqyhj_M",
@@ -1851,6 +1977,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("#MoneyMan  #ArmedNDangerous #EMPIRE\n\n\n\nOfficial Video by Money Man - \"Armed & Dangerous\"  © 2022 Black Circle / EMPIRE"),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CPYBENwwGCciEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "rge0deYBVv0",
@@ -1894,6 +2023,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("It’s October Amazon Prime Day Early Access 2022!! Here are the best deals on Laptops, TV’s, Smart Home & Apple Deals!\n👇🏼 ALL DEAL LINKS ARE FEATURED IN THE DESCRIPTION BELOW 👇🏼..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CPIBENwwGCgiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "luXUJ9LJcy0",
@@ -1937,6 +2069,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Sights and sounds from the sideline of the Dallas Cowboys game vs the Los Angele Rams, at SoFi Stadium.\n\nSubscribe to the Dallas Cowboys YouTube Channel: https://bit.ly/2L07gMO\nFor more Cowboys..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CO4BENwwGCkiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "avUEfUTGbhM",
@@ -1980,6 +2115,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Welding a set of quick change ears on an excavator bucket, then using that bucket to dig a pond and do some tree work."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("COoBENwwGCoiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "bqEgXmTU2SI",
@@ -2023,6 +2161,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("NEW 5-5-5 ACE PARAGON - The Goliath Doomship! BTD6 / Bloons TD 6 - update 33.0 is out for real, and here is my first look at the new paragon on the new map(s)! The goliath doomship has lots..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("COYBENwwGCsiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "xhYj9JJnLHM",
@@ -2066,6 +2207,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("\"It\'s Not Me It\'s You\" available at: https://DDG.lnk.to/ItsNotMeItsYou\n\nFollow My Social Media:\nInstagram: https://instagram.com/ddg\nTwitter: https://twitter.com/pontiacmadeddg\nSnapChat: https://sn..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("COIBENwwGCwiEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "RlbajBvxR0M",
@@ -2109,6 +2253,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Patreon: https://www.patreon.com/cosmonautvarietyhour\r\n\r\nBUY A SHIRT: https://teespring.com/stores/cosmonaut-variety-merch-store\r\n\r\nTwitter: https://twitter.com/cosmovarietyhr"),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CN4BENwwGC0iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "yX_DwPnkycc",
@@ -2152,6 +2299,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("SUBSCRIBE!  \nhttp://goo.gl/3Awmn8\n\nSHOP MY COSMETICS BRAND HERE!\nhttps://jaclyncosmetics.com\n\nSHOP MY JEWELRY BRAND HERE!\nhttps://jaclynroxanne.com\n\nSHOP MY PALETTES & BRUSHES HERE!!\nhttp://morpheb..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CNoBENwwGC4iEwiXi_iUht76AhVM6hEIHfgTB2gyCmctaGlnaC10cnZaCkZFdHJlbmRpbmeaAQcQ8vAFGPkB"),
+    )),
   ),
   VideoItem(
     id: "CtpdMkKvB6U",
@@ -2195,6 +2345,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("hi, I\'m Dream, and this is what I look like.\n\nAfter years of being completely faceless online, I finally decided to do a face reveal.\n\nFollow my socials:\n➽ Twitter - @dream\n➽ Instagram..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CNQBENwwGAAiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "t6fIp7mMJ90",
@@ -2238,6 +2391,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: None,
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CNABENwwGAEiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "dFlDRhvM4L0",
@@ -2281,6 +2437,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("オープニング・テーマ\n米津玄師\u{3000}「KICK BACK」 Kenshi Yonezu – KICK BACK\n作詞・作曲\u{3000}米津玄師\n\u{3000}\u{3000}\u{3000}編曲\u{3000}米津玄師\u{3000}常田大希 (King Gnu / millennium..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CMwBENwwGAIiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "6T67I2w1G2U",
@@ -2324,6 +2483,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Thank you to Undeniably Dairy for sponsoring this video! Check them out! http://www.bit.ly/UDMrBeast\n\nI challenged six YouTubers to compete for $1,000,000!\n\nSUBSCRIBE OR YOU\'LL HAVE BAD LUCK..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CMgBENwwGAMiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "DvkTX-AquQo",
@@ -2367,6 +2529,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("SUBSCRIBE OR YOU\'LL HAVE BAD LUCK\n\nCHECK OUT THESE CHANNELS OR ELSE\n\nFA 92\nhttps://www.youtube.com/watch?v=oaUH-nAg6UU\n\nRM Media\nhttps://www.youtube.com/watch?v=DFG-vaT0qgk\n\nThe Dodo\nhttps://cdn.jw..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CMQBENwwGAQiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "F-7rQBY8uIQ",
@@ -2410,6 +2575,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Music video by Lil Baby performing Heyy. Quality Control Music/Motown Records; © 2022 Quality Control Music, LLC, under exclusive license to UMG Recordings, Inc.\n\nhttp://vevo.ly/IFLIVM"),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CMABENwwGAUiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "atwHMKZ0SLU",
@@ -2453,6 +2621,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Hit Our Website for more info: https://www.85southshow.com/\nGet our custom merchandise: https://85apparelco.com/\nSubscribe To our Channel: bitly.com/85tube \nWATCH KARLOUS\' MILLER\'s COMEDY SPECIAL!..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CLwBENwwGAYiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "Ut68FBnWbAI",
@@ -2496,6 +2667,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("This episode is sponsored by BetterHelp. Take charge of your mental health with 10% off your first month of online therapy at https://betterhelp.com/trypod\nSupport local restaurants from the..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CLgBENwwGAciEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "_Z3QKkl1WyM",
@@ -2539,6 +2713,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("“Show them who we are.” Watch the brand-new trailer for Marvel Studios’ Black Panther: Wakanda Forever, only in theaters November 11.\nGet tickets now: fandango.com/wakandaforever \n\n►..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CLQBENwwGAgiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "nMPCXuvL8EM",
@@ -2582,6 +2759,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Watch this Nintendo Direct: The Super Mario Bros. Movie presentation introducing the world premiere trailer for the upcoming film (no game information will be featured).\n\nSubscribe for more..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CLABENwwGAkiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "SS7HXxy3_2c",
@@ -2625,6 +2805,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("A CNN broadcast is interrupted by breaking news of the Try Guys\' (Mikey Day, Bowen Yang, Andrew Dismukes) response video to Ned Fulmer.\n\nSaturday Night Live. Stream now on Peacock: https://pck.tv/3..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKwBENwwGAoiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "rvInpw0WGLc",
@@ -2668,6 +2851,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Town Hall 15 Is Here! Clash of Clans New Update Available Now!\n\n#clashofclans #townhall15 #newupdate #th15\n\n\nIntroducing Town Hall 15, the most magical Town Hall yet!\n\n● Power up your village..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKgBENwwGAsiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "etV_nxVU6l8",
@@ -2711,6 +2897,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Love \'em or Hate \'em, we all know \'em! Check out all the Wedding Stereotypes!\n► Thanks for subscribing! - http://bit.ly/SubDudePerfect\n► Sail to the Bahamas w/ us on the DUDE PERFECT CRUISE:..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKQBENwwGAwiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "i7ytY9Onf9o",
@@ -2754,6 +2943,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("I met Dream in real life finally... We\'ve been online friends for what feels like my whole life and this is our first time meeting in peson. This was one of the best weeks of my life.\n\nFollow..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CKABENwwGA0iEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "jYSlpC6Ud2A",
@@ -2797,6 +2989,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Stray Kids(스트레이 키즈) \"CASE 143\" M/V \n\n💗Listen to ＜MAXIDENT＞ now!\n⚡http://Stray-Kids.lnk.to/MAXIDENT \n\nStray Kids \"MAXIDENT\"\niTunes & Apple Music: https://stray-kids.lnk.to/MAXID..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJwBENwwGA4iEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "XKRW1zgkCVc",
@@ -2840,6 +3035,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("sup\n____________________\nCheck out my other channel, Sam O\'Nella Vlog!\nhttps://www.youtube.com/channel/UCvayZDkq6wTj5EQtulrpgZA\n\nFollow me on twitter!\nhttps://twitter.com/Sam_ONella\n\nWant a..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJgBENwwGA8iEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "Th_O5kayAM0",
@@ -2883,6 +3081,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Muchas Gracias A Todos Ustedes!\n\nQue Vas A Hacer - Nivel Codiciado X Jose Mejia (Video Oficial)\n\n\nLIKE, COMMENT, SUBSCRIBE!\n\n\nNivel Codiciado IG : https://www.instagram.com/nivelcodiciadooficial/?h..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJQBENwwGBAiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "O-mtWoF8umw",
@@ -2926,6 +3127,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Official video for “Inseparables” by Yahritza Y Su Esencia & Ivan Cornejo\n\nListen & Download “Inseparables” out now: https://yahritza.lnk.to/Inseparables\nAmazon Music - https://yahritza.lnk..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CJABENwwGBEiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "rFO1iqDpMZU",
@@ -2969,6 +3173,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("In this video we go back in time through Minecrafts versions to collect the most illegal items in the game in 100% hardcore! If you enjoyed this video remember to leave a like, it helps ya..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIwBENwwGBIiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "-1vsm5bhoyE",
@@ -3012,6 +3219,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Escucha \"No Se Va\" en tu plataforma favorita: https://bfan.link/no-se-va\nDescubre más de Grupo Frontera aquí: https://bit.ly/GrupoFrontera\nSuscríbete a nuestro canal: https://bit.ly/GrupoFronter..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIgBENwwGBMiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "XQUiabixHzo",
@@ -3055,6 +3265,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("60 minutes. 1 penny. 0 social skills\nGet Honey for FREE today ▸ https://joinhoney.com/ryan\nHoney finds coupons with one click. Thanks to Honey for sponsoring!"),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIQBENwwGBQiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "8TzH0ayIcdo",
@@ -3098,6 +3311,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Get Honey for FREE today ▸ https://joinhoney.com/wendigoon\nHoney finds coupons with one click. Thanks to Honey for sponsoring!\n\nMy Links\n\nSecond channel/ Wendigang: https://www.youtube.com/channe..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CIABENwwGBUiEwiXi_iUht76AhVM6hEIHfgTB2gyBmctaGlnaFoKRkV0cmVuZGluZ5oBBxDy8AUY5AM="),
+    )),
   ),
   VideoItem(
     id: "xkwc5TZmdIs",
@@ -3141,6 +3357,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Watch GloRilla\'s performance of \"F.N.F.\" & \"Tomorrow\" from the 2022 Hip Hop Awards. #HipHopAwards22 #HipHopAwards #GloRilla #BET @theofficialGloRilla @GloRillaVEVO \n\nSUBSCRIBE to #BET! ►►..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CHwQ3DAYFiITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "eJPLiT1kCSM",
@@ -3184,6 +3403,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("John Oliver discusses some of the world’s most prestigious museums, why they contain so many stolen goods, the market that continues to illegally trade antiquities, and a pretty solid blueprint..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CHgQ3DAYFyITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "zwa7NzNBQig",
@@ -3227,6 +3449,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Stream #Tomorrow2\' here: https://GloRilla.lnk.to/Tomorrow2\nPre-save Glorilla’s debut EP out everywhere 11/11: https://GloRilla.lnk.to/ALG\n\nFollow #GloRilla:\nInstagram: https://www.instagram.com/g..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CHQQ3DAYGCITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "BHFcF0zcCgA",
@@ -3270,6 +3495,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("On September 28, Hurricane Ian hit Englewood, Florida, causing heavy flooding, ripping roofs off residents\' houses and leveling buildings, forcing thousands to evacuate.\n\nMerchandise ▶ http://dan..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CHAQ3DAYGSITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "xhYj9JJnLHM",
@@ -3313,6 +3541,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("\"It\'s Not Me It\'s You\" available at: https://DDG.lnk.to/ItsNotMeItsYou\n\nFollow My Social Media:\nInstagram: https://instagram.com/ddg\nTwitter: https://twitter.com/pontiacmadeddg\nSnapChat: https://sn..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CGwQ3DAYGiITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "9YsEQaW0f2c",
@@ -3356,6 +3587,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("It was a highly tense and awkward postgame handshake between Alabama State head coach Eddie Robinson Jr. and Jackson State coach Deion Sanders. And that was just the beginning."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CGgQ3DAYGyITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "m-SB3cpzLUU",
@@ -3399,6 +3633,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("I wanted to share my side of the story...\nJust an explanation/apology I’m sorry for anyone this effected. \nim going to take a break from social media for a bit but I will be back soon!"),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CGQQ3DAYHCITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "TRGHIN2PGIA",
@@ -3442,6 +3679,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Christian Bale breaks down a few of his most iconic characters from \'American Psycho,\' \'The Dark Knight\' Trilogy, \'The Fighter,\' \'The Machinist,\' \'The Big Short,\' \'Vice,\' \'Empire of the Sun,\'..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CGAQ3DAYHSITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "U9HAaHc3wnc",
@@ -3485,6 +3725,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Meet Iono, an influencer, streamer, and Gym Leader who specializes in Electric-type Pokémon ⚡\u{fe0f}\n\nCan you guess Iono’s partner Pokémon? 🤔\n\nPre-order Pokémon Scarlet & Pokémon Violet..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CFwQ3DAYHiITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "4ywb2pXRYZI",
@@ -3528,6 +3771,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("#NowPlaying Quavo & Takeoff \"To The Bone\" Official Visualizer.\n\nStream & Download \"To The Bone\" on \'Only Built for Infinity Links\' Here: http://www.QualityControl.lnk.to/InfinityLinks\n \nShot..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CFgQ3DAYHyITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "wP9zsx04fWY",
@@ -3571,6 +3817,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("We’re coming. Tour’s coming. Album’s coming. Tom’s coming. \nTickets for the world tour go on sale starting Monday, 10/17 at 10am local\nNew Single EDGING out on 10/14\nEverything coming..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CFQQ3DAYICITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "9acxn7qAST4",
@@ -3614,6 +3863,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("The protector of Kanezaka strikes again. Discover the two sides of Kiriko, the loving daughter and the deadly protector.\n\nPlay #Overwatch2 for free today on Windows® PC and Xbox Series X|S,..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CFAQ3DAYISITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "8-tQKwB3RKw",
@@ -3657,6 +3909,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Big Boogie - Backend (Remix) \n\nFind Big Boogie on His Social Media Below\n\nInstagram | https://www.instagram.com/big_boogie_music\nFacebook | https://www.facebook.com/https://www.facebook.com/profile..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CEwQ3DAYIiITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "5HNy7b6bz4g",
@@ -3700,6 +3955,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("I tried out for the NBA G League... and this is how it went! \n\nDownload the brand NEW NBA app and check it out the behind the scenes as I follow my dreams to make it to the league (https://app.link..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CEgQ3DAYIyITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "Uq9gPaIzbe8",
@@ -3743,6 +4001,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Sam Smith \'Unholy\' featuring Kim Petras out now: http://samsmith.world/UnholyID\n\nDirected by Floria Sigismondi\n\nLabel: Capitol Records\nCommissioner: James Hackett\n\nProduction Company: Scheme..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CEQQ3DAYJCITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "78sCR9mwBV4",
@@ -3786,6 +4047,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Man why did Draymond Green hit Jordan Poole that hard 😂😂😂 that man out of control I wonder what happened\n\n\nFOLLOW @SUPREMEDREAMS_1 AND @RDCWORLD1 FOR MORE CONTENT/UPDATES \n\n~RDC Social..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CEAQ3DAYJSITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "2U9kNnHvE8o",
@@ -3829,6 +4093,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Never miss a moment with the latest news, trending stories and highlights to bring you closer to your favorite players and teams.\n\nDownload now: https://app.link.nba.com/APP22\n\nThe Los Angeles..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CDwQ3DAYJiITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "xXGFb19rLtE",
@@ -3872,6 +4139,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("After weeks of mysterious vignettes, Bray Wyatt returns in jaw-dropping fashion at the end of WWE Extreme Rules 2022. Catch WWE action on Peacock, WWE Network, FOX, USA Network, Sony India..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CDgQ3DAYJyITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "7IGD5URBGZ8",
@@ -3915,6 +4185,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Valentina  @Basic Valentina \n\nInstagram: https://www.instagram.com/basicvalent...\nTikTok: https://vm.tiktok.com/ZM8Gsmm4B/\nYouTube: https://youtube.com/channel/UCQxnOdDS...\n\nJayco  @Jaycoset..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CDQQ3DAYKCITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "5sRVxb2wkGM",
@@ -3958,6 +4231,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("We See It? We Buy It! NO EXCEPTIONS\n💃 GET OUR NEW LIMITED WAIFU CUPS 👉🏻 https://bit.ly/coldoneswaifu\n🌈 Get 10% OFF OUR CLOTHES with code \"COLDONES\"  👉🏻 https://bit.ly/coolshirtzz..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CDAQ3DAYKSITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "4YEEDqke-D0",
@@ -4001,6 +4277,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Every big journey begins with a single step! 🌄 Take a peek at some of the adventure you\'ll find through the open world of Paldea!\n\nWhere will you go? What will you discover? Find your treasure..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CCwQ3DAYKiITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "rYjmxcV1se4",
@@ -4044,6 +4323,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Special thanks to Raycon for sponsoring this episode!\nGet 15% off your order! ► https://buyraycon.com/filmtheory\n \nIt\'s time, Theorists. Time to talk about Dora the Explorer. I\'ve wanted..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CCgQ3DAYKyITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "y8qhSduN6sk",
@@ -4087,6 +4369,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("Scott plays The Sims 2 Pets without a caps lock key.\n\nTwitter: https://www.twitter.com/ScottTheWoz\r\nFacebook: https://www.facebook.com/ScottTheWoz/\r\nInstagram: https://www.instagram.com/scottthewoz..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CCQQ3DAYLCITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "yTLzGSJJ5ts",
@@ -4130,6 +4415,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("50 hours to customize the world\'s largest Xbox Series X!\n\nHuge shoutout to The Casual Engineer for building the world\'s largest xbox! Watch the behind the scenes video here!\nhttps://www.youtube.com..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CCAQ3DAYLSITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "x1u8-i2pWg0",
@@ -4173,6 +4461,9 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("In this video, I show you videos of what I experienced as Hurricane Ian hit my home in Cape Coral, FL.  I then travel down the streets of Cape Coral including the Yacht Club, Cape Harbor, and..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CBwQ3DAYLiITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
   VideoItem(
     id: "FfWtIaDtfYk",
@@ -4216,5 +4507,8 @@ expression: map_res.c
     is_upcoming: false,
     short_description: Some("The new 12,023 Human Era Calendar is here!\nhttps://kgs.link/calendar\nWORLDWIDE SHIPPING AVAILABLE.\nThis time you can join us on a journey through the microcosm. Curious? Head over to our shop..."),
     is_members_only: false,
+    watch_link: Some(WatchLink(
+      click_tracking_params: Some("CBgQ3DAYLyITCJeL-JSG3voCFUzqEQgd-BMHaDIGZy1oaWdoWgpGRXRyZW5kaW5nmgEHEPLwBRjkAw=="),
+    )),
   ),
 ]

@@ -49,6 +49,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CE4QxjQYACITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "eutMcjJCVqc",
@@ -91,6 +95,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CEoQxjQYASITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "B5eM3Q3wj0M",
@@ -133,6 +141,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CEYQxjQYAiITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "MJedvm2TE8o",
@@ -175,6 +187,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CEIQxjQYAyITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "HHKmS7c5ai4",
@@ -217,6 +233,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CD4QxjQYBCITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "zF32eh6PWPk",
@@ -259,6 +279,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CDoQxjQYBSITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "hbz-8K-pxpY",
@@ -301,6 +325,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CDYQxjQYBiITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "A2zepLiuEJU",
@@ -343,6 +371,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CDIQxjQYByITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "5yaY7aG1Lpo",
@@ -385,6 +417,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CC4QxjQYCCITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
       VideoItem(
         id: "WwXJrMhbi-s",
@@ -427,6 +463,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB8AUB"),
+          click_tracking_params: Some("CCoQxjQYCSITCPGkqOzAh4kDFbXkQgUdzt0gpTIKcGxwcF92aWRlb1okVkxQTFQydzJvQmYxVFpLeXZZX002SnNBU3M3M20td2pMekg1mgEHCAwQ-iwYAQ=="),
+        )),
       ),
     ],
     ctoken: None,

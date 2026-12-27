@@ -120,6 +120,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CG8QlDUYACITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "19hKXI1ENrY",
@@ -162,6 +165,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CGsQlDUYASITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "CqMUC5eXX7c",
@@ -204,6 +210,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CGcQlDUYAiITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "A77SYlXKQEM",
@@ -246,6 +255,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CGMQlDUYAyITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "72vkRHQfjbk",
@@ -288,6 +300,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CF8QlDUYBCITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "AMWMDhibROw",
@@ -330,6 +345,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CFsQlDUYBSITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "9UMxZofMNbA",
@@ -372,6 +390,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CFcQlDUYBiITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "a2sEYVwBvX4",
@@ -414,6 +435,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CFMQlDUYByITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "JAY-prtJnGY",
@@ -456,6 +480,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CE8QlDUYCCITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "DySa8OrQDi4",
@@ -498,6 +525,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEsQlDUYCSITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "NqzXULaB8MA",
@@ -540,6 +570,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEcQlDUYCiITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "UGzy6uhZkmw",
@@ -582,6 +615,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CEMQlDUYCyITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "iuvapHKpW8A",
@@ -624,6 +660,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CD8QlDUYDCITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "n_1Nwht-Gh4",
@@ -666,6 +705,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CDsQlDUYDSITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "6TptI5BtP5U",
@@ -708,6 +750,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CDcQlDUYDiITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "36YnV9STBqc",
@@ -750,6 +795,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CDMQlDUYDyITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "7x6ii2TcsPE",
@@ -792,6 +840,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CC8QlDUYECITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "mxV5MBZYYDE",
@@ -834,6 +885,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CCsQlDUYESITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "hh2AOoPoAIo",
@@ -876,6 +930,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CCcQlDUYEiITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "aFlvhtWsJ0g",
@@ -918,6 +975,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CCMQlDUYEyITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
       VideoItem(
         id: "cD-d7u6fnEI",
@@ -960,6 +1020,9 @@ Channel(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          click_tracking_params: Some("CB8QlDUYFCITCMqhtNrbpvoCFWvHEQgdt6kHdjIKZy1oaWdoLWNydloYVUNoczBwU2FFb05MVjRtZXZCRkdhb0tBmgEFEPI4GGaqARhVVWhzMHBTYUVvTkxWNG1ldkJGR2FvS0E="),
+        )),
       ),
     ],
     ctoken: None,

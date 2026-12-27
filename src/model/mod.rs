@@ -1026,6 +1026,39 @@ pub struct VideoItem {
     /// rustpiped patch: absent in data serialized before the patch.
     #[serde(default)]
     pub is_members_only: bool,
+    /// What the item's link carries besides the video ID, for
+    /// [`RustyPipeQuery::get_watch_from_link`](crate::client::RustyPipeQuery::get_watch_from_link)
+    ///
+    /// [`None`] for Shorts (their links do not lead to the watch page) and in
+    /// data serialized before this field existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub watch_link: Option<WatchLink>,
+}
+
+/// What a link to a video's watch page carries besides the video ID
+///
+/// The browser repeats both values when the link is clicked. They belong to the
+/// answer they came with: only use them for requests of the same login.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[non_exhaustive]
+pub struct WatchLink {
+    /// The link's `watchEndpoint.playerParams` (only some links have one)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player_params: Option<String>,
+    /// The link's `clickTrackingParams`
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub click_tracking_params: Option<String>,
+}
+
+impl WatchLink {
+    /// Create a link from its values, e.g. after storing them elsewhere
+    #[must_use]
+    pub fn new(player_params: Option<String>, click_tracking_params: Option<String>) -> Self {
+        Self {
+            player_params,
+            click_tracking_params,
+        }
+    }
 }
 
 /// YouTube channel list item (from search results)

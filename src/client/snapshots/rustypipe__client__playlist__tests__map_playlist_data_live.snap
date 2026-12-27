@@ -49,6 +49,10 @@ Playlist(
         is_upcoming: true,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CM0CEMY0GAAiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "e2ikfdaqgQw",
@@ -91,6 +95,10 @@ Playlist(
         is_upcoming: true,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMoCEMY0GAEiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "eeRJ6gKEdGw",
@@ -133,6 +141,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMcCEMY0GAIiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "f6_LVfu4TBM",
@@ -175,6 +187,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMQCEMY0GAMiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "k1T5q5vCseA",
@@ -217,6 +233,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMECEMY0GAQiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "SfSRvJAepao",
@@ -259,6 +279,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CL4CEMY0GAUiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "iLh5u7b9cBA",
@@ -301,6 +325,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLsCEMY0GAYiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "H0-Xedaum2M",
@@ -343,6 +371,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLgCEMY0GAciEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "SfRj_PfmD1o",
@@ -385,6 +417,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLUCEMY0GAgiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "Ey7gCktJKxs",
@@ -427,6 +463,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLICEMY0GAkiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "A0zFe_YqSmk",
@@ -469,6 +509,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CK8CEMY0GAoiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "s1bRE7hHEFQ",
@@ -511,6 +555,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKwCEMY0GAsiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "JyrZr3adP9o",
@@ -553,6 +601,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKkCEMY0GAwiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "_HieTC6XHzg",
@@ -595,6 +647,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKYCEMY0GA0iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "iDg1__bD4Pg",
@@ -637,6 +693,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKMCEMY0GA4iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "i9lwd0rkKj0",
@@ -679,6 +739,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKACEMY0GA8iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "Id5lJcI0w5w",
@@ -721,6 +785,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJ0CEMY0GBAiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "6_jP8fxeiM0",
@@ -763,6 +831,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJoCEMY0GBEiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "1QgMXWEDNr8",
@@ -805,6 +877,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJcCEMY0GBIiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "Q0tddAzhBiA",
@@ -847,6 +923,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJQCEMY0GBMiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "xFAUCYK0ltI",
@@ -889,6 +969,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJECEMY0GBQiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "u4LNyvbOPMQ",
@@ -931,6 +1015,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CI4CEMY0GBUiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "ojes5ULOqhc",
@@ -973,6 +1061,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIsCEMY0GBYiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "prBto1zrirs",
@@ -1015,6 +1107,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIgCEMY0GBciEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "sRBHLewK5-0",
@@ -1057,6 +1153,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIUCEMY0GBgiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "euppkm2ztdM",
@@ -1099,6 +1199,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIICEMY0GBkiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "FQ0Tw6EuQRk",
@@ -1141,6 +1245,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CP8BEMY0GBoiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "KvcqXRNVH9M",
@@ -1183,6 +1291,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CPwBEMY0GBsiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "srFwxG-e5SQ",
@@ -1225,6 +1337,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CPkBEMY0GBwiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "EN4W4O-leW4",
@@ -1267,6 +1383,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CPYBEMY0GB0iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "16O-OqVSj78",
@@ -1309,6 +1429,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CPMBEMY0GB4iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "2Fa_EnY3AyI",
@@ -1351,6 +1475,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CPABEMY0GB8iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "O4vl13XhEXk",
@@ -1393,6 +1521,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CO0BEMY0GCAiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "qnz4VC7jaQg",
@@ -1435,6 +1567,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("COoBEMY0GCEiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "ZXUTMEOkPd8",
@@ -1477,6 +1613,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("COcBEMY0GCIiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "qkurBGLdrYc",
@@ -1519,6 +1659,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("COQBEMY0GCMiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "iaZoFqcQauQ",
@@ -1561,6 +1705,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("COEBEMY0GCQiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "V5uwgkx-dWw",
@@ -1603,6 +1751,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CN4BEMY0GCUiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "twx9WFSWGuI",
@@ -1645,6 +1797,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CNsBEMY0GCYiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "PH9u7c_6vkk",
@@ -1687,6 +1843,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CNgBEMY0GCciEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "8yt60WWCyro",
@@ -1729,6 +1889,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CNUBEMY0GCgiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "ksaG3KvyRuM",
@@ -1771,6 +1935,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CNIBEMY0GCkiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "kLM4Pah5BOg",
@@ -1813,6 +1981,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CM8BEMY0GCoiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "178rKXU7JLw",
@@ -1855,6 +2027,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMwBEMY0GCsiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "K2wc3tvwHPw",
@@ -1897,6 +2073,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMkBEMY0GCwiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "6px5QTgCNhA",
@@ -1939,6 +2119,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMYBEMY0GC0iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "nljxMmzFK4s",
@@ -1981,6 +2165,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMMBEMY0GC4iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "q0Z2vytKUQ0",
@@ -2023,6 +2211,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CMABEMY0GC8iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "ILjZQp6UFFs",
@@ -2065,6 +2257,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CL0BEMY0GDAiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "n4IIRmF7iXs",
@@ -2107,6 +2303,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLoBEMY0GDEiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "sYu_jF6ih3c",
@@ -2149,6 +2349,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLcBEMY0GDIiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "qXG1RCEZoh8",
@@ -2191,6 +2395,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLQBEMY0GDMiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "wipHTkJcV2g",
@@ -2233,6 +2441,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CLEBEMY0GDQiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "P0EHhWMcEMQ",
@@ -2275,6 +2487,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CK4BEMY0GDUiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "w3hbpaD3zsM",
@@ -2317,6 +2533,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKsBEMY0GDYiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "58Lhxzj8DsI",
@@ -2359,6 +2579,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKgBEMY0GDciEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "22yDZ5WZpA4",
@@ -2401,6 +2625,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKUBEMY0GDgiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "iC6Fz9uUepk",
@@ -2443,6 +2671,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CKIBEMY0GDkiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "bNskvqxedow",
@@ -2485,6 +2717,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJ8BEMY0GDoiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "Sm1LmwghwcA",
@@ -2527,6 +2763,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJwBEMY0GDsiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "mtqnA3Jh3ig",
@@ -2569,6 +2809,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJkBEMY0GDwiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "uQAiGTmAvFQ",
@@ -2611,6 +2855,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJYBEMY0GD0iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "WrlWqcawOnE",
@@ -2653,6 +2901,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJMBEMY0GD4iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "s9lFG8o9a6s",
@@ -2695,6 +2947,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CJABEMY0GD8iEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "Cd5SJe5Pf3M",
@@ -2737,6 +2993,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CI0BEMY0GEAiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "_hGU5DNRC0Y",
@@ -2779,6 +3039,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIoBEMY0GEEiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "fr-yiGaRRao",
@@ -2821,6 +3085,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIcBEMY0GEIiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "3kQc5eEJ0ds",
@@ -2863,6 +3131,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIQBEMY0GEMiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "gynnT1i3TsE",
@@ -2905,6 +3177,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CIEBEMY0GEQiEwi4guif3_L-AhXj8BEIHbYIDP8yCnBscHBfdmlkZW9aHFZMVVVMVnZxUmRsS3NFNVE4bWY4WVhiZElKTHeaAQMQ-iw="),
+        )),
       ),
       VideoItem(
         id: "YM2XgQ7OGKI",
@@ -2947,6 +3223,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CH4QxjQYRSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "bcJYNWDWCz8",
@@ -2989,6 +3269,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CHsQxjQYRiITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "6J6oBjmjpvA",
@@ -3031,6 +3315,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CHgQxjQYRyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "cgsJ7SsZdxk",
@@ -3073,6 +3361,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CHUQxjQYSCITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "T62zlBmloo8",
@@ -3115,6 +3407,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CHIQxjQYSSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "NOVxAEtu20U",
@@ -3157,6 +3453,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CG8QxjQYSiITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "mKdQQ44oLa0",
@@ -3199,6 +3499,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CGwQxjQYSyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "vHZdBkFRD9Q",
@@ -3241,6 +3545,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CGkQxjQYTCITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "FmaHvMUxWso",
@@ -3283,6 +3591,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CGYQxjQYTSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "2kGzzR_vlNM",
@@ -3325,6 +3637,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CGMQxjQYTiITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "GBa3IM39Hyo",
@@ -3367,6 +3683,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CGAQxjQYTyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "KwG0hE485_k",
@@ -3409,6 +3729,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CF0QxjQYUCITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "lr31odgHt2c",
@@ -3451,6 +3775,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CFoQxjQYUSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "YAe0kfvsQGk",
@@ -3493,6 +3821,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CFcQxjQYUiITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "Dr9SRrRWPNo",
@@ -3535,6 +3867,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CFQQxjQYUyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "Y3pICd8FHFI",
@@ -3577,6 +3913,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CFEQxjQYVCITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "YT1vPiTn1eI",
@@ -3619,6 +3959,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CE4QxjQYVSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "oGNm5gCCMGY",
@@ -3661,6 +4005,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CEsQxjQYViITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "gbmTaLw-3i0",
@@ -3703,6 +4051,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CEgQxjQYVyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "qq_EhiJoQg4",
@@ -3745,6 +4097,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CEUQxjQYWCITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "CzczOzdUfIM",
@@ -3787,6 +4143,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CEIQxjQYWSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "TbKELxKkiTw",
@@ -3829,6 +4189,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CD8QxjQYWiITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "MeDei67Zr4E",
@@ -3871,6 +4235,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CDwQxjQYWyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "sQP1mk4G9mg",
@@ -3913,6 +4281,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CDkQxjQYXCITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "RK4olvfXT5g",
@@ -3955,6 +4327,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CDYQxjQYXSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "YexHW88A5Wg",
@@ -3997,6 +4373,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CDMQxjQYXiITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "UvV0Miw17mU",
@@ -4039,6 +4419,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CDAQxjQYXyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "nvCq0PidTB0",
@@ -4081,6 +4465,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CC0QxjQYYCITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "79cK5C6nQbg",
@@ -4123,6 +4511,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CCoQxjQYYSITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "8DYyu2cW-Ok",
@@ -4165,6 +4557,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CCcQxjQYYiITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
       VideoItem(
         id: "pjJwzd06acg",
@@ -4207,6 +4603,10 @@ Playlist(
         is_upcoming: false,
         short_description: None,
         is_members_only: false,
+        watch_link: Some(WatchLink(
+          player_params: Some("iAQB"),
+          click_tracking_params: Some("CCQQxjQYYyITCLiC6J_f8v4CFePwEQgdtggM_zIKcGxwcF92aWRlb1ocVkxVVUxWdnFSZGxLc0U1UThtZjhZWGJkSUpMd5oBAxD6LA=="),
+        )),
       ),
     ],
     ctoken: Some("4qmFsgJREhxWTFVVTFZ2cVJkbEtzRTVROG1mOFlYYmRJSkx3GhRDQUY2QmxCVU9rTkhVUSUzRCUzRJoCGlVVTFZ2cVJkbEtzRTVROG1mOFlYYmRJSkx3"),
