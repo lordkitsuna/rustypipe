@@ -19,10 +19,10 @@ pub async fn releases(
 ) -> anyhow::Result<()> {
     if videos {
         let releases = rp.query().music_new_videos().await?;
-        fmt_print_tracks(&releases, format, pretty, "New music videos");
+        fmt_print_tracks(&releases, format, pretty, "New music videos")?;
     } else {
         let releases = rp.query().music_new_albums().await?;
-        fmt_print_entities(&releases, format, pretty, "New albums");
+        fmt_print_entities(&releases, format, pretty, "New albums")?;
     }
     Ok(())
 }
@@ -39,7 +39,7 @@ pub async fn charts(
     };
     let charts = rp.query().music_charts(country).await?;
     match format {
-        Some(format) => print_data(&charts, format, pretty),
+        Some(format) => print_data(&charts, format, pretty)?,
         None => {
             print_h1("Music charts");
             if let Some(plid) = &charts.top_playlist_id {

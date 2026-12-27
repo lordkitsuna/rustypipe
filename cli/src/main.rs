@@ -10,6 +10,9 @@ mod music;
 mod output;
 mod search;
 
+use std::fs;
+use std::io::{self, Write};
+use std::process;
 use std::str::FromStr;
 use std::time::Duration;
 
@@ -38,21 +41,21 @@ impl<'a> MakeWriter<'a> for ProgWriter {
     }
 }
 
-impl std::io::Write for ProgWriter {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0.suspend(|| std::io::stderr().write(buf))
+impl Write for ProgWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.suspend(|| io::stderr().write(buf))
     }
 
-    fn flush(&mut self) -> std::io::Result<()> {
-        std::io::stderr().flush()
+    fn flush(&mut self) -> io::Result<()> {
+        io::stderr().flush()
     }
 }
 
 #[tokio::main]
 async fn main() {
-    if let Err(e) = run().await {
+    if let Err(e) = Box::pin(run()).await {
         println!("{} {}", "Error:".red().bold(), e);
-        std::process::exit(1);
+        process::exit(1);
     }
 }
 
@@ -64,7 +67,10 @@ async fn run() -> anyhow::Result<()> {
         .with_default_directive(LevelFilter::INFO.into())
         .from_env_lossy();
     if cli.verbose {
-        env_filter = env_filter.add_directive("rustypipe=debug".parse().unwrap());
+        env_filter = env_filter.add_directive("rustypipe=debug"
+                .parse()
+                .expect("the directive is a valid constant"),
+        );
     }
 
     tracing_subscriber::fmt::SubscriberBuilder::default()
@@ -76,7 +82,7 @@ async fn run() -> anyhow::Result<()> {
     storage_dir.push("rustypipe");
 
     if cli.cache_file.is_none() || cli.report_dir.is_none() {
-        std::fs::create_dir_all(&storage_dir).expect("could not create data dir");
+        fs::create_dir_all(&storage_dir).expect("could not create data dir");
     }
 
     let mut rp = RustyPipe::builder()

@@ -33,7 +33,7 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
                 let channel = rp.query().channel_search(&channel_id, &query).await?;
 
                 match format {
-                    Some(format) => print_data(&channel, format, pretty),
+                    Some(format) => print_data(&channel, format, pretty)?,
                     None => {
                         anstream::print!(
                             "{}\n{} [{}]",
@@ -65,7 +65,7 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
                 res.items.extend_limit(rp.query(), limit).await?;
 
                 match format {
-                    Some(format) => print_data(&res, format, pretty),
+                    Some(format) => print_data(&res, format, pretty)?,
                     None => {
                         print_h1("Search");
                         if let Some(corr) = res.corrected_query {
@@ -78,27 +78,27 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
         },
         Some(MusicSearchCategory::All) => {
             let res = rp.query().music_search_main(&query).await?;
-            print_music_search(&res, format, pretty, true);
+            print_music_search(&res, format, pretty, true)?;
         }
         Some(MusicSearchCategory::Tracks) => {
             let mut res = rp.query().music_search_tracks(&query).await?;
             res.items.extend_limit(rp.query(), limit).await?;
-            print_music_search(&res, format, pretty, false);
+            print_music_search(&res, format, pretty, false)?;
         }
         Some(MusicSearchCategory::Videos) => {
             let mut res = rp.query().music_search_videos(&query).await?;
             res.items.extend_limit(rp.query(), limit).await?;
-            print_music_search(&res, format, pretty, false);
+            print_music_search(&res, format, pretty, false)?;
         }
         Some(MusicSearchCategory::Artists) => {
             let mut res = rp.query().music_search_artists(&query).await?;
             res.items.extend_limit(rp.query(), limit).await?;
-            print_music_search(&res, format, pretty, false);
+            print_music_search(&res, format, pretty, false)?;
         }
         Some(MusicSearchCategory::Albums) => {
             let mut res = rp.query().music_search_albums(&query).await?;
             res.items.extend_limit(rp.query(), limit).await?;
-            print_music_search(&res, format, pretty, false);
+            print_music_search(&res, format, pretty, false)?;
         }
         Some(MusicSearchCategory::PlaylistsYtm | MusicSearchCategory::PlaylistsCommunity) => {
             let mut res = rp
@@ -109,12 +109,12 @@ pub async fn run(rp: &RustyPipe, args: SearchArgs) -> anyhow::Result<()> {
                 )
                 .await?;
             res.items.extend_limit(rp.query(), limit).await?;
-            print_music_search(&res, format, pretty, false);
+            print_music_search(&res, format, pretty, false)?;
         }
         Some(MusicSearchCategory::Users) => {
             let mut res = rp.query().music_search_users(&query).await?;
             res.items.extend_limit(rp.query(), limit).await?;
-            print_music_search(&res, format, pretty, false);
+            print_music_search(&res, format, pretty, false)?;
         }
     }
     Ok(())

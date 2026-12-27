@@ -1,5 +1,7 @@
 //! The commands to log in and out
 
+use std::fs;
+use std::io;
 use std::path::PathBuf;
 
 use owo_colors::OwoColorize;
@@ -14,7 +16,7 @@ pub async fn login(rp: &RustyPipe, cookie: bool, cookies_txt: Option<PathBuf>) -
             }
             Err(Error::Auth(_)) => {
                 let cookie_raw = if let Some(cookie_txt) = cookies_txt {
-                    std::fs::read_to_string(cookie_txt)?
+                    fs::read_to_string(cookie_txt)?
                 } else {
                     println!("Enter cookie header or cookies.txt:");
 
@@ -23,7 +25,7 @@ pub async fn login(rp: &RustyPipe, cookie: bool, cookies_txt: Option<PathBuf>) -
                     let mut last_len = 0;
                     let mut stop = 0;
                     while stop < 2 {
-                        std::io::stdin().read_line(&mut line)?;
+                        io::stdin().read_line(&mut line)?;
                         if line.len() <= last_len + 1 {
                             stop += 1;
                         } else {

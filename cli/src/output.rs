@@ -1,7 +1,10 @@
 //! Printing of the results
 
-use owo_colors::OwoColorize;
-use rustypipe::model::richtext::RichText;
+use std::io;
+
+use owo_colors::{OwoColorize, Style};
+use quick_xml::Writer;
+use rustypipe::model::richtext::{RichText, TextComponent};
 use rustypipe::model::traits::YtEntity;
 use rustypipe::model::{ArtistId, Comment, MusicSearchResult, TrackItem, UrlTarget, Verification};
 use serde::Serialize;
@@ -22,18 +25,15 @@ struct NewpipeSubscription {
     name: String,
 }
 
-pub fn print_data<T: Serialize>(data: &T, format: Format, pretty: bool) {
-    let stdout = std::io::stdout().lock();
+/// Print the data in a machine-readable format, an error if the output cannot be written
+pub fn print_data<T: Serialize>(data: &T, format: Format, pretty: bool) -> anyhow::Result<()> {
+    let stdout = io::stdout().lock();
     match format {
-        Format::Json => {
-            if pretty {
-                serde_json::to_writer_pretty(stdout, data).unwrap();
-            } else {
-                serde_json::to_writer(stdout, data).unwrap();
-            }
-        }
-        Format::Yaml => serde_yaml::to_writer(stdout, data).unwrap(),
-    };
+        Format::Json if pretty => serde_json::to_writer_pretty(stdout, data)?,
+        Format::Json => serde_json::to_writer(stdout, data)?,
+        Format::Yaml => serde_yaml::to_writer(stdout, data)?,
+    }
+    Ok(())
 }
 
 pub fn print_entities(items: &[impl YtEntity], with_type: bool) {
@@ -60,24 +60,26 @@ pub fn fmt_print_entities<T: YtEntity + Serialize>(
     format: Option<Format>,
     pretty: bool,
     title: &str,
-) {
+) -> anyhow::Result<()> {
     match format {
-        Some(format) => print_data(&items, format, pretty),
+        Some(format) => print_data(&items, format, pretty)?,
         None => {
             print_h1(title);
             print_entities(items, false);
         }
     }
+    Ok(())
 }
 
-pub fn fmt_print_tracks(tracks: &[TrackItem], format: Option<Format>, pretty: bool, title: &str) {
+pub fn fmt_print_tracks(tracks: &[TrackItem], format: Option<Format>, pretty: bool, title: &str) -> anyhow::Result<()> {
     match format {
-        Some(format) => print_data(&tracks, format, pretty),
+        Some(format) => print_data(&tracks, format, pretty)?,
         None => {
             print_h1(title);
             print_tracks(tracks);
         }
     }
+    Ok(())
 }
 
 pub fn fmt_print_subscriptions<T: YtEntity + Serialize>(
@@ -85,7 +87,7 @@ pub fn fmt_print_subscriptions<T: YtEntity + Serialize>(
     format: Option<SubscriptionFormat>,
     pretty: bool,
     title: &str,
-) {
+) -> anyhow::Result<()> {
     match format {
         Some(SubscriptionFormat::Newpipe) => {
             let subscriptions = items
@@ -101,13 +103,13 @@ pub fn fmt_print_subscriptions<T: YtEntity + Serialize>(
                 app_version_int: 991,
                 subscriptions,
             };
-            print_data(&data, Format::Json, pretty);
+            print_data(&data, Format::Json, pretty)?;
         }
         Some(SubscriptionFormat::Opml) => {
             let mut writer = if pretty {
-                quick_xml::Writer::new_with_indent(std::io::stdout(), b' ', 2)
+                Writer::new_with_indent(io::stdout(), b' ', 2)
             } else {
-                quick_xml::Writer::new(std::io::stdout())
+                Writer::new(io::stdout())
             };
             writer
                 .create_element("opml")
@@ -139,16 +141,16 @@ pub fn fmt_print_subscriptions<T: YtEntity + Serialize>(
                             Ok(())
                         })?;
                     Ok(())
-                })
-                .unwrap();
+                })?;
             println!();
         }
-        Some(format) => print_data(&items, format.into(), pretty),
+        Some(format) => print_data(&items, format.into(), pretty)?,
         None => {
             print_h1(title);
             print_entities(items, false);
         }
     }
+    Ok(())
 }
 
 pub fn print_tracks(tracks: &[TrackItem]) {
@@ -193,9 +195,9 @@ pub fn print_music_search<T: Serialize + YtEntity>(
     format: Option<Format>,
     pretty: bool,
     with_type: bool,
-) {
+) -> anyhow::Result<()> {
     match format {
-        Some(format) => print_data(data, format, pretty),
+        Some(format) => print_data(data, format, pretty)?,
         None => {
             print_h1("Music search");
             if let Some(corr) = &data.corrected_query {
@@ -204,6 +206,7 @@ pub fn print_music_search<T: Serialize + YtEntity>(
             print_entities(&data.items.items, with_type);
         }
     }
+    Ok(())
 }
 
 pub fn print_description(desc: Option<String>) {
@@ -260,26 +263,26 @@ pub fn print_comments(comments: &[Comment]) {
 pub fn print_richtext(text: &RichText) {
     for c in &text.0 {
         match c {
-            rustypipe::model::richtext::TextComponent::Text { text, style } => {
+            TextComponent::Text { text, style } => {
                 if !text.is_empty() {
-                    let mut tstyle = owo_colors::Style::new();
+                    let mut text_style = Style::new();
 
                     if style.bold {
-                        tstyle = tstyle.bold();
+                        text_style = text_style.bold();
                     }
                     if style.italic {
-                        tstyle = tstyle.italic();
+                        text_style = text_style.italic();
                     }
                     if style.strikethrough {
-                        tstyle = tstyle.strikethrough();
+                        text_style = text_style.strikethrough();
                     }
-                    anstream::print!("{}", text.style(tstyle));
+                    anstream::print!("{}", text.style(text_style));
                 }
             }
-            rustypipe::model::richtext::TextComponent::Web { url, .. } => {
+            TextComponent::Web { url, .. } => {
                 anstream::print!("{}", url.underline());
             }
-            rustypipe::model::richtext::TextComponent::YouTube { text, target } => {
+            TextComponent::YouTube { text, target } => {
                 if matches!(target, UrlTarget::Channel { .. }) {
                     anstream::print!("{}", text.cyan());
                 } else {

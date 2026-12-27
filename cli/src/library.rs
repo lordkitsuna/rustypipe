@@ -22,7 +22,7 @@ pub async fn history(rp: &RustyPipe, args: HistoryArgs) -> anyhow::Result<()> {
         history.extend_limit(rp.query(), limit).await?;
 
         match format {
-            Some(format) => print_data(&history, format, pretty),
+            Some(format) => print_data(&history, format, pretty)?,
             None => {
                 anstream::println!("{}", "[Music history]".on_green().black());
 
@@ -52,7 +52,7 @@ pub async fn history(rp: &RustyPipe, args: HistoryArgs) -> anyhow::Result<()> {
         history.extend_limit(rp.query(), limit).await?;
 
         match format {
-            Some(format) => print_data(&history, format, pretty),
+            Some(format) => print_data(&history, format, pretty)?,
             None => {
                 anstream::println!("{}", "[History]".on_green().black());
 
@@ -89,11 +89,11 @@ pub async fn subscriptions(rp: &RustyPipe, args: SubscriptionsArgs) -> anyhow::R
             format,
             pretty,
             "YouTube Music artists",
-        );
+        )?;
     } else if feed {
         let mut feed = rp.query().subscription_feed().await?;
         feed.extend_limit(rp.query(), limit).await?;
-        fmt_print_entities(&feed.items, format.map(Format::from), pretty, "Feed");
+        fmt_print_entities(&feed.items, format.map(Format::from), pretty, "Feed")?;
     } else {
         let mut subscriptions = rp.query().subscriptions().await?;
         subscriptions.extend_limit(rp.query(), limit).await?;
@@ -102,7 +102,7 @@ pub async fn subscriptions(rp: &RustyPipe, args: SubscriptionsArgs) -> anyhow::R
             format,
             pretty,
             "YouTube subscriptions",
-        );
+        )?;
     }
     Ok(())
 }
@@ -117,11 +117,11 @@ pub async fn playlists(
     if music {
         let mut playlists = rp.query().music_saved_playlists().await?;
         playlists.extend_limit(rp.query(), limit).await?;
-        fmt_print_entities(&playlists.items, format, pretty, "Music playlists");
+        fmt_print_entities(&playlists.items, format, pretty, "Music playlists")?;
     } else {
         let mut playlists = rp.query().saved_playlists().await?;
         playlists.extend_limit(rp.query(), limit).await?;
-        fmt_print_entities(&playlists.items, format, pretty, "Saved playlists");
+        fmt_print_entities(&playlists.items, format, pretty, "Saved playlists")?;
     }
     Ok(())
 }
@@ -134,7 +134,7 @@ pub async fn albums(
 ) -> anyhow::Result<()> {
     let mut albums = rp.query().music_saved_albums().await?;
     albums.extend_limit(rp.query(), limit).await?;
-    fmt_print_entities(&albums.items, format, pretty, "Saved albums");
+    fmt_print_entities(&albums.items, format, pretty, "Saved albums")?;
     Ok(())
 }
 
@@ -146,6 +146,6 @@ pub async fn tracks(
 ) -> anyhow::Result<()> {
     let mut tracks = rp.query().music_saved_tracks().await?;
     tracks.extend_limit(rp.query(), limit).await?;
-    fmt_print_tracks(&tracks.items, format, pretty, "Saved tracks");
+    fmt_print_tracks(&tracks.items, format, pretty, "Saved tracks")?;
     Ok(())
 }

@@ -15,6 +15,10 @@ use rustypipe::param::search_filter;
     about,
     long_about = None
 )]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is an independent command line switch"
+)]
 pub struct Cli {
     #[clap(subcommand)]
     pub command: Commands,
@@ -195,6 +199,10 @@ pub struct DownloadArgs {
 }
 
 #[derive(Args)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each one is an independent command line switch"
+)]
 pub struct GetArgs {
     /// ID or URL
     pub id: String,
@@ -252,7 +260,7 @@ pub struct SearchArgs {
     /// Filter results by upload date
     #[clap(long)]
     pub date: Option<SearchUploadDate>,
-    /// Sort search resulus
+    /// Sort search results
     #[clap(long)]
     pub order: Option<SearchOrder>,
     /// Channel ID for searching channel videos

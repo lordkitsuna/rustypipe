@@ -162,7 +162,7 @@ async fn download_videos(
     main.set_style(
         ProgressStyle::default_bar()
             .template("Downloaded {pos:>}/{len} Videos [{wide_bar:.blue}]")
-            .unwrap()
+            .expect("the template is a valid constant")
             .progress_chars("#>-"),
     );
     main.tick();

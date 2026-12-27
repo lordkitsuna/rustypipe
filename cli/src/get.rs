@@ -69,7 +69,7 @@ async fn get_replies(rp: &RustyPipe, ctoken: &str, args: &GetArgs) -> anyhow::Re
     let mut replies = rp.query().video_comments(ctoken, None).await?;
     replies.extend_limit(&rp.query(), limit).await?;
     match format {
-        Some(format) => print_data(&replies.items, format, pretty),
+        Some(format) => print_data(&replies.items, format, pretty)?,
         None => print_comments(&replies.items),
     }
     Ok(())
@@ -82,7 +82,7 @@ async fn get_lyrics(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<
         Some(lyrics_id) => {
             let lyrics = rp.query().music_lyrics(lyrics_id).await?;
             match format {
-                Some(format) => print_data(&lyrics, format, pretty),
+                Some(format) => print_data(&lyrics, format, pretty)?,
                 None => println!("{}\n\n{}", lyrics.body, lyrics.footer.blue()),
             }
         }
@@ -95,7 +95,7 @@ async fn get_music_details(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::
     let GetArgs { format, pretty, .. } = *args;
     let details = rp.query().music_details(id).await?;
     match format {
-        Some(format) => print_data(&details, format, pretty),
+        Some(format) => print_data(&details, format, pretty)?,
         None => {
             let typ_str = match details.track.track_type {
                 TrackType::Track => "[Track]",
@@ -144,7 +144,7 @@ async fn get_player(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<
         }
         None => rp.query().player(id).await,
     }?;
-    print_data(&player, format.unwrap_or_default(), pretty);
+    print_data(&player, format.unwrap_or_default(), pretty)?;
     Ok(())
 }
 
@@ -166,7 +166,7 @@ async fn get_video_details(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::
     }
 
     match format {
-        Some(format) => print_data(&details, format, pretty),
+        Some(format) => print_data(&details, format, pretty)?,
         None => {
             anstream::println!(
                 "{}\n{} [{}]",
@@ -220,7 +220,7 @@ async fn get_artist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<
     let GetArgs { format, pretty, .. } = *args;
     let artist = rp.query().music_artist(id, true).await?;
     match format {
-        Some(format) => print_data(&artist, format, pretty),
+        Some(format) => print_data(&artist, format, pretty)?,
         None => {
             anstream::println!(
                 "{}\n{} [{}]",
@@ -277,7 +277,7 @@ async fn get_channel_rss(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Re
     let rss = rp.query().channel_rss(id).await?;
 
     match format {
-        Some(format) => print_data(&rss, format, pretty),
+        Some(format) => print_data(&rss, format, pretty)?,
         None => {
             anstream::println!(
                 "{}\n{} [{}]\n{} {}",
@@ -310,7 +310,7 @@ async fn get_channel_videos(rp: &RustyPipe, id: &str, video_tab: ChannelVideoTab
     channel.content.extend_limit(rp.query(), limit).await?;
 
     match format {
-        Some(format) => print_data(&channel, format, pretty),
+        Some(format) => print_data(&channel, format, pretty)?,
         None => {
             anstream::print!(
                 "{}\n{} {} [{}]",
@@ -344,7 +344,7 @@ async fn get_channel_playlists(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyh
     let channel = rp.query().channel_playlists(id).await?;
 
     match format {
-        Some(format) => print_data(&channel, format, pretty),
+        Some(format) => print_data(&channel, format, pretty)?,
         None => {
             anstream::println!(
                 "{}\n{} {} [{}]",
@@ -376,7 +376,7 @@ async fn get_channel_info(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::R
     let info = rp.query().channel_info(id).await?;
 
     match format {
-        Some(format) => print_data(&info, format, pretty),
+        Some(format) => print_data(&info, format, pretty)?,
         None => {
             anstream::println!(
                 "{}\n<b>ID:</b>{}",
@@ -423,7 +423,7 @@ async fn get_music_playlist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow:
     let mut playlist = rp.query().music_playlist(id).await?;
     playlist.tracks.extend_limit(rp.query(), limit).await?;
     match format {
-        Some(format) => print_data(&playlist, format, pretty),
+        Some(format) => print_data(&playlist, format, pretty)?,
         None => {
             anstream::println!(
                 "{}\n{} [{}]\n{} {}",
@@ -453,7 +453,7 @@ async fn get_playlist(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Resul
     let mut playlist = rp.query().playlist(id).await?;
     playlist.videos.extend_limit(rp.query(), limit).await?;
     match format {
-        Some(format) => print_data(&playlist, format, pretty),
+        Some(format) => print_data(&playlist, format, pretty)?,
         None => {
             anstream::println!(
                 "{}\n{} [{}]\n{} {}",
@@ -485,7 +485,7 @@ async fn get_album(rp: &RustyPipe, id: &str, args: &GetArgs) -> anyhow::Result<(
     let GetArgs { format, pretty, .. } = *args;
     let album = rp.query().music_album(id).await?;
     match format {
-        Some(format) => print_data(&album, format, pretty),
+        Some(format) => print_data(&album, format, pretty)?,
         None => {
             anstream::print!(
                 "{}\n{} [{}] ({:?}",
