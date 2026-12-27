@@ -12,6 +12,7 @@ mod music_playlist;
 mod music_search;
 mod pagination;
 mod player;
+mod player_streams;
 mod playlist;
 mod search;
 mod trends;

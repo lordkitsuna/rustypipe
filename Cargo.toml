@@ -82,7 +82,6 @@ time = { version = "0.3.37", features = [
     "local-offset",
 ] }
 futures-util = "0.3.31"
-ress = "0.11.0"
 phf = "0.11.0"
 phf_codegen = "0.11.0"
 data-encoding = "2.0.0"
@@ -144,7 +143,6 @@ serde_plain.workspace = true
 sha1.workspace = true
 rand.workspace = true
 time.workspace = true
-ress.workspace = true
 phf.workspace = true
 data-encoding.workspace = true
 urlencoding.workspace = true

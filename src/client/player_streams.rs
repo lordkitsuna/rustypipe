@@ -1,0 +1,457 @@
+//! Mapping the streams of a player answer: formats, codecs and usable URLs
+
+use std::borrow::Cow;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+
+use once_cell::sync::Lazy;
+use regex::Regex;
+use url::Url;
+
+use crate::deobfuscate::{DeobfData, Deobfuscator};
+use crate::error::internal::DeobfError;
+use crate::error::ExtractionError;
+use crate::model::traits::QualityOrd;
+use crate::model::{
+    AudioCodec, AudioFormat, AudioStream, AudioTrack, VideoCodec, VideoFormat, VideoStream,
+};
+use crate::util;
+
+use super::response::player::{self, Format, Secret};
+use super::MapResult;
+
+pub(super) struct StreamsMapper<'a> {
+    deobf: Option<Arc<Deobfuscator>>,
+    session_po_token: Option<&'a str>,
+    streams: Streams,
+    warnings: Vec<String>,
+    /// First stream mapping error
+    first_err: Option<ExtractionError>,
+    /// Last obfuscated nsig parameter (cache)
+    last_nsig: String,
+    /// Last deobfuscated nsig parameter
+    last_nsig_deobf: String,
+    /// The response streams over SABR only: a format without `url` and
+    /// `signatureCipher` maps with an empty URL instead of failing
+    pub(super) sabr_only: bool,
+}
+
+#[derive(Default)]
+pub(super) struct Streams {
+    pub(super) video_streams: Vec<VideoStream>,
+    pub(super) video_only_streams: Vec<VideoStream>,
+    pub(super) audio_streams: Vec<AudioStream>,
+}
+
+impl<'a> StreamsMapper<'a> {
+    pub(super) fn new(
+        deobf_data: Option<&DeobfData>,
+        session_po_token: Option<&'a str>,
+    ) -> Result<Self, DeobfError> {
+        let deobf = match deobf_data {
+            Some(deobf_data) => Some(Deobfuscator::shared(deobf_data)?),
+            None => None,
+        };
+
+        Ok(Self {
+            deobf,
+            session_po_token,
+            streams: Streams::default(),
+            warnings: Vec::new(),
+            first_err: None,
+            last_nsig: String::new(),
+            last_nsig_deobf: String::new(),
+            sabr_only: false,
+        })
+    }
+
+    pub(super) fn map_streams(&mut self, mut streams: MapResult<Vec<Format>>) {
+        self.warnings.append(&mut streams.warnings);
+
+        let map_e = |m: &mut Self, e: ExtractionError| {
+            m.warnings.push(e.to_string());
+            if m.first_err.is_none() {
+                m.first_err = Some(e);
+            }
+        };
+
+        for f in streams.c {
+            if f.format_type == player::FormatType::FormatStreamTypeOtf {
+                continue;
+            }
+
+            match (f.is_video(), f.is_audio()) {
+                (true, true) => match self.map_video_stream(f) {
+                    Ok(c) => self.streams.video_streams.push(c),
+                    Err(e) => map_e(self, e),
+                },
+                (true, false) => match self.map_video_stream(f) {
+                    Ok(c) => self.streams.video_only_streams.push(c),
+                    Err(e) => map_e(self, e),
+                },
+                (false, true) => match self.map_audio_stream(f) {
+                    Ok(c) => self.streams.audio_streams.push(c),
+                    Err(e) => map_e(self, e),
+                },
+                (false, false) => self
+                    .warnings
+                    .push(format!("invalid stream: itag {}", f.itag)),
+            }
+        }
+    }
+
+    pub(super) fn output(mut self) -> Result<MapResult<Streams>, ExtractionError> {
+        // If we did not extract any streams and there were mapping errors, fail with the first error
+        if self.streams.video_streams.is_empty()
+            && (self.streams.video_only_streams.is_empty() || self.streams.audio_streams.is_empty())
+        {
+            if let Some(e) = self.first_err {
+                return Err(e);
+            }
+        }
+
+        self.streams.video_streams.sort_by(QualityOrd::quality_cmp);
+        self.streams
+            .video_only_streams
+            .sort_by(QualityOrd::quality_cmp);
+        self.streams.audio_streams.sort_by(QualityOrd::quality_cmp);
+
+        Ok(MapResult {
+            c: self.streams,
+            warnings: self.warnings,
+        })
+    }
+
+    pub(super) fn deobf(&self) -> Result<&Deobfuscator, DeobfError> {
+        self.deobf
+            .as_deref()
+            .ok_or(DeobfError::Other("no deobfuscator".into()))
+    }
+
+    pub(super) fn cipher_to_url_params(
+        &self,
+        signature_cipher: &str,
+    ) -> Result<(Url, BTreeMap<String, String>), DeobfError> {
+        let params: HashMap<Cow<str>, Cow<str>> =
+            url::form_urlencoded::parse(signature_cipher.as_bytes()).collect();
+
+        // Parameters:
+        // `s`: Obfuscated signature
+        // `sp`: Signature parameter
+        // `url`: URL that is missing the signature parameter
+
+        let sig = params.get("s").ok_or(DeobfError::Extraction("s param"))?;
+        let sp = params.get("sp").ok_or(DeobfError::Extraction("sp param"))?;
+        let raw_url = params
+            .get("url")
+            .ok_or(DeobfError::Extraction("no url param"))?;
+        let (url_base, mut url_params) =
+            util::url_to_params(raw_url).or(Err(DeobfError::Extraction("url params")))?;
+
+        let deobf_sig = self.deobf()?.deobfuscate_sig(sig)?;
+        url_params.insert(sp.to_string(), deobf_sig);
+
+        Ok((url_base, url_params))
+    }
+
+    /// Apply the `n` transform to the `serverAbrStreamingUrl`. Without
+    /// deobfuscation data (IOS/TV) the URL is unchanged.
+    pub(super) fn map_sabr_url(&mut self, url: String) -> Result<String, DeobfError> {
+        if self.deobf.is_none() {
+            return Ok(url);
+        }
+        let (url_base, mut url_params) =
+            util::url_to_params(&url).or(Err(DeobfError::Extraction("sabr url params")))?;
+        if !url_params.contains_key("n") {
+            return Ok(url);
+        }
+        self.deobf_nsig(&mut url_params)?;
+        Url::parse_with_params(url_base.as_str(), url_params.iter())
+            .map(|url| url.to_string())
+            .map_err(|_| DeobfError::Other("could not combine the SABR url".into()))
+    }
+
+    pub(super) fn deobf_nsig(
+        &mut self,
+        url_params: &mut BTreeMap<String, String>,
+    ) -> Result<(), DeobfError> {
+        if let Some(n) = url_params.get("n") {
+            let nsig = if n == &self.last_nsig {
+                self.last_nsig_deobf.to_owned()
+            } else {
+                let nsig = self.deobf()?.deobfuscate_nsig(n)?;
+                self.last_nsig.clone_from(n);
+                self.last_nsig_deobf.clone_from(&nsig);
+                nsig
+            };
+
+            url_params.insert("n".to_owned(), nsig);
+        };
+        Ok(())
+    }
+
+    /// The errors name no part of the URL or cipher: they end up in logs and
+    /// warnings.
+    pub(super) fn map_url(
+        &mut self,
+        url: Option<&str>,
+        signature_cipher: Option<&str>,
+    ) -> Result<UrlMapRes, ExtractionError> {
+        let (url_base, mut url_params) = match url {
+            Some(url) => util::url_to_params(url)
+                .map_err(|_| ExtractionError::InvalidData("could not parse stream url".into())),
+            None => match signature_cipher {
+                Some(signature_cipher) => {
+                    self.cipher_to_url_params(signature_cipher).map_err(|e| {
+                        ExtractionError::InvalidData(
+                            format!("could not deobfuscate signatureCipher: {e}").into(),
+                        )
+                    })
+                }
+                None if self.sabr_only => {
+                    return Ok(UrlMapRes {
+                        url: String::new(),
+                        xtags: None,
+                    })
+                }
+                None => Err(ExtractionError::InvalidData(
+                    "stream contained neither url or cipher".into(),
+                )),
+            },
+        }?;
+
+        self.deobf_nsig(&mut url_params)?;
+        if let Some(pot) = self.session_po_token {
+            url_params.insert("pot".to_owned(), pot.to_owned());
+        }
+
+        let url = Url::parse_with_params(url_base.as_str(), url_params.iter())
+            .map_err(|_| ExtractionError::InvalidData("could not combine URL".into()))?;
+
+        Ok(UrlMapRes {
+            url: url.to_string(),
+            xtags: url_params.get("xtags").cloned(),
+        })
+    }
+
+    pub(super) fn map_video_stream(
+        &mut self,
+        f: player::Format,
+    ) -> Result<VideoStream, ExtractionError> {
+        let Some((mtype, codecs)) = parse_mime(&f.mime_type) else {
+            return Err(ExtractionError::InvalidData(
+                format!(
+                    "invalid mime type `{}` in video format. itag: {}",
+                    f.mime_type, f.itag
+                )
+                .into(),
+            ));
+        };
+        let Some(format) = get_video_format(mtype) else {
+            return Err(ExtractionError::InvalidData(
+                format!("invalid video format. itag: {}", f.itag).into(),
+            ));
+        };
+        let map_res = self.map_url(
+            f.url.as_ref().map(Secret::as_str),
+            f.signature_cipher.as_ref().map(Secret::as_str),
+        )?;
+        // `Format::is_video` is only true if all of them are there
+        let (Some(width), Some(height), Some(fps), Some(quality)) =
+            (f.width, f.height, f.fps, f.quality_label)
+        else {
+            return Err(ExtractionError::InvalidData(
+                format!(
+                    "video format without size, fps or quality. itag: {}",
+                    f.itag
+                )
+                .into(),
+            ));
+        };
+
+        Ok(VideoStream {
+            url: map_res.url,
+            itag: f.itag,
+            bitrate: f.bitrate,
+            average_bitrate: f.average_bitrate.unwrap_or(f.bitrate),
+            size: f.content_length,
+            index_range: f.index_range,
+            init_range: f.init_range,
+            duration_ms: f.approx_duration_ms,
+            width,
+            height,
+            fps,
+            quality,
+            hdr: f.color_info.unwrap_or_default().primaries
+                == player::Primaries::ColorPrimariesBt2020,
+            format,
+            codec: get_video_codec(codecs),
+            mime: f.mime_type,
+            drm_track_type: f.drm_track_type.map(|t| t.into()),
+            drm_systems: f.drm_families.into_iter().map(|t| t.into()).collect(),
+            last_modified: f.last_modified,
+            // the format object carries `xtags` only on some clients; the URL
+            // query parameter is the fallback rustypipe already decoded
+            xtags: f.xtags.or(map_res.xtags),
+        })
+    }
+
+    pub(super) fn map_audio_stream(
+        &mut self,
+        f: player::Format,
+    ) -> Result<AudioStream, ExtractionError> {
+        let Some((mtype, codecs)) = parse_mime(&f.mime_type) else {
+            return Err(ExtractionError::InvalidData(
+                format!(
+                    "invalid mime type `{}` in audio format. itag: {}",
+                    f.mime_type, f.itag
+                )
+                .into(),
+            ));
+        };
+        let format = get_audio_format(mtype).ok_or_else(|| {
+            ExtractionError::InvalidData(format!("invalid audio format. itag: {}", f.itag).into())
+        })?;
+        let map_res = self.map_url(
+            f.url.as_ref().map(Secret::as_str),
+            f.signature_cipher.as_ref().map(Secret::as_str),
+        )?;
+        // Some videos (seen 2026-12-21 on an hour-long
+        // one, every client) carry audio formats without `contentLength`.
+        // Failing here made the whole video unplayable; the size is only
+        // informational (players read the index range), so it is 0.
+        let size = f.content_length.unwrap_or_else(|| {
+            self.warnings
+                .push(format!("no audio content length. itag: {}", f.itag));
+            0
+        });
+
+        Ok(AudioStream {
+            url: map_res.url,
+            itag: f.itag,
+            bitrate: f.bitrate,
+            average_bitrate: f.average_bitrate.unwrap_or(f.bitrate),
+            size,
+            index_range: f.index_range,
+            init_range: f.init_range,
+            duration_ms: f.approx_duration_ms,
+            format,
+            codec: get_audio_codec(codecs),
+            mime: f.mime_type,
+            channels: f.audio_channels,
+            loudness_db: f.loudness_db,
+            track: f
+                .audio_track
+                .map(|t| self.map_audio_track(t, map_res.xtags.clone())),
+            drm_track_type: f.drm_track_type.map(|t| t.into()),
+            drm_systems: f.drm_families.into_iter().map(|t| t.into()).collect(),
+            last_modified: f.last_modified,
+            // the format object carries `xtags` only on some clients; the URL
+            // query parameter is the fallback rustypipe already decoded
+            xtags: f.xtags.or(map_res.xtags),
+        })
+    }
+
+    pub(super) fn map_audio_track(
+        &mut self,
+        track: player::AudioTrack,
+        xtags: Option<String>,
+    ) -> AudioTrack {
+        let mut lang = None;
+        let mut track_type = None;
+
+        if let Some(xtags) = xtags {
+            xtags
+                .split(':')
+                .filter_map(|param| param.split_once('='))
+                .for_each(|(k, v)| match k {
+                    "lang" => {
+                        lang = Some(v.to_owned());
+                    }
+                    "acont" => match serde_plain::from_str(v) {
+                        Ok(v) => {
+                            track_type = Some(v);
+                        }
+                        Err(_) => {
+                            self.warnings
+                                .push(format!("could not parse audio track type `{v}`"));
+                        }
+                    },
+                    _ => {}
+                });
+        }
+
+        AudioTrack {
+            id: track.id,
+            lang,
+            lang_name: track.display_name,
+            is_default: track.audio_is_default,
+            track_type,
+        }
+    }
+}
+
+pub(super) struct UrlMapRes {
+    pub(super) url: String,
+    xtags: Option<String>,
+}
+
+fn parse_mime(mime: &str) -> Option<(&str, Vec<&str>)> {
+    static PATTERN: Lazy<Regex> = Lazy::new(|| {
+        Regex::new(r#"(\w+/\w+);\scodecs="([a-zA-Z-0-9.,\s]*)""#)
+            .expect("the MIME type pattern is a valid regex")
+    });
+
+    let captures = PATTERN.captures(mime)?;
+    Some((
+        captures.get(1)?.as_str(),
+        captures.get(2)?.as_str().split(", ").collect(),
+    ))
+}
+
+fn get_video_format(mtype: &str) -> Option<VideoFormat> {
+    match mtype {
+        "video/3gpp" => Some(VideoFormat::ThreeGp),
+        "video/mp4" => Some(VideoFormat::Mp4),
+        "video/webm" => Some(VideoFormat::Webm),
+        _ => None,
+    }
+}
+
+fn get_video_codec(codecs: Vec<&str>) -> VideoCodec {
+    for codec in codecs {
+        if codec.starts_with("avc1") {
+            return VideoCodec::Avc1;
+        } else if codec.starts_with("vp9") || codec.starts_with("vp09") {
+            return VideoCodec::Vp9;
+        } else if codec.starts_with("av01") {
+            return VideoCodec::Av01;
+        } else if codec.starts_with("mp4v") {
+            return VideoCodec::Mp4v;
+        }
+    }
+    VideoCodec::Unknown
+}
+
+fn get_audio_format(mtype: &str) -> Option<AudioFormat> {
+    match mtype {
+        "audio/mp4" => Some(AudioFormat::M4a),
+        "audio/webm" => Some(AudioFormat::Webm),
+        _ => None,
+    }
+}
+
+fn get_audio_codec(codecs: Vec<&str>) -> AudioCodec {
+    for codec in codecs {
+        if codec.starts_with("mp4a") {
+            return AudioCodec::Mp4a;
+        } else if codec.starts_with("opus") {
+            return AudioCodec::Opus;
+        } else if codec.starts_with("ac-3") {
+            return AudioCodec::Ac3;
+        } else if codec.starts_with("ec-3") {
+            return AudioCodec::Ec3;
+        }
+    }
+    AudioCodec::Unknown
+}

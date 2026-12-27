@@ -172,9 +172,6 @@ pub(crate) mod internal {
         /// Error during JavaScript execution
         #[error("js execution error: {0}")]
         JavaScript(#[from] rquickjs::Error),
-        /// Error during JavaScript parsing
-        #[error("js parsing: {0}")]
-        JsParser(#[from] ress::error::Error),
         /// Could not extract certain data
         #[error("could not extract {0}")]
         Extraction(&'static str),
