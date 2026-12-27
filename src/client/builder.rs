@@ -220,8 +220,8 @@ impl RustyPipeBuilder {
     }
 
     /// Add a [`CacheStorage`] backend for persisting cached information
-    /// (YouTube client versions, deobfuscation code) between
-    /// program executions.
+    /// (YouTube client versions, deobfuscation code, logins) between
+    /// program executions. The logins are secrets, so the storage has to be private.
     ///
     /// **Default value**: [`FileStorage`] in `rustypipe_cache.json`
     #[must_use]
