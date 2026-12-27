@@ -2,6 +2,7 @@ use std::borrow::Cow;
 use std::fmt::Debug;
 
 use serde::Serialize;
+use url::Url;
 
 use crate::error::{Error, ExtractionError};
 use crate::model::UrlTarget;
@@ -78,6 +79,14 @@ impl RustyPipeQuery {
                 .and_then(|t| util::parse_start_time(t))
                 .unwrap_or_default()
         };
+
+        // Not asked of YouTube, whose answer would lack the start time
+        if let Some(id) = video_id_in_path(&url) {
+            return Ok(UrlTarget::Video {
+                id: id.to_owned(),
+                start_time: get_start_time(),
+            });
+        }
 
         let target = match path_split.next() {
             Some("watch") => {
@@ -301,6 +310,17 @@ impl RustyPipeQuery {
     }
 }
 
+/// The video ID of links such as `/shorts/<id>`, `/live/<id>` and `/embed/<id>`
+fn video_id_in_path(url: &Url) -> Option<&str> {
+    let mut segments = url.path_segments()?;
+    if !matches!(segments.next()?, "shorts" | "live" | "embed" | "v") {
+        return None;
+    }
+    segments
+        .next()
+        .filter(|id| util::VIDEO_ID_REGEX.is_match(id))
+}
+
 /// The target an answer names. Its ID ends up in URLs and file names, so it must
 /// have the format of such IDs, like one from a link.
 fn checked_target(target: UrlTarget) -> Result<MapResult<UrlTarget>, ExtractionError> {
@@ -350,6 +370,8 @@ impl MapResponse<UrlTarget> for response::ResolvedUrl {
 mod tests {
     use serde_json::json;
 
+    use crate::client::RustyPipe;
+
     use super::*;
 
     fn map(endpoint: serde_json::Value) -> Result<UrlTarget, ExtractionError> {
@@ -367,6 +389,29 @@ mod tests {
                 "webCommandMetadata": { "webPageType": "WEB_PAGE_TYPE_CHANNEL" },
             },
         })
+    }
+
+    /// These links name their video, so no request is made
+    #[tokio::test]
+    async fn links_that_name_a_video() {
+        let client = RustyPipe::builder()
+            .no_storage()
+            .no_reporter()
+            .no_botguard()
+            .build()
+            .unwrap();
+        for (link, id, start_time) in [
+            ("www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m", "dQw4w9WgXcQ", 60),
+            ("youtu.be/dQw4w9WgXcQ?t=60", "dQw4w9WgXcQ", 60),
+            ("www.youtube.com/shorts/4rV-HcEqBCk", "4rV-HcEqBCk", 0),
+            ("youtube.com/live/dQw4w9WgXcQ?t=60", "dQw4w9WgXcQ", 60),
+            ("m.youtube.com/live/dQw4w9WgXcQ", "dQw4w9WgXcQ", 0),
+            ("piped.example/embed/4rV-HcEqBCk", "4rV-HcEqBCk", 0),
+        ] {
+            let target = client.query().resolve_string(link, true).await.unwrap();
+            let id = id.to_owned();
+            assert_eq!(target, UrlTarget::Video { id, start_time }, "{link}");
+        }
     }
 
     #[test]
