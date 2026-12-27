@@ -33,6 +33,10 @@ use crate::util;
 
 pub(crate) const DEFAULT_REPORT_DIR: &str = "rustypipe_reports";
 
+/// Once a folder has this many files or bytes, [`FileReporter`] adds no more
+const MAX_REPORT_FILES: usize = 1000;
+const MAX_REPORT_BYTES: u64 = 512 * 1024 * 1024;
+
 const FILENAME_FORMAT: &[time::format_description::FormatItem] =
     format_description!("[year]-[month]-[day]_[hour]-[minute]-[second]");
 
@@ -146,6 +150,9 @@ pub trait Reporter: Sync + Send {
 /// [`Reporter`] implementation that writes reports as JSON files to the given folder
 ///
 /// On Unix, only the user running RustyPipe can read the files.
+///
+/// It deletes nothing: a folder with 1000 files or 512 MiB gets no more reports until
+/// some are removed.
 pub struct FileReporter {
     path: PathBuf,
 }
@@ -159,6 +166,12 @@ impl FileReporter {
     }
 
     fn _report(&self, report: &Report) -> Result<(), String> {
+        if is_full(&self.path, MAX_REPORT_FILES, MAX_REPORT_BYTES) {
+            return Err(format!(
+                "{} is full, delete old reports to get new ones",
+                self.path.display()
+            ));
+        }
         let (file, report_path) =
             create_report_file(&self.path, report, "json").map_err(|e| e.to_string())?;
         serde_json::to_writer_pretty(&file, &report).map_err(|e| e.to_string())?;
@@ -183,6 +196,20 @@ impl Reporter for FileReporter {
         self._report(report)
             .unwrap_or_else(|e| error!("Could not store report file. Err: {}", e));
     }
+}
+
+/// Whether the folder has at least so many files or bytes
+fn is_full(root: &Path, max_files: usize, max_bytes: u64) -> bool {
+    // A folder that does not exist yet is empty
+    let Ok(entries) = fs::read_dir(root) else {
+        return false;
+    };
+    let (mut files, mut bytes) = (0, 0);
+    for metadata in entries.flatten().filter_map(|entry| entry.metadata().ok()) {
+        files += 1;
+        bytes += metadata.len();
+    }
+    files >= max_files || bytes >= max_bytes
 }
 
 /// Create a new file for `report` in the `root` folder, with a name no other
@@ -258,6 +285,18 @@ mod tests {
             let mode = fs::metadata(&first).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o600, "only the owner can read a report");
         }
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_full_folder_is_noticed() {
+        let root = env::temp_dir().join(format!("rustypipe-test-full-{}", process::id()));
+        assert!(!is_full(&root, 1, 1), "a missing folder is empty");
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("1.json"), "12345").unwrap();
+        assert!(!is_full(&root, 2, 6));
+        assert!(is_full(&root, 1, 6), "number of files");
+        assert!(is_full(&root, 2, 5), "bytes");
         fs::remove_dir_all(&root).unwrap();
     }
 

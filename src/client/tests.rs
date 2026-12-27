@@ -1,5 +1,6 @@
 //! Offline tests of the requests the client builds, and live ones of what it extracts
 
+use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread;
@@ -467,6 +468,30 @@ async fn an_expired_client_version_is_better_than_the_built_in_one() {
         serde_json::from_value(expired).unwrap();
     let version = rp.get_client_version(ClientType::Desktop).await;
     assert_eq!(version, "2.20990101.00.00");
+}
+
+/// A request without an answer is repeated as often as set, also not at all
+#[tokio::test]
+async fn requests_are_repeated_after_a_timeout() {
+    for n_retries in [0, 1] {
+        // Accepts connections, but never answers
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let rp = RustyPipe::builder()
+            .no_storage()
+            .no_botguard()
+            .timeout(Duration::from_millis(200))
+            .n_http_retries(n_retries)
+            .build()
+            .unwrap();
+        let url = format!("http://{}/", listener.local_addr().unwrap());
+        let request = rp.inner.http.get(url).build().unwrap();
+        let err = rp.http_request_after_timeouts(&request).await.unwrap_err();
+        assert!(err.is_timeout(), "{err:?}");
+
+        listener.set_nonblocking(true).unwrap();
+        let connections = std::iter::from_fn(|| listener.accept().ok()).count();
+        assert_eq!(connections, n_retries as usize + 1);
+    }
 }
 
 /// A storage that notices when two writes overlap

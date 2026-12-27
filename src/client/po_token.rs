@@ -1,10 +1,10 @@
 //! Proof-of-origin tokens, made by the external `rustypipe-botguard` program
 
 use std::ffi::OsString;
-use std::fmt;
 use std::path::PathBuf;
-use std::process::Output;
+use std::process::{Output, Stdio};
 use std::time::{Duration, Instant};
+use std::{fmt, io, thread};
 
 use time::OffsetDateTime;
 use tokio::process::Command;
@@ -18,6 +18,9 @@ const BOTGUARD_API_VERSION: &str = "1";
 /// Longest run of the program for one set of tokens, which includes its own
 /// requests to YouTube when it has no valid snapshot
 const BOTGUARD_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// Longest run of the program to state its version
+const BOTGUARD_VERSION_TIMEOUT: Duration = Duration::from_secs(5);
 
 pub(super) struct BotguardCfg {
     pub(super) program: OsString,
@@ -44,18 +47,41 @@ impl fmt::Debug for PoToken {
     }
 }
 
+/// Like [`output_within`], for callers that are not async
+fn blocking_output_within(
+    command: &mut std::process::Command,
+    timeout: Duration,
+) -> io::Result<Output> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()?;
+    let started = Instant::now();
+    while child.try_wait()?.is_none() {
+        if started.elapsed() > timeout {
+            child.kill()?;
+            child.wait()?;
+            return Err(io::ErrorKind::TimedOut.into());
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+    child.wait_with_output()
+}
+
 /// Check if a valid Botguard binary is available at the given location
 pub(super) fn detect_botguard_bin(program: OsString) -> Result<(OsString, String), Error> {
-    let out = std::process::Command::new(&program)
-        .arg("--version")
-        .output()
-        .map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                Error::Other("rustypipe-botguard binary not found".into())
-            } else {
-                Error::Other(format!("error calling rustypipe-botguard {e}").into())
-            }
-        })?;
+    let out = blocking_output_within(
+        std::process::Command::new(&program).arg("--version"),
+        BOTGUARD_VERSION_TIMEOUT,
+    )
+    .map_err(|e| {
+        if e.kind() == std::io::ErrorKind::NotFound {
+            Error::Other("rustypipe-botguard binary not found".into())
+        } else {
+            Error::Other(format!("error calling rustypipe-botguard {e}").into())
+        }
+    })?;
     if !out.status.success() {
         return Err(Error::Extraction(ExtractionError::Botguard(
             format!("version check failed with status {}", out.status).into(),
@@ -202,6 +228,15 @@ impl RustyPipeQuery {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_program_that_hangs_is_given_up_without_async() {
+        let mut command = std::process::Command::new("sleep");
+        let start = Instant::now();
+        let err = blocking_output_within(command.arg("10"), Duration::from_millis(50)).unwrap_err();
+        assert_eq!(err.kind(), io::ErrorKind::TimedOut);
+        assert!(start.elapsed() < Duration::from_secs(5), "waited too long");
+    }
 
     #[tokio::test]
     async fn a_program_that_hangs_is_given_up() {
