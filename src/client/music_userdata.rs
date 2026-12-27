@@ -50,8 +50,8 @@ impl RustyPipeQuery {
         self.clone()
             .authenticated()
             .execute_request_ctx::<response::MusicContinuation, _, _>(
-                ClientType::Desktop,
-                "history_continuation",
+                ClientType::DesktopMusic,
+                "music_history_continuation",
                 ctoken,
                 "browse",
                 &request_body,
