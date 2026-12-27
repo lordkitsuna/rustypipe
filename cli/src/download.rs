@@ -29,25 +29,14 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
     } = args;
     let url_target = rp.query().resolve_string(&id, false).await?;
 
-    let mut filter = StreamFilter::new();
-    if let Some(res) = resolution {
-        if res == 0 {
-            filter = filter
-                .no_video()
-                .audio_codecs([AudioCodec::Mp4a, AudioCodec::Opus]);
-        } else {
-            filter = filter.video_max_res(res);
-        }
-    }
     let mut dl = DownloaderBuilder::new()
         .rustypipe(rp)
         .multi_progress(multi.clone())
         .path_precheck();
     if audio {
         dl = dl.audio_tag().crop_cover();
-        filter = filter.no_video();
     }
-    let dl = dl.stream_filter(filter).build();
+    let dl = dl.stream_filter(stream_filter(resolution, audio)).build();
 
     let cts = client_type.map(|c| c.into_iter().map(ClientType::from).collect::<Vec<_>>());
 
@@ -122,6 +111,18 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
         }
     }
     Ok(())
+}
+
+fn stream_filter(resolution: Option<u32>, audio: bool) -> StreamFilter {
+    let filter = StreamFilter::new();
+    match resolution {
+        _ if audio || resolution == Some(0) => filter
+            .no_video()
+            // Dolby files cannot hold tags
+            .audio_codecs([AudioCodec::Mp4a, AudioCodec::Opus]),
+        Some(resolution) => filter.video_max_res(resolution),
+        None => filter,
+    }
 }
 
 /// Say that not all videos of a list are downloaded
@@ -242,7 +243,29 @@ async fn download_videos(
 mod tests {
     use std::path::PathBuf;
 
+    use rustypipe::model::VideoPlayer;
+
     use super::*;
+
+    #[test]
+    fn audio_downloads_can_be_tagged() {
+        // This video has Dolby sound
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../testfiles/player_model/surround.json"
+        );
+        let json = std::fs::read_to_string(path).unwrap();
+        let player = serde_json::from_str::<VideoPlayer>(&json).unwrap();
+
+        for (resolution, audio) in [(None, true), (Some(720), true), (Some(0), false)] {
+            let filter = stream_filter(resolution, audio);
+            let (video, audio) = player.select_video_audio_stream(&filter);
+            assert!(video.is_none(), "audio only");
+            assert_eq!(audio.unwrap().codec, AudioCodec::Opus);
+        }
+        let (video, _) = player.select_video_audio_stream(&stream_filter(Some(720), false));
+        assert_eq!(video.unwrap().height, 720);
+    }
 
     #[test]
     fn failed_download_is_an_error() {
