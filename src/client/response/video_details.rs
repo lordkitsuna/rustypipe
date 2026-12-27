@@ -1,4 +1,5 @@
-use serde::Deserialize;
+use serde::de::Error;
+use serde::{Deserialize, Deserializer};
 use serde_with::rust::deserialize_ignore_any;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
@@ -363,6 +364,7 @@ pub(crate) struct RecommendationResults {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct EngagementPanel {
+    #[serde(deserialize_with = "engagement_panel_or_unnamed")]
     pub engagement_panel_section_list_renderer: EngagementPanelRenderer,
 }
 
@@ -384,6 +386,19 @@ pub(crate) enum EngagementPanelRenderer {
     ///   (basically video subtitles in a different format)
     #[serde(other, deserialize_with = "deserialize_ignore_any")]
     None,
+}
+
+/// Read a panel by its `targetId`. The panel that holds the chips to switch
+/// between the others has none and is ignored.
+fn engagement_panel_or_unnamed<'de, D>(deserializer: D) -> Result<EngagementPanelRenderer, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let panel = serde_json::Value::deserialize(deserializer)?;
+    if panel.get("targetId").is_none() {
+        return Ok(EngagementPanelRenderer::None);
+    }
+    EngagementPanelRenderer::deserialize(panel).map_err(D::Error::custom)
 }
 
 /// Chapter markers
@@ -816,4 +831,23 @@ pub(crate) struct VoiceReplyContainer {
 pub(crate) struct VoiceReplyContainer2 {
     #[serde_as(as = "AttributedText")]
     pub transcript_text: TextComponents,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn panels_without_a_target_are_ignored_and_broken_ones_reported() {
+        let panels: MapResult<Vec<EngagementPanel>> = serde_json::from_str(
+            r#"[
+                {"engagementPanelSectionListRenderer": {"header": {}, "identifier": {}}},
+                {"engagementPanelSectionListRenderer": {"targetId": "engagement-panel-ads"}},
+                {"engagementPanelSectionListRenderer": {"targetId": "engagement-panel-comments-section"}}
+            ]"#,
+        )
+        .unwrap();
+        assert_eq!(panels.c.len(), 2);
+        assert_eq!(panels.warnings.len(), 1);
+    }
 }
