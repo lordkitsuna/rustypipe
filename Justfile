@@ -47,8 +47,8 @@ testfiles:
     cargo run -p rustypipe-codegen download-testfiles
 
 report2yaml:
-    mkdir -p rustypipe_reports/conv
-    for f in rustypipe_reports/*.json; do yq '.http_request.resp_body' $f | yq -o json -P > rustypipe_reports/conv/`basename $f .json`_body.json; yq e -Pi "del(.http_request.resp_body)" $f; mv $f rustypipe_reports/conv/`basename $f .json`.yaml; done;
+    umask 077; mkdir -p rustypipe_reports/conv
+    umask 077; for f in rustypipe_reports/*.json; do yq '.http_request.resp_body' $f | yq -o json -P > rustypipe_reports/conv/`basename $f .json`_body.json; yq e -Pi "del(.http_request.resp_body)" $f; mv $f rustypipe_reports/conv/`basename $f .json`.yaml; done;
 
 release crate="rustypipe":
     #!/usr/bin/env bash
