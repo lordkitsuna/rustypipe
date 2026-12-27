@@ -527,7 +527,7 @@ pub(crate) fn entry(lang: Language) -> Entry {
                 ],
                 entries: &[
                     ("হ\u{9be}", 3),
-                    ("কোঃ", 5),
+                    ("কোঃ", 9),
                     ("ল\u{9be}খট\u{9be}", 5),
                     ("ল\u{9be}খ", 5),
                     ("নিঃট\u{9be}", 6),

@@ -13,7 +13,8 @@
     "number_tokens": {
       "লা": 5,
       "হা": 3,
-      "শঃ": null
+      "শঃ": null,
+      "কোঃ": 9
     },
     "number_nd_tokens": {
       "কোনো": null,
@@ -25,6 +26,11 @@
     "number_tokens": {
       "কোটি": 7,
       "শত": 2
+    }
+  },
+  "bs": {
+    "number_tokens": {
+      "mlrd": 9
     }
   },
   "es": {
@@ -63,7 +69,14 @@
   "is": {
     "number_nd_tokens": {
       "áskrifandi": null,
-      "enn": null
+      "enn": null,
+      "vídeó": null
+    }
+  },
+  "it": {
+    "number_tokens": {
+      "mio": 6,
+      "mld": 9
     }
   },
   "iw": {
