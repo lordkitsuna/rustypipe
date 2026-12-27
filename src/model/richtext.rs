@@ -239,10 +239,20 @@ impl ToMarkdown for TextComponent {
     fn to_markdown_yt_host(&self, yt_host: &str) -> String {
         match self {
             TextComponent::Text { text, style } => {
+                // Markers only work directly next to the text: spaces and line breaks at its
+                // ends have to be outside of them
+                let (before, rest) = text.split_at(text.len() - text.trim_start().len());
+                let (styled, after) = rest.split_at(rest.trim_end().len());
+                if style.is_unstyled() || styled.is_empty() {
+                    return util::escape_markdown(text);
+                }
+
                 let mut md = String::with_capacity(text.len());
+                util::escape_markdown_append(before, &mut md);
                 style.md_open(&mut md);
-                util::escape_markdown_append(text, &mut md);
+                util::escape_markdown_append(styled, &mut md);
                 style.md_close(&mut md);
+                util::escape_markdown_append(after, &mut md);
                 md
             }
             TextComponent::Web { text, url } if !is_web_url(url) => util::escape_markdown(text),
@@ -468,6 +478,26 @@ mod tests {
             richtext.to_markdown(),
             r"Hi! Look\![Link](https://example.com/x.png)"
         );
+    }
+
+    #[test]
+    fn to_markdown_keeps_spaces_outside_of_markers() {
+        for (text, expect) in [
+            ("bold", "**bold**"),
+            (" bold ", " **bold** "),
+            ("bold\n", "**bold**<br>"),
+            (" ", " "),
+            ("", ""),
+        ] {
+            let component = TextComponent::Text {
+                text: text.to_owned(),
+                style: Style {
+                    bold: true,
+                    ..Style::default()
+                },
+            };
+            assert_eq!(component.to_markdown(), expect);
+        }
     }
 
     #[test]
