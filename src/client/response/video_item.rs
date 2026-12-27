@@ -161,17 +161,17 @@ pub(crate) struct ReelItemRenderer {
 pub(crate) struct ShortsLockupViewModel {
     /// `shorts-shelf-item-[video_id]`
     pub entity_id: String,
-    /// rustpiped patch 18: absent since 12-2026, see `thumbnail_view_model`.
+    /// Absent since 12-2026, see `thumbnail_view_model`.
     #[serde(default)]
     pub thumbnail: Thumbnails,
-    /// rustpiped patch 18: the thumbnail as
+    /// The thumbnail as
     /// `thumbnailViewModel.thumbnailViewModel.image.sources` (12-2026).
     #[serde(default)]
     pub thumbnail_view_model: Option<ShortsThumbnailWrap>,
     pub overlay_metadata: ShortsOverlayMetadata,
 }
 
-/// rustpiped patch 18: `{"thumbnailViewModel": {"image": {...}}}`.
+/// `{"thumbnailViewModel": {"image": {...}}}`.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ShortsThumbnailWrap {
@@ -189,7 +189,7 @@ pub(crate) struct ShortsOverlayMetadata {
     #[serde(default)]
     #[serde_as(as = "Option<AttributedText>")]
     pub secondary_text: Option<String>,
-    /// rustpiped patch 18: the view count as `secondRow.metadataParts`
+    /// The view count as `secondRow.metadataParts`
     /// (12-2026, replaces `secondaryText`).
     #[serde(default)]
     pub second_row: Option<super::PhMetadataRow>,
@@ -420,7 +420,7 @@ pub(crate) struct VideoBadgeRenderer {
 pub(crate) enum VideoBadgeStyle {
     /// Active livestream
     BadgeStyleTypeLiveNow,
-    /// For channel members only (rustpiped patch)
+    /// For channel members only
     BadgeStyleTypeMembersOnly,
 }
 
@@ -514,7 +514,7 @@ trait IsShort {
     fn is_short(&self) -> bool;
 }
 
-/// rustpiped patch: the members-only badge of a `videoRenderer`.
+/// The members-only badge of a `videoRenderer`.
 trait IsMembersOnly {
     fn is_members_only(&self) -> bool;
 }
@@ -734,7 +734,7 @@ impl<T> YouTubeListMapper<T> {
 
     fn map_short_video2(&mut self, video: ShortsLockupViewModel) -> Option<VideoItem> {
         if let Some(video_id) = video.entity_id.strip_prefix("shorts-shelf-item-") {
-            // rustpiped patch 18: the 12-2026 field names first.
+            // The 12-2026 field names first
             let thumbnail = match video.thumbnail_view_model {
                 Some(wrap) => wrap.thumbnail_view_model.image,
                 None => video.thumbnail,
@@ -900,7 +900,7 @@ impl<T> YouTubeListMapper<T> {
             }
             LockupContentType::LockupContentTypeVideo => {
                 let (duration, is_live, is_upcoming) = lockup_overlay_info(&tn.overlays);
-                // rustpiped patch: members-only badge in the metadata rows
+                // Members-only badge in the metadata rows
                 // (NewPipe, yt-dlp: `badgeViewModel.badgeStyle`).
                 let is_members_only = md
                     .metadata
@@ -910,11 +910,10 @@ impl<T> YouTubeListMapper<T> {
                     .flat_map(|row| row.badges.iter())
                     .any(|badge| badge.badge_view_model.badge_style == "BADGE_MEMBERS_ONLY");
                 let mut rows = md.metadata.content_metadata_view_model.metadata_rows;
-                // rustpiped patch 17: on a channel's own Videos tab the
+                // On a channel's own Videos tab the
                 // lockup has only the "views · date" row (the channel is
-                // implicit), which used to be read as the channel row and
-                // left views and date empty. A single row whose first part
-                // is a count is that row; the page's channel fills in.
+                // implicit). A single row whose first part is a count is that
+                // row; the page's channel fills in.
                 let stats_only = rows.len() == 1
                     && rows[0].metadata_parts.first().is_some_and(|p| {
                         util::parse_large_numstr::<u64>(p.as_str(), self.lang).is_some()
@@ -962,8 +961,6 @@ impl<T> YouTubeListMapper<T> {
                     }),
                     publish_date_txt,
                     view_count,
-                    // rustpiped patch 7 (restored 12-11): the badge
-                    // evidence `lockup_overlay_info` found.
                     is_live,
                     is_short: false,
                     is_upcoming,
@@ -1261,7 +1258,7 @@ mod tests {
         );
     }
 
-    /// rustpiped patch: a lockup video with `rows` as its metadata rows.
+    /// A lockup video with `rows` as its metadata rows.
     fn lockup_video(rows: &str) -> Option<YouTubeItem> {
         let json = format!(
             r#"{{

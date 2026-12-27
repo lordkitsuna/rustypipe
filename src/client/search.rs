@@ -1,6 +1,7 @@
 use std::fmt::Debug;
 
 use serde::Serialize;
+use url::Url;
 
 use crate::error::{Error, ExtractionError};
 use crate::model::paginator::{ContinuationEndpoint, Paginator};
@@ -69,7 +70,7 @@ impl RustyPipeQuery {
         &self,
         query: S,
     ) -> Result<Vec<String>, Error> {
-        let url = url::Url::parse_with_params(
+        let url = Url::parse_with_params(
             "https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&xhr=t",
             &[
                 ("hl", self.opts.lang.to_string()),

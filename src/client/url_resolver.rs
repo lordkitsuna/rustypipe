@@ -311,7 +311,7 @@ fn discography_channel_id(browse_id: &str) -> Option<&str> {
 impl MapResponse<UrlTarget> for response::ResolvedUrl {
     fn map_response(self, _ctx: &MapRespCtx<'_>) -> Result<MapResult<UrlTarget>, ExtractionError> {
         let pt = self.endpoint.page_type();
-        // rustpiped patch 13: a clip URL (`/clip/<id>`) resolves to a
+        // A clip URL (`/clip/<id>`) resolves to a
         // watch endpoint — the clipped video.
         if let NavigationEndpoint::Watch { watch_endpoint } = self.endpoint {
             return Ok(MapResult {

@@ -223,17 +223,17 @@ pub(crate) struct VideoOwner {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct VideoOwnerRenderer {
-    /// rustpiped patch: absent on collaboration videos (see
+    /// Absent on collaboration videos (see
     /// `attributed_title`).
     #[serde(default)]
     pub title: Option<TextComponent>,
     #[serde(default)]
     pub thumbnail: Thumbnails,
-    /// rustpiped patch: a collaboration video names its channels here
+    /// A collaboration video names its channels here
     /// ("A and B", with a dialog listing each collaborator).
     #[serde(default)]
     pub attributed_title: Option<serde_json::Value>,
-    /// rustpiped patch: the collaborators' avatars.
+    /// The collaborators' avatars
     #[serde(default)]
     pub avatar_stack: Option<serde_json::Value>,
     #[serde_as(as = "Option<Text>")]

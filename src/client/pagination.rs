@@ -183,13 +183,13 @@ impl MapResponse<Paginator<MusicItem>> for response::MusicContinuation {
             )) => {
                 continuations.append(&mut panel.continuations);
                 mapper.add_warnings(&mut panel.contents.warnings);
-                panel.contents.c.into_iter().for_each(|item| {
+                for item in panel.contents.c {
                     if let PlaylistPanelVideo::PlaylistPanelVideoRenderer(item) = item {
                         let mut track = map_queue_item(item, ctx.lang);
                         mapper.add_item(MusicItem::Track(track.c));
                         mapper.add_warnings(&mut track.warnings);
                     }
-                });
+                }
             }
             Some(response::music_item::ContinuationContents::GridContinuation(mut grid)) => {
                 mapper.map_response(grid.items);
@@ -334,74 +334,6 @@ impl<T: FromYtItem> Paginator<T> {
             _ => None,
         })
     }
-
-    /// Extend the items of the paginator by the next page
-    ///
-    /// Returns false if the paginator is exhausted.
-    pub async fn extend<Q: AsRef<RustyPipeQuery>>(&mut self, query: Q) -> Result<bool, Error> {
-        match self.next(query).await {
-            Ok(Some(paginator)) => {
-                let mut items = paginator.items;
-                self.items.append(&mut items);
-                self.ctoken = paginator.ctoken;
-                if paginator.visitor_data.is_some() {
-                    self.visitor_data = paginator.visitor_data;
-                }
-                Ok(true)
-            }
-            Ok(None) => Ok(false),
-            Err(e) => Err(e),
-        }
-    }
-
-    /// Extend the items of the paginator by the given amount of pages
-    /// or until the paginator is exhausted.
-    pub async fn extend_pages<Q: AsRef<RustyPipeQuery>>(
-        &mut self,
-        query: Q,
-        n_pages: usize,
-    ) -> Result<(), Error> {
-        let query = query.as_ref();
-        for _ in 0..n_pages {
-            match self.extend(query).await {
-                Ok(false) => break,
-                Err(e) => return Err(e),
-                _ => {}
-            }
-        }
-        Ok(())
-    }
-
-    /// Extend the items of the paginator until the given amount of items
-    /// is reached or the paginator is exhausted.
-    pub async fn extend_limit<Q: AsRef<RustyPipeQuery>>(
-        &mut self,
-        query: Q,
-        n_items: usize,
-    ) -> Result<(), Error> {
-        let query = query.as_ref();
-        while self.items.len() < n_items {
-            match self.extend(query).await {
-                Ok(false) => break,
-                Err(e) => return Err(e),
-                _ => {}
-            }
-        }
-        Ok(())
-    }
-
-    /// Extend the items of the paginator until the paginator is exhausted.
-    pub async fn extend_all<Q: AsRef<RustyPipeQuery>>(&mut self, query: Q) -> Result<(), Error> {
-        let query = query.as_ref();
-        loop {
-            match self.extend(query).await {
-                Ok(false) => break,
-                Err(e) => return Err(e),
-                _ => {}
-            }
-        }
-        Ok(())
-    }
 }
 
 impl Paginator<Comment> {
@@ -453,9 +385,10 @@ impl Paginator<HistoryItem<TrackItem>> {
     }
 }
 
+/// Implement the methods that repeat `next` for one of its implementations
 macro_rules! paginator {
-    ($entity_type:ty) => {
-        impl Paginator<$entity_type> {
+    ($entity_type:ty $(, $generic:ident: $bound:ident)?) => {
+        impl$(<$generic: $bound>)? Paginator<$entity_type> {
             /// Extend the items of the paginator by the next page
             ///
             /// Returns false if the paginator is exhausted.
@@ -533,6 +466,7 @@ macro_rules! paginator {
     };
 }
 
+paginator!(T, T: FromYtItem);
 paginator!(Comment);
 #[cfg(feature = "userdata")]
 #[cfg_attr(docsrs, doc(cfg(feature = "userdata")))]

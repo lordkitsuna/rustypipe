@@ -5,7 +5,7 @@ use time::OffsetDateTime;
 use url::Url;
 
 use crate::client::response::YouTubeListItem;
-use crate::error::{Error, ExtractionError};
+use crate::error::{Error, ExtractionError, UnavailabilityReason};
 use crate::model::paginator::{ContinuationEndpoint, Paginator};
 use crate::model::{Channel, ChannelInfo, PlaylistItem, Verification, VideoItem};
 use crate::param::{ChannelOrder, ChannelVideoTab, Language};
@@ -439,7 +439,7 @@ fn map_channel(
                     avatar: hdata.map(|hdata| hdata.1.into()).unwrap_or_default(),
                     // Since the carousel header is only used for YT-internal channels or special events
                     // (World Cup, Coachella, etc.) we can assume the channel to be verified
-                    verification: crate::model::Verification::Verified,
+                    verification: Verification::Verified,
                     description: metadata.description,
                     tags: microformat.microformat_data_renderer.tags,
                     banner: Vec::new(),
@@ -555,7 +555,7 @@ fn map_channel_content(
                         .and_then(|c| c.contents.c.first())
                     {
                         return Err(ExtractionError::Unavailable {
-                            reason: crate::error::UnavailabilityReason::AgeRestricted,
+                            reason: UnavailabilityReason::AgeRestricted,
                             msg: format!("{channel_title}: {main_text}"),
                         });
                     }

@@ -272,7 +272,7 @@ pub(crate) struct ExternalLinkInner {
     pub link: TextComponent,
 }
 
-impl From<PhTitleView> for crate::model::Verification {
+impl From<PhTitleView> for Verification {
     fn from(value: PhTitleView) -> Self {
         value
             .dynamic_text_view_model

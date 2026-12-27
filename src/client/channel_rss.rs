@@ -1,8 +1,8 @@
 use std::fmt::Debug;
 
 use crate::error::{Error, ExtractionError};
-use crate::model::ChannelRss;
-use crate::report::Report;
+use crate::model::{ChannelRss, ChannelRssVideo};
+use crate::report::{HTTPRequest, Level, Report};
 use crate::util;
 
 use super::{response, RustyPipeQuery};
@@ -44,12 +44,12 @@ impl RustyPipeQuery {
                 if let Some(reporter) = &self.client.inner.reporter {
                     let report = Report {
                         info: self.rp_info(),
-                        level: crate::report::Level::ERR,
+                        level: Level::ERR,
                         operation: "channel_rss",
                         error: Some(e.to_string()),
                         msgs: Vec::new(),
                         deobf_data: None,
-                        http_request: crate::report::HTTPRequest {
+                        http_request: HTTPRequest {
                             url: &url,
                             method: "GET",
                             status: 200,
@@ -111,7 +111,7 @@ impl response::ChannelRss {
             videos: self
                 .entry
                 .into_iter()
-                .map(|item| crate::model::ChannelRssVideo {
+                .map(|item| ChannelRssVideo {
                     id: item.video_id,
                     name: item.title,
                     description: item.media_group.description,
