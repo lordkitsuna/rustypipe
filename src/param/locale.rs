@@ -840,6 +840,10 @@ impl FromStr for Language {
     type Err = Error;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        // The loop below takes quadratic time. RFC 5646 names 35 characters as enough.
+        if s.len() > 35 {
+            return Err(Error::Other("the language code is too long".into()));
+        }
         let mut sub = s;
         loop {
             if let Ok(v) = serde_plain::from_str(sub) {
