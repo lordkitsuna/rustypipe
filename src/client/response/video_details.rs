@@ -255,9 +255,12 @@ pub(crate) struct MetadataRowContainer {
 
 /// Shows additional video metadata. Its only known use is for
 /// the Creative Commonse License.
+#[serde_as]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct MetadataRowContainerRenderer {
+    /// Without rows of other kinds
+    #[serde_as(as = "VecSkipError<_>")]
     pub rows: Vec<MetadataRow>,
 }
 

@@ -968,6 +968,30 @@ mod tests {
         }
     }
 
+    /// A metadata row of another kind does not hide the licence
+    #[test]
+    fn licence_next_to_an_unknown_row() {
+        let json_path = path!(*TESTFILES / "video_details" / "video_details_ccommons.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let rows = json
+            .pointer_mut(
+                "/contents/twoColumnWatchNextResults/results/results/contents/1\
+                 /videoSecondaryInfoRenderer/metadataRowContainer/metadataRowContainerRenderer\
+                 /rows",
+            )
+            .and_then(serde_json::Value::as_array_mut)
+            .unwrap();
+        rows.insert(0, serde_json::json!({ "metadataRowHeaderRenderer": {} }));
+
+        let details: response::VideoDetails = serde_json::from_value(json).unwrap();
+        let map_res = details
+            .map_response(&MapRespCtx::test("0rb9CfOvojk"))
+            .unwrap();
+        assert!(map_res.c.is_ccommons);
+    }
+
     #[test]
     fn unknown_comment_endpoint_warns() {
         let comments: response::VideoComments = serde_json::from_str(
