@@ -177,35 +177,7 @@ impl MapResponse<MusicPlaylist> for response::MusicPlaylist {
             return Err(self.microformat.missing_contents_error(ctx.id));
         };
 
-        let (header, music_contents) = match contents {
-            response::music_playlist::Contents::SingleColumnBrowseResultsRenderer(c) => (
-                self.header,
-                c.contents
-                    .into_iter()
-                    .next()
-                    .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no content")))?
-                    .tab_renderer
-                    .content
-                    .section_list_renderer,
-            ),
-            response::music_playlist::Contents::TwoColumnBrowseResultsRenderer {
-                secondary_contents,
-                tabs,
-            } => (
-                tabs.into_iter()
-                    .next()
-                    .and_then(|t| {
-                        t.tab_renderer
-                            .content
-                            .section_list_renderer
-                            .contents
-                            .into_iter()
-                            .next()
-                    })
-                    .or(self.header),
-                secondary_contents.section_list_renderer,
-            ),
-        };
+        let (header, music_contents) = contents.into_header_and_sections(self.header)?;
         let shelf = music_contents
             .contents
             .into_iter()
@@ -362,36 +334,7 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
             return Err(self.microformat.missing_contents_error(ctx.id));
         };
 
-        let (header, sections) = match contents {
-            response::music_playlist::Contents::SingleColumnBrowseResultsRenderer(c) => (
-                self.header,
-                c.contents
-                    .into_iter()
-                    .next()
-                    .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no content")))?
-                    .tab_renderer
-                    .content
-                    .section_list_renderer
-                    .contents,
-            ),
-            response::music_playlist::Contents::TwoColumnBrowseResultsRenderer {
-                secondary_contents,
-                tabs,
-            } => (
-                tabs.into_iter()
-                    .next()
-                    .and_then(|t| {
-                        t.tab_renderer
-                            .content
-                            .section_list_renderer
-                            .contents
-                            .into_iter()
-                            .next()
-                    })
-                    .or(self.header),
-                secondary_contents.section_list_renderer.contents,
-            ),
-        };
+        let (header, sections) = contents.into_header_and_sections(self.header)?;
         let header = header
             .ok_or(ExtractionError::InvalidData(Cow::Borrowed("no header")))?
             .music_detail_header_renderer;
@@ -399,7 +342,7 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
 
         let mut shelf = None;
         let mut album_variants = None;
-        for section in sections {
+        for section in sections.contents {
             match section {
                 response::music_item::ItemSection::MusicShelfRenderer(sh) => shelf = Some(sh),
                 response::music_item::ItemSection::MusicCarouselShelfRenderer(sh) => {

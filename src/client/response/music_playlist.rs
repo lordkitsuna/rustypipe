@@ -3,6 +3,7 @@ use std::str::FromStr;
 use serde::Deserialize;
 use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
+use crate::error::ExtractionError;
 use crate::serializer::text::{AttributedText, Text, TextComponents};
 use crate::util::{self, DOT_SEPARATOR};
 
@@ -127,6 +128,45 @@ pub(crate) struct HeaderMenuRenderer {
     pub top_level_buttons: Vec<Button>,
     #[serde_as(as = "VecSkipError<_>")]
     pub items: Vec<MusicItemMenuEntry>,
+}
+
+impl Contents {
+    /// Get the header and the content sections from both page layouts
+    ///
+    /// `page_header` is the header next to the contents. It is used if there is none
+    /// in the tab of the two-column layout.
+    pub fn into_header_and_sections(
+        self,
+        page_header: Option<Header>,
+    ) -> Result<(Option<Header>, MusicContentsRenderer<ItemSection>), ExtractionError> {
+        match self {
+            Contents::SingleColumnBrowseResultsRenderer(c) => {
+                let tab = c
+                    .contents
+                    .into_iter()
+                    .next()
+                    .ok_or(ExtractionError::InvalidData("no content".into()))?;
+                Ok((page_header, tab.tab_renderer.content.section_list_renderer))
+            }
+            Contents::TwoColumnBrowseResultsRenderer {
+                secondary_contents,
+                tabs,
+            } => {
+                let tab_header = tabs.into_iter().next().and_then(|t| {
+                    t.tab_renderer
+                        .content
+                        .section_list_renderer
+                        .contents
+                        .into_iter()
+                        .next()
+                });
+                Ok((
+                    tab_header.or(page_header),
+                    secondary_contents.section_list_renderer,
+                ))
+            }
+        }
+    }
 }
 
 impl HeaderRenderer {
