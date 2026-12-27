@@ -555,14 +555,10 @@ fn replies_paginator(
     replies: Vec<Comment>,
     ctoken: Option<String>,
 ) -> Paginator<Comment> {
-    Paginator::new_ext(
-        Some(count),
-        replies,
-        ctoken,
-        None,
-        ContinuationEndpoint::Next,
-        false,
-    )
+    Paginator {
+        endpoint: ContinuationEndpoint::Next,
+        ..Paginator::new(Some(count), replies, ctoken)
+    }
 }
 
 fn map_replies(
