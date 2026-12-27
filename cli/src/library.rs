@@ -2,13 +2,23 @@
 
 use owo_colors::OwoColorize;
 use rustypipe::client::RustyPipe;
+use rustypipe::model::paginator::Paginator;
 
 use crate::args::{Format, HistoryArgs, SubscriptionFormat, SubscriptionsArgs};
 use crate::output::terminal;
 use crate::output::{
-    fmt_print_entities, fmt_print_subscriptions, fmt_print_tracks, print_artists, print_data,
+    cut_notice, fmt_print_entities, fmt_print_subscriptions, fmt_print_tracks, print_artists, print_data,
     print_duration, print_entity,
 };
+
+/// Say that a saved list is not complete. The items are printed without the token for the next
+/// page, so the output does not show it.
+fn warn_if_cut<T>(list: &Paginator<T>, title: &str) {
+    let n_items = list.items.len();
+    if let Some(notice) = cut_notice(n_items, n_items, list.is_exhausted()) {
+        tracing::warn!("{title}: {notice}");
+    }
+}
 
 pub async fn history(rp: &RustyPipe, args: HistoryArgs) -> anyhow::Result<()> {
     let HistoryArgs {
@@ -93,6 +103,7 @@ pub async fn subscriptions(rp: &RustyPipe, args: SubscriptionsArgs) -> anyhow::R
     if music {
         let mut subscriptions = rp.query().music_saved_artists().await?;
         subscriptions.extend_limit(rp.query(), limit).await?;
+        warn_if_cut(&subscriptions, "YouTube Music artists");
         fmt_print_subscriptions(
             &subscriptions.items,
             format,
@@ -106,6 +117,7 @@ pub async fn subscriptions(rp: &RustyPipe, args: SubscriptionsArgs) -> anyhow::R
     } else {
         let mut subscriptions = rp.query().subscriptions().await?;
         subscriptions.extend_limit(rp.query(), limit).await?;
+        warn_if_cut(&subscriptions, "YouTube subscriptions");
         fmt_print_subscriptions(
             &subscriptions.items,
             format,
@@ -126,10 +138,12 @@ pub async fn playlists(
     if music {
         let mut playlists = rp.query().music_saved_playlists().await?;
         playlists.extend_limit(rp.query(), limit).await?;
+        warn_if_cut(&playlists, "Music playlists");
         fmt_print_entities(&playlists.items, format, pretty, "Music playlists")?;
     } else {
         let mut playlists = rp.query().saved_playlists().await?;
         playlists.extend_limit(rp.query(), limit).await?;
+        warn_if_cut(&playlists, "Saved playlists");
         fmt_print_entities(&playlists.items, format, pretty, "Saved playlists")?;
     }
     Ok(())
@@ -143,6 +157,7 @@ pub async fn albums(
 ) -> anyhow::Result<()> {
     let mut albums = rp.query().music_saved_albums().await?;
     albums.extend_limit(rp.query(), limit).await?;
+    warn_if_cut(&albums, "Saved albums");
     fmt_print_entities(&albums.items, format, pretty, "Saved albums")?;
     Ok(())
 }
@@ -155,6 +170,7 @@ pub async fn tracks(
 ) -> anyhow::Result<()> {
     let mut tracks = rp.query().music_saved_tracks().await?;
     tracks.extend_limit(rp.query(), limit).await?;
+    warn_if_cut(&tracks, "Saved tracks");
     fmt_print_tracks(&tracks.items, format, pretty, "Saved tracks")?;
     Ok(())
 }

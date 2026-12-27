@@ -14,6 +14,7 @@ use rustypipe_downloader::{
 };
 
 use crate::args::{DownloadArgs, DownloadTarget};
+use crate::output::cut_notice;
 
 pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> anyhow::Result<()> {
     let DownloadArgs {
@@ -58,6 +59,11 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
             target.check_multiple()?;
             let mut channel = rp.query().channel_videos(id).await?;
             channel.content.extend_limit(&rp.query(), limit).await?;
+            warn_if_cut(
+                limit,
+                channel.content.items.len(),
+                channel.content.is_exhausted(),
+            );
             let videos = channel
                 .content
                 .items
@@ -72,6 +78,11 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
             let videos = if music {
                 let mut playlist = rp.query().music_playlist(id).await?;
                 playlist.tracks.extend_limit(&rp.query(), limit).await?;
+                warn_if_cut(
+                    limit,
+                    playlist.tracks.items.len(),
+                    playlist.tracks.is_exhausted(),
+                );
                 playlist
                     .tracks
                     .items
@@ -82,6 +93,11 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
             } else {
                 let mut playlist = rp.query().playlist(id).await?;
                 playlist.videos.extend_limit(&rp.query(), limit).await?;
+                warn_if_cut(
+                    limit,
+                    playlist.videos.items.len(),
+                    playlist.videos.is_exhausted(),
+                );
                 playlist
                     .videos
                     .items
@@ -95,6 +111,7 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
         UrlTarget::Album { id } => {
             target.check_multiple()?;
             let album = rp.query().music_album(id).await?;
+            warn_if_cut(limit, album.tracks.len(), true);
             let videos = album
                 .tracks
                 .into_iter()
@@ -105,6 +122,13 @@ pub async fn run(rp: &RustyPipe, args: DownloadArgs, multi: MultiProgress) -> an
         }
     }
     Ok(())
+}
+
+/// Say that not all videos of a list are downloaded
+fn warn_if_cut(limit: usize, n_fetched: usize, exhausted: bool) {
+    if let Some(notice) = cut_notice(n_fetched.min(limit), n_fetched, exhausted) {
+        tracing::warn!("downloading {notice}");
+    }
 }
 
 impl DownloadTarget {

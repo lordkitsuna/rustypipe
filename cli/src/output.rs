@@ -248,6 +248,12 @@ pub fn print_tracks(tracks: &[TrackItem]) {
     }
 }
 
+/// Notice for a list that goes on after the items in use, `None` if they are all
+pub fn cut_notice(n_used: usize, n_fetched: usize, exhausted: bool) -> Option<String> {
+    (n_used < n_fetched || !exhausted)
+        .then(|| format!("only the first {n_used} items, there may be more (see --limit)"))
+}
+
 /// A number for the text output. An unknown one is not shown as zero.
 pub fn number_or_unknown(number: Option<impl ToString>) -> String {
     match number {
@@ -421,6 +427,13 @@ mod tests {
             // Buffered like the standard output
             write_data(io::BufWriter::new(Full), &["a"], format, false).unwrap_err();
         }
+    }
+
+    #[test]
+    fn cut_lists_are_noticed() {
+        assert_eq!(cut_notice(5, 5, true), None);
+        assert!(cut_notice(5, 6, true).is_some(), "one item is left out");
+        assert!(cut_notice(5, 5, false).is_some(), "there is another page");
     }
 
     #[test]
