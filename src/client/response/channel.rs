@@ -103,6 +103,9 @@ pub(crate) struct HeaderRenderer {
     /// `None` if the subscriber count is hidden.
     #[serde_as(as = "Option<Text>")]
     pub subscriber_count_text: Option<String>,
+    /// Approximate number of videos (e.g. `1.8K videos`), depends on language
+    #[serde_as(as = "Option<Text>")]
+    pub videos_count_text: Option<String>,
     #[serde(default)]
     pub avatar: Thumbnails,
     #[serde(default)]

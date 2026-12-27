@@ -427,7 +427,9 @@ fn map_channel(
                 subscriber_count: header.subscriber_count_text.and_then(|txt| {
                     util::parse_large_numstr_or_warn(&txt, ctx.lang, &mut warnings)
                 }),
-                video_count: None,
+                video_count: header.videos_count_text.and_then(|txt| {
+                    util::parse_large_numstr_or_warn(&txt, ctx.lang, &mut warnings)
+                }),
                 avatar: header.avatar.into(),
                 verification: header.badges.into(),
                 description: metadata.description,
@@ -487,9 +489,11 @@ fn map_channel(
                         parts => (parts.first(), parts.get(1)),
                     }
                 } else {
+                    // Older layout with all three in one row
+                    let parts = md_rows.first().map(|md| md.metadata_parts.as_slice());
                     (
-                        md_rows.first().and_then(|md| md.metadata_parts.get(1)),
-                        None,
+                        parts.and_then(|parts| parts.get(1)),
+                        parts.and_then(|parts| parts.get(2)),
                     )
                 };
                 let subscriber_count = sub_part.and_then(|t| {
@@ -827,6 +831,21 @@ mod tests {
         // With metadata it is a channel, only with a header that is not known yet
         let err = map_changed("playlists_base", |json| json["header"] = unknown).unwrap_err();
         assert!(matches!(err, ExtractionError::InvalidData(_)), "{err}");
+    }
+
+    /// Every header that states the number of videos
+    #[rstest]
+    #[case::tabbed("livestreams", "UC2DjFE7Xf11URZqWBigcVOQ", 1800)]
+    #[case::one_row("shorts_20240129_pageheader", "UCh8gHdtzO2tXd593_bjErWg", 345)]
+    #[case::two_rows("videos_20240324_pageheader2", "UC2DjFE7Xf11URZqWBigcVOQ", 1900)]
+    fn video_count_from_header(#[case] name: &str, #[case] id: &str, #[case] expected: u64) {
+        let json_path = path!(*TESTFILES / "channel" / format!("channel_{name}.json"));
+        let json_file = File::open(json_path).unwrap();
+        let channel: response::Channel =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let map_res: MapResult<Channel<Paginator<VideoItem>>> =
+            channel.map_response(&MapRespCtx::test(id)).unwrap();
+        assert_eq!(map_res.c.video_count, Some(expected));
     }
 
     #[test]
