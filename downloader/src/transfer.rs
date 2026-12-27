@@ -55,8 +55,7 @@ impl Transfer<'_> {
         let mut size: Option<u64> = None;
 
         // If the url is from googlevideo, extract file size from clen parameter
-        let (url_base, url_params) =
-            util::url_to_params(url).map_err(|e| DownloadError::Other(e.to_string().into()))?;
+        let (url_base, url_params) = util::url_to_params(url)?;
         let is_gvideo = url_base
             .as_str()
             .ends_with(".googlevideo.com/videoplayback");
@@ -98,7 +97,7 @@ impl Transfer<'_> {
             }
         }
 
-        tracing::debug!("downloading {} to {}", url, output_path.display());
+        tracing::debug!("downloading {}", output_path.display());
 
         let mut file = fs::OpenOptions::new()
             .append(true)

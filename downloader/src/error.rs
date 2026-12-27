@@ -14,7 +14,9 @@ pub enum DownloadError {
     RustyPipe(#[from] rustypipe::error::Error),
     /// Error from the HTTP client
     #[error("http error: {0}")]
-    Http(#[from] reqwest::Error),
+    ///
+    /// The error holds no URL, since stream URLs are signed.
+    Http(#[source] reqwest::Error),
     /// 403 error trying to download video
     #[error("YouTube returned 403 error; visitor_data={}", .visitor_data.as_deref().unwrap_or_default())]
     Forbidden {
@@ -47,6 +49,12 @@ pub enum DownloadError {
     Other(Cow<'static, str>),
 }
 
+impl From<reqwest::Error> for DownloadError {
+    fn from(value: reqwest::Error) -> Self {
+        Self::Http(value.without_url())
+    }
+}
+
 #[cfg(feature = "audiotag")]
 impl From<lofty::error::LoftyError> for DownloadError {
     fn from(value: lofty::error::LoftyError) -> Self {
@@ -58,5 +66,25 @@ impl From<lofty::error::LoftyError> for DownloadError {
 impl From<image::ImageError> for DownloadError {
     fn from(value: image::ImageError) -> Self {
         Self::AudioTag(value.to_string().into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn http_error_hides_signed_url() {
+        // Nothing listens on port 1
+        let error = reqwest::Client::new()
+            .get("http://127.0.0.1:1/videoplayback?sig=secret")
+            .send()
+            .await
+            .unwrap_err();
+        assert!(error.url().is_some(), "the original error has the URL");
+
+        let error = DownloadError::from(error);
+        let text = format!("{error} {error:?}");
+        assert!(!text.contains("secret"), "got {text}");
     }
 }
