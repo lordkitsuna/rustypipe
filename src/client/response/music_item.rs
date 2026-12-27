@@ -904,9 +904,18 @@ impl MusicListMapper {
 
         match page_type {
             MusicPageType::Artist => {
-                let subscriber_count = subtitle_p2.and_then(|p| {
-                    util::parse_large_numstr_or_warn(p.first_str(), self.lang, &mut self.warnings)
-                });
+                // Charts and the library have no "Artist" label before the number
+                let subscriber_count = subtitle_p2
+                    .or_else(|| {
+                        subtitle_p1.filter(|p| p.first_str().chars().any(|c| c.is_ascii_digit()))
+                    })
+                    .and_then(|p| {
+                        util::parse_large_numstr_or_warn(
+                            p.first_str(),
+                            self.lang,
+                            &mut self.warnings,
+                        )
+                    });
 
                 self.items.push(MusicItem::Artist(ArtistItem {
                     id,
@@ -1542,6 +1551,62 @@ mod tests {
 
     use super::*;
     use crate::util::tests::TESTFILES;
+
+    /// Map a list of rows and tiles, which must not leave warnings
+    fn map_items(mut mapper: MusicListMapper, items: serde_json::Value) -> Vec<MusicItem> {
+        mapper.map_response(serde_json::from_value(items).unwrap());
+        let res = mapper.items();
+        assert!(res.warnings.is_empty(), "got {:?}", res.warnings);
+        res.c
+    }
+
+    fn browse(id: &str, page_type: &str) -> serde_json::Value {
+        serde_json::json!({"browseEndpoint": {
+            "browseId": id,
+            "browseEndpointContextSupportedConfigs": {
+                "browseEndpointContextMusicConfig": {"pageType": page_type}
+            }
+        }})
+    }
+
+    /// Row of a list that links to a page
+    fn list_row(endpoint: serde_json::Value, subtitle: serde_json::Value) -> serde_json::Value {
+        serde_json::json!({"musicResponsiveListItemRenderer": {
+            "navigationEndpoint": endpoint,
+            "flexColumns": [
+                {"musicResponsiveListItemFlexColumnRenderer": {
+                    "text": {"runs": [{"text": "Title"}]}
+                }},
+                {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": subtitle}}}
+            ]
+        }})
+    }
+
+    #[test]
+    fn artist_rows_with_and_without_label() {
+        let endpoint = || browse("UCiY3z8HAGD6BlSNKVn2kSvQ", "MUSIC_PAGE_TYPE_ARTIST");
+        let items = map_items(
+            MusicListMapper::new(Language::En),
+            serde_json::json!([
+                list_row(endpoint(), serde_json::json!([{"text": "44.6M subscribers"}])),
+                list_row(
+                    endpoint(),
+                    serde_json::json!([
+                        {"text": "Artist"}, {"text": " • "}, {"text": "541 subscribers"}
+                    ])
+                ),
+                list_row(endpoint(), serde_json::json!([{"text": "Artist"}])),
+            ]),
+        );
+        let counts: Vec<_> = items
+            .iter()
+            .map(|item| match item {
+                MusicItem::Artist(artist) => artist.subscriber_count,
+                _ => panic!("got {item:?}"),
+            })
+            .collect();
+        assert_eq!(counts, [Some(44_600_000), Some(541), None]);
+    }
 
     #[test]
     fn map_album_type_samples() {
