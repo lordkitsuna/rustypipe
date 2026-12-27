@@ -273,6 +273,29 @@ mod tests {
 
     use super::*;
 
+    /// The reason is kept if there is another kind of alert next to it
+    #[test]
+    fn missing_playlist_with_two_alerts() {
+        let playlist: response::Playlist = serde_json::from_str(
+            r#"{
+                "alerts": [
+                    {"alertWithButtonRenderer": {"type": "INFO"}},
+                    {"alertRenderer": {
+                        "type": "ERROR",
+                        "text": {"simpleText": "The playlist does not exist."}
+                    }}
+                ],
+                "responseContext": {}
+            }"#,
+        )
+        .unwrap();
+        let err = playlist.map_response(&MapRespCtx::test("PL")).unwrap_err();
+        let ExtractionError::NotFound { msg, .. } = &err else {
+            panic!("got {err}");
+        };
+        assert_eq!(msg, "The playlist does not exist.");
+    }
+
     #[rstest]
     #[case::short("short", "RDCLAK5uy_kFQXdnqMaQCVx2wpUM4ZfbsGCDibZtkJk")]
     #[case::long("long", "PL5dDx681T4bR7ZF1IuWzOv1omlRbE7PiJ")]

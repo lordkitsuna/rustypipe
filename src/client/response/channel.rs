@@ -21,7 +21,7 @@ pub(crate) struct Channel {
     pub contents: Option<Contents>,
     pub metadata: Option<Metadata>,
     pub microformat: Option<Microformat>,
-    #[serde_as(as = "Option<DefaultOnError>")]
+    #[serde_as(as = "Option<DefaultOnError<VecSkipError<_>>>")]
     pub alerts: Option<Vec<Alert>>,
     pub response_context: ResponseContext,
 }

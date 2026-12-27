@@ -17,7 +17,7 @@ pub(crate) struct Playlist {
     pub contents: Option<TwoColumnBrowseResults<Tab<SectionList<ItemSection>>>>,
     pub header: Option<Header>,
     pub sidebar: Option<Sidebar>,
-    #[serde_as(as = "Option<DefaultOnError>")]
+    #[serde_as(as = "Option<DefaultOnError<VecSkipError<_>>>")]
     pub alerts: Option<Vec<Alert>>,
     pub response_context: ResponseContext,
 }
