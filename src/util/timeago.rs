@@ -15,10 +15,8 @@ use std::ops::Mul;
 use serde::{Deserialize, Serialize};
 use time::{Date, Duration, Month, OffsetDateTime, UtcOffset};
 
-use crate::{
-    param::Language,
-    util::{self, dictionary, SplitTokens},
-};
+use crate::param::Language;
+use crate::util::{self, dictionary, SplitTokens};
 
 /// Parsed TimeAgo string, contains amount and time unit.
 ///
@@ -470,7 +468,10 @@ fn split_duration_txt(txt: &str, start_word: bool) -> Vec<DurationTxtSegment> {
 
 #[cfg(test)]
 mod tests {
-    use std::{collections::BTreeMap, fs::File, io::BufReader, str::FromStr};
+    use std::collections::BTreeMap;
+    use std::fs::File;
+    use std::io::BufReader;
+    use std::str::FromStr;
 
     use path_macro::path;
     use rstest::rstest;

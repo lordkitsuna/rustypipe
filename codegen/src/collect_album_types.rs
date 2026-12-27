@@ -1,19 +1,17 @@
-use std::{collections::BTreeMap, fs::File, io::BufReader};
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::BufReader;
 
 use futures_util::stream::{self, StreamExt};
 use path_macro::path;
-use rustypipe::{
-    client::{ClientType, RustyPipe, RustyPipeQuery},
-    model::AlbumType,
-    param::{Language, LANGUAGES},
-};
+use rustypipe::client::{ClientType, RustyPipe, RustyPipeQuery};
+use rustypipe::model::AlbumType;
+use rustypipe::param::{Language, LANGUAGES};
 use serde::{Deserialize, Serialize};
 use serde_with::rust::deserialize_ignore_any;
 
-use crate::{
-    model::{ContentsRenderer, QBrowse, SectionList, Tab, TextRuns},
-    util::{self, DICT_DIR},
-};
+use crate::model::{ContentsRenderer, QBrowse, SectionList, Tab, TextRuns};
+use crate::util::{self, DICT_DIR};
 
 #[derive(Debug, Copy, Clone, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]

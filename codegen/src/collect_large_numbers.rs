@@ -1,9 +1,7 @@
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs::File;
+use std::io::BufReader;
 use std::sync::Arc;
-use std::{
-    collections::{BTreeMap, HashMap, HashSet},
-    fs::File,
-    io::BufReader,
-};
 
 use anyhow::{Context, Result};
 use futures_util::{stream, StreamExt};
@@ -15,11 +13,9 @@ use rustypipe::param::{Language, LANGUAGES};
 use serde::Deserialize;
 
 use crate::model::{Channel, ContinuationResponse};
+use crate::model::{QBrowse, QCont, TextRuns};
+use crate::util;
 use crate::util::DICT_DIR;
-use crate::{
-    model::{QBrowse, QCont, TextRuns},
-    util,
-};
 
 type CollectedNumbers = BTreeMap<Language, BTreeMap<String, u64>>;
 

@@ -1,14 +1,10 @@
-use std::{
-    collections::{BTreeMap, HashSet},
-    fs::File,
-};
+use std::collections::{BTreeMap, HashSet};
+use std::fs::File;
 
 use futures_util::{stream, StreamExt};
 use path_macro::path;
-use rustypipe::{
-    client::{RustyPipe, RustyPipeQuery},
-    param::{Language, LANGUAGES},
-};
+use rustypipe::client::{RustyPipe, RustyPipeQuery};
+use rustypipe::param::{Language, LANGUAGES};
 
 use crate::util::DICT_DIR;
 

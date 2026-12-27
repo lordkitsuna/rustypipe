@@ -1,17 +1,15 @@
-use std::{borrow::Cow, convert::TryFrom, fmt::Debug};
+use std::borrow::Cow;
+use std::convert::TryFrom;
+use std::fmt::Debug;
 
 use time::OffsetDateTime;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        richtext::RichText,
-        ChannelId, Playlist, VideoItem,
-    },
-    serializer::text::{TextComponent, TextComponents},
-    util::{self, dictionary, timeago, TryRemove},
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::richtext::RichText;
+use crate::model::{ChannelId, Playlist, VideoItem};
+use crate::serializer::text::{TextComponent, TextComponents};
+use crate::util::{self, dictionary, timeago, TryRemove};
 
 use super::{response, ClientType, MapRespCtx, MapResponse, MapResult, QBrowse, RustyPipeQuery};
 
@@ -264,7 +262,8 @@ impl MapResponse<Playlist> for response::Playlist {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;

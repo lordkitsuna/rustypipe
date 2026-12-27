@@ -16,18 +16,19 @@
 //! By implementing the [`Reporter`] trait you can handle error reports in other ways
 //! (e.g. store them in a database, send them via mail, log to Sentry, etc).
 
-use std::{
-    collections::BTreeMap,
-    fs::File,
-    io::Error,
-    path::{Path, PathBuf},
-};
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::Error;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
-use time::{macros::format_description, OffsetDateTime};
+use time::macros::format_description;
+use time::OffsetDateTime;
 use tracing::error;
 
-use crate::{deobfuscate::DeobfData, param::Language, util};
+use crate::deobfuscate::DeobfData;
+use crate::param::Language;
+use crate::util;
 
 pub(crate) const DEFAULT_REPORT_DIR: &str = "rustypipe_reports";
 

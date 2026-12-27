@@ -3,14 +3,12 @@ use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
 use crate::serializer::text::{AttributedText, Text, TextComponents};
 
-use super::{
-    music_item::{
-        Button, ItemSection, MusicContentsRenderer, MusicItemMenuEntry, MusicMicroformat,
-        MusicThumbnailRenderer,
-    },
-    url_endpoint::OnTapWrap,
-    ContentsRenderer, SectionList, Tab,
+use super::music_item::{
+    Button, ItemSection, MusicContentsRenderer, MusicItemMenuEntry, MusicMicroformat,
+    MusicThumbnailRenderer,
 };
+use super::url_endpoint::OnTapWrap;
+use super::{ContentsRenderer, SectionList, Tab};
 
 /// Response model for YouTube Music playlists and albums
 #[derive(Debug, Deserialize)]

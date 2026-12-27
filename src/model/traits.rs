@@ -2,7 +2,8 @@
 
 use std::ops::Range;
 
-pub use super::{convert::FromYtItem, ordering::QualityOrd};
+pub use super::convert::FromYtItem;
+pub use super::ordering::QualityOrd;
 
 use super::*;
 

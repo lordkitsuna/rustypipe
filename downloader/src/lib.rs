@@ -5,42 +5,42 @@
 mod error;
 mod util;
 
-use std::{
-    borrow::Cow,
-    cmp::Ordering,
-    ffi::OsString,
-    ops::Range,
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
+use std::borrow::Cow;
+use std::cmp::Ordering;
+use std::ffi::OsString;
+use std::ops::Range;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
 
 use futures_util::stream::{self, StreamExt, TryStreamExt};
 use once_cell::sync::Lazy;
 use rand::Rng;
 use regex::Regex;
 use reqwest::{header, Client, StatusCode, Url};
-use rustypipe::{
-    client::{ClientType, RustyPipe},
-    model::{
-        traits::{FileFormat, YtEntity},
-        AudioCodec, TrackItem, VideoCodec, VideoPlayer,
-    },
-    param::StreamFilter,
-};
-use tokio::{
-    fs::{self, File},
-    io::AsyncWriteExt,
-    process::Command,
-};
+use rustypipe::client::{ClientType, RustyPipe};
+use rustypipe::model::traits::{FileFormat, YtEntity};
+use rustypipe::model::{AudioCodec, TrackItem, VideoCodec, VideoPlayer};
+use rustypipe::param::StreamFilter;
+use tokio::fs::{self, File};
+use tokio::io::AsyncWriteExt;
+use tokio::process::Command;
 
 #[cfg(feature = "indicatif")]
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 
 #[cfg(feature = "audiotag")]
-use lofty::{config::WriteOptions, picture::Picture, prelude::*, tag::Tag};
+use lofty::config::WriteOptions;
 #[cfg(feature = "audiotag")]
-use rustypipe::model::{richtext::ToPlaintext, VideoDetails, VideoPlayerDetails};
+use lofty::picture::Picture;
+#[cfg(feature = "audiotag")]
+use lofty::prelude::*;
+#[cfg(feature = "audiotag")]
+use lofty::tag::Tag;
+#[cfg(feature = "audiotag")]
+use rustypipe::model::richtext::ToPlaintext;
+#[cfg(feature = "audiotag")]
+use rustypipe::model::{VideoDetails, VideoPlayerDetails};
 #[cfg(feature = "audiotag")]
 use time::{Date, OffsetDateTime};
 
@@ -921,7 +921,8 @@ impl DownloadQuery {
         track: TrackItem,
         track_nr: Option<u16>,
     ) -> Result<()> {
-        use std::{io::Cursor, num::NonZeroU32};
+        use std::io::Cursor;
+        use std::num::NonZeroU32;
 
         let mut tagged_file = lofty::read_from_path(file)?;
         let tag = match tagged_file.primary_tag_mut() {

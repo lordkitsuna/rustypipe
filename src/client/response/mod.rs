@@ -60,10 +60,8 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::marker::PhantomData;
 
-use serde::{
-    de::{IgnoredAny, Visitor},
-    Deserialize,
-};
+use serde::de::{IgnoredAny, Visitor};
+use serde::Deserialize;
 use serde_with::{serde_as, DisplayFromStr, VecSkipError};
 
 use crate::error::ExtractionError;

@@ -1,13 +1,12 @@
 use serde::Deserialize;
-use serde_with::{rust::deserialize_ignore_any, serde_as};
+use serde_with::rust::deserialize_ignore_any;
+use serde_with::serde_as;
 
 use crate::serializer::text::Text;
 
-use super::{
-    music_item::{ItemSection, SimpleHeader, SingleColumnBrowseResult},
-    url_endpoint::BrowseEndpointWrap,
-    ContentsRendererLogged, SectionList, Tab,
-};
+use super::music_item::{ItemSection, SimpleHeader, SingleColumnBrowseResult};
+use super::url_endpoint::BrowseEndpointWrap;
+use super::{ContentsRendererLogged, SectionList, Tab};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

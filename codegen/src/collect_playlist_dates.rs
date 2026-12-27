@@ -1,17 +1,13 @@
-use std::{
-    collections::{BTreeMap, HashMap},
-    fs::File,
-    hash::Hash,
-    io::BufReader,
-};
+use std::collections::{BTreeMap, HashMap};
+use std::fs::File;
+use std::hash::Hash;
+use std::io::BufReader;
 
 use futures_util::{stream, StreamExt};
 use ordered_hash_map::OrderedHashMap;
 use path_macro::path;
-use rustypipe::{
-    client::RustyPipe,
-    param::{Language, LANGUAGES},
-};
+use rustypipe::client::RustyPipe;
+use rustypipe::param::{Language, LANGUAGES};
 use serde::{Deserialize, Serialize};
 
 use crate::util::{self, DICT_DIR};

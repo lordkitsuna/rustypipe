@@ -2,17 +2,15 @@ use std::borrow::Cow;
 
 use serde::Serialize;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::{MusicCharts, TrackItem},
-    param::Country,
-    serializer::MapResult,
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::{MusicCharts, TrackItem};
+use crate::param::Country;
+use crate::serializer::MapResult;
 
-use super::{
-    response::{self, music_item::MusicListMapper, url_endpoint::MusicPageType},
-    ClientType, MapRespCtx, MapResponse, RustyPipeQuery,
-};
+use super::response;
+use super::response::music_item::MusicListMapper;
+use super::response::url_endpoint::MusicPageType;
+use super::{ClientType, MapRespCtx, MapResponse, RustyPipeQuery};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -137,7 +135,9 @@ impl MapResponse<MusicCharts> for response::MusicCharts {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader, path::Path};
+    use std::fs::File;
+    use std::io::BufReader;
+    use std::path::Path;
 
     use rstest::rstest;
 

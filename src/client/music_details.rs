@@ -1,23 +1,16 @@
-use std::{borrow::Cow, fmt::Debug};
+use std::borrow::Cow;
+use std::fmt::Debug;
 
 use serde::Serialize;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        ArtistId, Lyrics, MusicRelated, TrackDetails, TrackItem,
-    },
-    serializer::MapResult,
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::{ArtistId, Lyrics, MusicRelated, TrackDetails, TrackItem};
+use crate::serializer::MapResult;
 
-use super::{
-    response::{
-        self,
-        music_item::{map_queue_item, MusicListMapper},
-    },
-    ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery,
-};
+use super::response;
+use super::response::music_item::{map_queue_item, MusicListMapper};
+use super::{ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery};
 
 #[derive(Debug, Serialize)]
 struct QMusicDetails<'a> {
@@ -383,13 +376,15 @@ impl MapResponse<MusicRelated> for response::MusicRelated {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
     use super::*;
-    use crate::{model, util::tests::TESTFILES};
+    use crate::model;
+    use crate::util::tests::TESTFILES;
 
     #[rstest]
     #[case::mv("mv", "ZeerrnuLi5E")]

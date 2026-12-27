@@ -1,21 +1,15 @@
-use std::{
-    collections::{BTreeMap, HashMap},
-    fs::File,
-    io::BufReader,
-};
+use std::collections::{BTreeMap, HashMap};
+use std::fs::File;
+use std::io::BufReader;
 
 use anyhow::Result;
 use futures_util::{stream, StreamExt};
 use path_macro::path;
-use rustypipe::{
-    client::{ClientType, RustyPipe, RustyPipeQuery},
-    param::{Language, LANGUAGES},
-};
+use rustypipe::client::{ClientType, RustyPipe, RustyPipeQuery};
+use rustypipe::param::{Language, LANGUAGES};
 
-use crate::{
-    model::{Channel, QBrowse, TimeAgo, TimeUnit},
-    util::{self, DICT_DIR},
-};
+use crate::model::{Channel, QBrowse, TimeAgo, TimeUnit};
+use crate::util::{self, DICT_DIR};
 
 type CollectedDurations = BTreeMap<Language, BTreeMap<String, u32>>;
 

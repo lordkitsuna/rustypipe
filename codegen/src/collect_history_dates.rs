@@ -1,10 +1,10 @@
-use std::{collections::BTreeMap, fs::File, io::BufReader};
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::BufReader;
 
 use path_macro::path;
-use rustypipe::{
-    client::RustyPipe,
-    param::{Language, LANGUAGES},
-};
+use rustypipe::client::RustyPipe;
+use rustypipe::param::{Language, LANGUAGES};
 
 use crate::util::{self, DICT_DIR};
 

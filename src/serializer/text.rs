@@ -1,18 +1,16 @@
-use std::{borrow::Cow, convert::TryFrom};
+use std::borrow::Cow;
+use std::convert::TryFrom;
 
 use serde::{Deserialize, Deserializer};
 use serde_with::{serde_as, DefaultOnError, DeserializeAs, VecSkipError};
 
-use crate::{
-    client::response::{
-        url_endpoint::{
-            MusicPage, MusicPageType, MusicVideoType, NavigationEndpoint, OnTap, PageType,
-        },
-        AttachmentRun,
-    },
-    model::{richtext::Style, UrlTarget, Verification},
-    util,
+use crate::client::response::url_endpoint::{
+    MusicPage, MusicPageType, MusicVideoType, NavigationEndpoint, OnTap, PageType,
 };
+use crate::client::response::AttachmentRun;
+use crate::model::richtext::Style;
+use crate::model::{UrlTarget, Verification};
+use crate::util;
 
 /// # Text
 ///
@@ -788,7 +786,8 @@ impl<'de> DeserializeAs<'de, String> for AccessibilityText {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;

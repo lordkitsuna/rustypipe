@@ -1,8 +1,13 @@
-use std::{fs, os::unix::fs::MetadataExt, path::Path, process::Command};
+use std::fs;
+use std::os::unix::fs::MetadataExt;
+use std::path::Path;
+use std::process::Command;
 
 use path_macro::path;
 use rstest::{fixture, rstest};
-use rustypipe::{client::RustyPipe, model::AudioCodec, param::StreamFilter};
+use rustypipe::client::RustyPipe;
+use rustypipe::model::AudioCodec;
+use rustypipe::param::StreamFilter;
 use rustypipe_downloader::Downloader;
 use temp_testdir::TempDir;
 

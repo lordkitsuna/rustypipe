@@ -2,15 +2,11 @@ use std::fmt::Debug;
 
 use serde::Serialize;
 
-use crate::{
-    client::{response, ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery},
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        ChannelItem, HistoryItem, Playlist, PlaylistItem, VideoItem,
-    },
-    serializer::MapResult,
-};
+use crate::client::{response, ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery};
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::{ChannelItem, HistoryItem, Playlist, PlaylistItem, VideoItem};
+use crate::serializer::MapResult;
 
 use self::response::YouTubeListMapper;
 
@@ -266,7 +262,8 @@ impl MapResponse<Paginator<VideoItem>> for response::History {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
 

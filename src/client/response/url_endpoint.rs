@@ -1,10 +1,8 @@
 use serde::Deserialize;
 use serde_with::{serde_as, DefaultOnError};
 
-use crate::{
-    model::{TrackType, UrlTarget},
-    util,
-};
+use crate::model::{TrackType, UrlTarget};
+use crate::util;
 
 use super::Empty;
 

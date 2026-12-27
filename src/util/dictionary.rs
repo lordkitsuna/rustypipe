@@ -5,11 +5,9 @@
 //! The dictionary contains the information required to parse dates and numbers
 //! in all supported languages.
 
-use crate::{
-    model::AlbumType,
-    param::Language,
-    util::timeago::{TaToken, TimeUnit},
-};
+use crate::model::AlbumType;
+use crate::param::Language;
+use crate::util::timeago::{TaToken, TimeUnit};
 
 /// Dictionary entry containing language-specific parsing information
 pub(crate) struct Entry {

@@ -4,25 +4,21 @@ use once_cell::sync::Lazy;
 use regex::Regex;
 use tracing::debug;
 
-use crate::{
-    client::{
-        response::{music_item::map_album_type, url_endpoint::NavigationEndpoint},
-        MapRespOptions, QContinuation,
-    },
-    error::{Error, ExtractionError},
-    model::{
-        paginator::Paginator, traits::FromYtItem, AlbumItem, AlbumType, ArtistId, MusicArtist,
-        MusicItem,
-    },
-    param::{AlbumFilter, AlbumOrder},
-    serializer::MapResult,
-    util::{self, ProtoBuilder},
-};
+use crate::client::response::music_item::map_album_type;
+use crate::client::response::url_endpoint::NavigationEndpoint;
+use crate::client::{MapRespOptions, QContinuation};
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::Paginator;
+use crate::model::traits::FromYtItem;
+use crate::model::{AlbumItem, AlbumType, ArtistId, MusicArtist, MusicItem};
+use crate::param::{AlbumFilter, AlbumOrder};
+use crate::serializer::MapResult;
+use crate::util::{self, ProtoBuilder};
 
-use super::{
-    response::{self, music_item::MusicListMapper, url_endpoint::PageType},
-    ClientType, MapRespCtx, MapResponse, QBrowse, QBrowseParams, RustyPipeQuery,
-};
+use super::response;
+use super::response::music_item::MusicListMapper;
+use super::response::url_endpoint::PageType;
+use super::{ClientType, MapRespCtx, MapResponse, QBrowse, QBrowseParams, RustyPipeQuery};
 
 impl RustyPipeQuery {
     /// Get a YouTube Music artist page
@@ -423,7 +419,8 @@ fn albums_param(filter: Option<AlbumFilter>, order: Option<AlbumOrder>) -> Strin
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;

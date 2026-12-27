@@ -1,11 +1,10 @@
 use std::borrow::Cow;
 
-use crate::{
-    client::response::music_item::MusicListMapper,
-    error::{Error, ExtractionError},
-    model::{traits::FromYtItem, AlbumItem, TrackItem},
-    serializer::MapResult,
-};
+use crate::client::response::music_item::MusicListMapper;
+use crate::error::{Error, ExtractionError};
+use crate::model::traits::FromYtItem;
+use crate::model::{AlbumItem, TrackItem};
+use crate::serializer::MapResult;
 
 use super::{response, ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery};
 
@@ -73,13 +72,15 @@ impl<T: FromYtItem> MapResponse<Vec<T>> for response::MusicNew {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
     use super::*;
-    use crate::{serializer::MapResult, util::tests::TESTFILES};
+    use crate::serializer::MapResult;
+    use crate::util::tests::TESTFILES;
 
     #[rstest]
     #[case::default("default")]

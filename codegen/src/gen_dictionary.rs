@@ -4,10 +4,8 @@ use once_cell::sync::Lazy;
 use path_macro::path;
 use regex::Regex;
 
-use crate::{
-    model::TimeUnit,
-    util::{self, SRC_DIR},
-};
+use crate::model::TimeUnit;
+use crate::util::{self, SRC_DIR};
 
 fn parse_tu(tu: &str) -> (u8, Option<TimeUnit>) {
     static TU_PATTERN: Lazy<Regex> = Lazy::new(|| Regex::new(r"^(\d*)(\w*)$").unwrap());
@@ -42,11 +40,9 @@ pub fn generate_dictionary() {
 //! The dictionary contains the information required to parse dates and numbers
 //! in all supported languages.
 
-use crate::{
-    model::AlbumType,
-    param::Language,
-    util::timeago::{TaToken, TimeUnit},
-};
+use crate::model::AlbumType;
+use crate::param::Language;
+use crate::util::timeago::{TaToken, TimeUnit};
 
 /// Dictionary entry containing language-specific parsing information
 pub(crate) struct Entry {

@@ -35,36 +35,33 @@ mod request_body;
 pub use browser::{browser_profile, set_browser_profile, BrowserProfile};
 pub use player::get_watch_request_layout;
 
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ffi::OsString;
+use std::fmt::Debug;
 use std::path::PathBuf;
 use std::sync::{Arc, RwLock};
-use std::{
-    borrow::Cow,
-    fmt::Debug,
-    time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
 use once_cell::sync::Lazy;
 use regex::Regex;
 use reqwest::{header, Client, ClientBuilder, Request, RequestBuilder, Response, StatusCode};
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use sha1::{Digest, Sha1};
 use time::{OffsetDateTime, UtcOffset};
 use tokio::sync::RwLock as AsyncRwLock;
 
+use crate::cache::{CacheStorage, FileStorage, DEFAULT_CACHE_FILE};
+use crate::deobfuscate::DeobfData;
 use crate::error::AuthError;
+use crate::error::{Error, ExtractionError};
+use crate::model::ArtistId;
+use crate::param::{Country, Language};
+use crate::report::{FileReporter, Level, Report, Reporter, RustyPipeInfo, DEFAULT_REPORT_DIR};
+use crate::serializer::MapResult;
+use crate::util;
 use crate::util::VisitorDataCache;
-use crate::{
-    cache::{CacheStorage, FileStorage, DEFAULT_CACHE_FILE},
-    deobfuscate::DeobfData,
-    error::{Error, ExtractionError},
-    model::ArtistId,
-    param::{Country, Language},
-    report::{FileReporter, Level, Report, Reporter, RustyPipeInfo, DEFAULT_REPORT_DIR},
-    serializer::MapResult,
-    util,
-};
 
 /// Client types for accessing the YouTube API.
 ///

@@ -1,17 +1,14 @@
 use std::fmt::Debug;
 
-use crate::{
-    client::{
-        response::{self, music_item::MusicListMapper},
-        ClientType, MapResponse, QBrowseParams, RustyPipeQuery,
-    },
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        AlbumItem, ArtistItem, HistoryItem, MusicPlaylist, MusicPlaylistItem, TrackItem,
-    },
-    serializer::MapResult,
+use crate::client::response;
+use crate::client::response::music_item::MusicListMapper;
+use crate::client::{ClientType, MapResponse, QBrowseParams, RustyPipeQuery};
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::{
+    AlbumItem, ArtistItem, HistoryItem, MusicPlaylist, MusicPlaylistItem, TrackItem,
 };
+use crate::serializer::MapResult;
 
 use super::{MapRespCtx, MapRespOptions, QContinuation};
 
@@ -199,7 +196,8 @@ impl MapResponse<Paginator<HistoryItem<TrackItem>>> for response::MusicHistory {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
 

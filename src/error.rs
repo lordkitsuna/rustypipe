@@ -1,6 +1,7 @@
 //! RustyPipe error types
 
-use std::{borrow::Cow, fmt::Display};
+use std::borrow::Cow;
+use std::fmt::Display;
 
 use reqwest::StatusCode;
 

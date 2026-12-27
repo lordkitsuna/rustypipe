@@ -1,37 +1,35 @@
 #![doc = include_str!("../README.md")]
 #![warn(clippy::todo, clippy::dbg_macro)]
 
-use std::{
-    ffi::OsString,
-    path::PathBuf,
-    str::FromStr,
-    sync::{atomic::AtomicUsize, Arc},
-    time::Duration,
-};
+use std::ffi::OsString;
+use std::path::PathBuf;
+use std::str::FromStr;
+use std::sync::atomic::AtomicUsize;
+use std::sync::Arc;
+use std::time::Duration;
 
 use clap::{Parser, Subcommand, ValueEnum};
 use const_format::formatcp;
 use futures_util::stream::{self, StreamExt};
 use indicatif::{MultiProgress, ProgressBar, ProgressStyle};
 use owo_colors::OwoColorize;
-use rustypipe::{
-    cache::FileStorage,
-    client::{ClientType, RustyPipe},
-    model::{
-        richtext::{RichText, ToPlaintext},
-        traits::YtEntity,
-        ArtistId, AudioCodec, Comment, MusicSearchResult, TrackItem, TrackType, UrlTarget,
-        Verification, YouTubeItem,
-    },
-    param::{search_filter, ChannelVideoTab, Country, Language, StreamFilter},
-    report::FileReporter,
+use rustypipe::cache::FileStorage;
+use rustypipe::client::{ClientType, RustyPipe};
+use rustypipe::model::richtext::{RichText, ToPlaintext};
+use rustypipe::model::traits::YtEntity;
+use rustypipe::model::{
+    ArtistId, AudioCodec, Comment, MusicSearchResult, TrackItem, TrackType, UrlTarget,
+    Verification, YouTubeItem,
 };
+use rustypipe::param::{search_filter, ChannelVideoTab, Country, Language, StreamFilter};
+use rustypipe::report::FileReporter;
 use rustypipe_downloader::{
     DownloadError, DownloadQuery, DownloadVideo, Downloader, DownloaderBuilder,
 };
 use serde::Serialize;
 use tracing::level_filters::LevelFilter;
-use tracing_subscriber::{fmt::MakeWriter, EnvFilter};
+use tracing_subscriber::fmt::MakeWriter;
+use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]
 #[clap(

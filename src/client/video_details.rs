@@ -1,22 +1,18 @@
-use std::{collections::HashMap, fmt::Debug};
+use std::collections::HashMap;
+use std::fmt::Debug;
 
 use serde::Serialize;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        ChannelTag, Chapter, Comment, Verification, VideoDetails, VideoItem,
-    },
-    param::Language,
-    serializer::MapResult,
-    util::{self, timeago, TryRemove},
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::{ChannelTag, Chapter, Comment, Verification, VideoDetails, VideoItem};
+use crate::param::Language;
+use crate::serializer::MapResult;
+use crate::util::{self, timeago, TryRemove};
 
-use super::{
-    response::{self, video_details::Payload, IconType},
-    ClientType, MapRespCtx, MapResponse, QContinuation, RustyPipeQuery,
-};
+use super::response::video_details::Payload;
+use super::response::{self, IconType};
+use super::{ClientType, MapRespCtx, MapResponse, QContinuation, RustyPipeQuery};
 
 #[derive(Debug, Serialize)]
 struct QVideo<'a> {
@@ -751,15 +747,14 @@ fn collab_avatar(avatar_stack: Option<&serde_json::Value>) -> response::Thumbnai
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
-    use crate::{
-        client::{response, MapRespCtx, MapResponse},
-        util::tests::TESTFILES,
-    };
+    use crate::client::{response, MapRespCtx, MapResponse};
+    use crate::util::tests::TESTFILES;
 
     #[rstest]
     #[case::mv("mv", "ZeerrnuLi5E")]

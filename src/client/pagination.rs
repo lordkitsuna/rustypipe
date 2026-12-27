@@ -1,20 +1,16 @@
 use std::fmt::Debug;
 
 use crate::error::{Error, ExtractionError};
-use crate::model::{
-    paginator::{ContinuationEndpoint, Paginator},
-    traits::FromYtItem,
-    Comment, MusicItem, YouTubeItem,
-};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::traits::FromYtItem;
+use crate::model::{Comment, MusicItem, YouTubeItem};
 use crate::serializer::MapResult;
 
 #[cfg(feature = "userdata")]
 use crate::model::{HistoryItem, TrackItem, VideoItem};
 
-use super::response::{
-    music_item::{map_queue_item, MusicListMapper, PlaylistPanelVideo},
-    YouTubeListItem,
-};
+use super::response::music_item::{map_queue_item, MusicListMapper, PlaylistPanelVideo};
+use super::response::YouTubeListItem;
 use super::{
     response, ClientType, MapRespCtx, MapRespOptions, MapResponse, QContinuation, RustyPipeQuery,
 };
@@ -547,19 +543,18 @@ paginator!(HistoryItem<TrackItem>);
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader, path::PathBuf};
+    use std::fs::File;
+    use std::io::BufReader;
+    use std::path::PathBuf;
 
     use path_macro::path;
     use rstest::rstest;
 
     use super::*;
-    use crate::{
-        model::{
-            AlbumItem, ArtistItem, ChannelItem, MusicPlaylistItem, PlaylistItem, TrackItem,
-            VideoItem,
-        },
-        util::tests::TESTFILES,
+    use crate::model::{
+        AlbumItem, ArtistItem, ChannelItem, MusicPlaylistItem, PlaylistItem, TrackItem, VideoItem,
     };
+    use crate::util::tests::TESTFILES;
 
     #[rstest]
     #[case::search("search", path!("search" / "cont.json"))]

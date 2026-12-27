@@ -3,13 +3,11 @@ use serde_with::{serde_as, DefaultOnError};
 
 use crate::serializer::text::Text;
 
-use super::{
-    music_item::{
-        Button, Grid, ItemSection, MusicMicroformat, MusicThumbnailRenderer, SimpleHeader,
-        SingleColumnBrowseResult,
-    },
-    SectionList, Tab,
+use super::music_item::{
+    Button, Grid, ItemSection, MusicMicroformat, MusicThumbnailRenderer, SimpleHeader,
+    SingleColumnBrowseResult,
 };
+use super::{SectionList, Tab};
 
 /// Response model for YouTube Music artists
 #[derive(Debug, Deserialize)]

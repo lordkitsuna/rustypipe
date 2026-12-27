@@ -1,26 +1,20 @@
-use std::{borrow::Cow, fmt::Debug};
+use std::borrow::Cow;
+use std::fmt::Debug;
 
-use crate::{
-    client::response::url_endpoint::NavigationEndpoint,
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        richtext::RichText,
-        AlbumId, ChannelId, MusicAlbum, MusicPlaylist, TrackItem, TrackType,
-    },
-    serializer::{text::TextComponents, MapResult},
-    util::{self, dictionary, TryRemove, DOT_SEPARATOR},
-};
+use crate::client::response::url_endpoint::NavigationEndpoint;
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::richtext::RichText;
+use crate::model::{AlbumId, ChannelId, MusicAlbum, MusicPlaylist, TrackItem, TrackType};
+use crate::serializer::text::TextComponents;
+use crate::serializer::MapResult;
+use crate::util::{self, dictionary, TryRemove, DOT_SEPARATOR};
 
 use self::response::url_endpoint::MusicPageType;
 
-use super::{
-    response::{
-        self,
-        music_item::{map_album_type, map_artist_id, map_artists, MusicListMapper},
-    },
-    ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery,
-};
+use super::response;
+use super::response::music_item::{map_album_type, map_artist_id, map_artists, MusicListMapper};
+use super::{ClientType, MapRespCtx, MapResponse, QBrowse, RustyPipeQuery};
 
 impl RustyPipeQuery {
     /// Get a playlist from YouTube Music
@@ -576,13 +570,15 @@ impl MapResponse<MusicAlbum> for response::MusicPlaylist {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
     use super::*;
-    use crate::{model, util::tests::TESTFILES};
+    use crate::model;
+    use crate::util::tests::TESTFILES;
 
     #[rstest]
     #[case::short("short", "RDCLAK5uy_kFQXdnqMaQCVx2wpUM4ZfbsGCDibZtkJk")]

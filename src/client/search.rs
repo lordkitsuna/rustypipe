@@ -2,15 +2,11 @@ use std::fmt::Debug;
 
 use serde::Serialize;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        traits::FromYtItem,
-        SearchResult, YouTubeItem,
-    },
-    param::search_filter::SearchFilter,
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::traits::FromYtItem;
+use crate::model::{SearchResult, YouTubeItem};
+use crate::param::search_filter::SearchFilter;
 
 use super::{response, ClientType, MapRespCtx, MapResponse, MapResult, RustyPipeQuery};
 
@@ -137,17 +133,16 @@ impl<T: FromYtItem> MapResponse<SearchResult<T>> for response::Search {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
-    use crate::{
-        client::{response, MapRespCtx, MapResponse},
-        model::{SearchResult, YouTubeItem},
-        serializer::MapResult,
-        util::tests::TESTFILES,
-    };
+    use crate::client::{response, MapRespCtx, MapResponse};
+    use crate::model::{SearchResult, YouTubeItem};
+    use crate::serializer::MapResult;
+    use crate::util::tests::TESTFILES;
 
     #[rstest]
     #[case::default("default")]

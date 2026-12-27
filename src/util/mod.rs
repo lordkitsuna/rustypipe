@@ -9,21 +9,17 @@ pub use date::{now_sec, shift_months, shift_weeks_monday, shift_years};
 pub use protobuf::{string_from_pb, ProtoBuilder};
 pub use visitor_data::VisitorDataCache;
 
-use std::{
-    collections::BTreeMap,
-    str::{FromStr, SplitWhitespace},
-};
+use std::collections::BTreeMap;
+use std::str::{FromStr, SplitWhitespace};
 
 use once_cell::sync::Lazy;
 use rand::Rng;
 use regex::Regex;
 use url::Url;
 
-use crate::{
-    error::Error,
-    param::{Country, Language, COUNTRIES},
-    serializer::text::TextComponent,
-};
+use crate::error::Error;
+use crate::param::{Country, Language, COUNTRIES};
+use crate::serializer::text::TextComponent;
 
 pub static VIDEO_ID_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"^[A-Za-z0-9_-]{11}$").unwrap());
 pub static CHANNEL_ID_REGEX: Lazy<Regex> =
@@ -620,7 +616,9 @@ fn parse_netscape_cookie_line<'a>(
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use std::{fs::File, io::BufReader, path::PathBuf};
+    use std::fs::File;
+    use std::io::BufReader;
+    use std::path::PathBuf;
 
     use path_macro::path;
     use rstest::rstest;

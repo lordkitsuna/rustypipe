@@ -1,10 +1,9 @@
-use serde::{
-    de::{IgnoredAny, Visitor},
-    Deserialize,
-};
+use serde::de::{IgnoredAny, Visitor};
+use serde::Deserialize;
 use serde_with::{serde_as, DisplayFromStr};
 
-use super::{video_item::YouTubeListRendererWrap, ResponseContext};
+use super::video_item::YouTubeListRendererWrap;
+use super::ResponseContext;
 
 #[serde_as]
 #[derive(Debug, Deserialize)]

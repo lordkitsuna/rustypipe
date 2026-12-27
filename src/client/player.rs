@@ -1,8 +1,6 @@
-use std::{
-    borrow::Cow,
-    collections::{BTreeMap, HashMap, HashSet},
-    fmt::Debug,
-};
+use std::borrow::Cow;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fmt::Debug;
 
 use once_cell::sync::Lazy;
 use regex::Regex;
@@ -10,22 +8,20 @@ use serde::Serialize;
 use time::OffsetDateTime;
 use url::Url;
 
-use crate::{
-    deobfuscate::{DeobfData, Deobfuscator},
-    error::{internal::DeobfError, AuthError, Error, ExtractionError, UnavailabilityReason},
-    model::{
-        traits::QualityOrd, AudioCodec, AudioFormat, AudioStream, AudioTrack, DrmLicense,
-        DrmSystem, Frameset, Subtitle, VideoCodec, VideoFormat, VideoPlayer, VideoPlayerDetails,
-        VideoPlayerDrm, VideoStream, WatchLink,
-    },
-    util,
+use crate::deobfuscate::{DeobfData, Deobfuscator};
+use crate::error::internal::DeobfError;
+use crate::error::{AuthError, Error, ExtractionError, UnavailabilityReason};
+use crate::model::traits::QualityOrd;
+use crate::model::{
+    AudioCodec, AudioFormat, AudioStream, AudioTrack, DrmLicense, DrmSystem, Frameset, Subtitle,
+    VideoCodec, VideoFormat, VideoPlayer, VideoPlayerDetails, VideoPlayerDrm, VideoStream,
+    WatchLink,
 };
+use crate::util;
 
+use super::response;
+use super::response::player::{self, Format};
 use super::{
-    response::{
-        self,
-        player::{self, Format},
-    },
     ClientType, MapRespCtx, MapRespOptions, MapResponse, MapResult, PoToken, RustyPipeQuery,
 };
 
@@ -1539,14 +1535,17 @@ mod sabr_tests {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
     use time::UtcOffset;
 
     use super::*;
-    use crate::{deobfuscate::DeobfData, param::Language, util::tests::TESTFILES};
+    use crate::deobfuscate::DeobfData;
+    use crate::param::Language;
+    use crate::util::tests::TESTFILES;
 
     static DEOBF_DATA: Lazy<DeobfData> = Lazy::new(|| {
         DeobfData {

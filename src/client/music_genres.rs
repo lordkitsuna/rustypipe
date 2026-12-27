@@ -1,15 +1,14 @@
-use std::{borrow::Cow, fmt::Debug};
+use std::borrow::Cow;
+use std::fmt::Debug;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::{MusicGenre, MusicGenreItem, MusicGenreSection},
-    serializer::MapResult,
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::{MusicGenre, MusicGenreItem, MusicGenreSection};
+use crate::serializer::MapResult;
 
-use super::{
-    response::{self, music_item::MusicListMapper, url_endpoint::NavigationEndpoint},
-    ClientType, MapRespCtx, MapResponse, QBrowse, QBrowseParams, RustyPipeQuery,
-};
+use super::response;
+use super::response::music_item::MusicListMapper;
+use super::response::url_endpoint::NavigationEndpoint;
+use super::{ClientType, MapRespCtx, MapResponse, QBrowse, QBrowseParams, RustyPipeQuery};
 
 impl RustyPipeQuery {
     /// Get a list of moods and genres from YouTube Music
@@ -190,13 +189,15 @@ impl MapResponse<MusicGenre> for response::MusicGenre {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
     use super::*;
-    use crate::{model, util::tests::TESTFILES};
+    use crate::model;
+    use crate::util::tests::TESTFILES;
 
     #[test]
     fn map_music_genres() {

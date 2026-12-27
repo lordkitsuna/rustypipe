@@ -1,10 +1,8 @@
 use std::borrow::Cow;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::VideoItem,
-    serializer::MapResult,
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::VideoItem;
+use crate::serializer::MapResult;
 
 use super::{response, ClientType, MapRespCtx, MapResponse, QBrowseParams, RustyPipeQuery};
 
@@ -57,17 +55,16 @@ impl MapResponse<Vec<VideoItem>> for response::Trending {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
-    use crate::{
-        client::{response, MapRespCtx, MapResponse},
-        model::VideoItem,
-        serializer::MapResult,
-        util::tests::TESTFILES,
-    };
+    use crate::client::{response, MapRespCtx, MapResponse};
+    use crate::model::VideoItem;
+    use crate::serializer::MapResult;
+    use crate::util::tests::TESTFILES;
 
     #[rstest]
     #[case::base("videos")]

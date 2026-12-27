@@ -1,11 +1,9 @@
 use std::fmt::Debug;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::ChannelRss,
-    report::Report,
-    util,
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::ChannelRss;
+use crate::report::Report;
+use crate::util;
 
 use super::{response, RustyPipeQuery};
 
@@ -131,9 +129,11 @@ impl response::ChannelRss {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
-    use crate::{client::response, util::tests::TESTFILES};
+    use crate::client::response;
+    use crate::util::tests::TESTFILES;
 
     use path_macro::path;
     use rstest::rstest;

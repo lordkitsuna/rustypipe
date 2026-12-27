@@ -1,20 +1,14 @@
-use std::{
-    fs::File,
-    ops::Sub,
-    path::{Path, PathBuf},
-    sync::Mutex,
-};
+use std::fs::File;
+use std::ops::Sub;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use path_macro::path;
-use rustypipe::{
-    client::{ClientType, RustyPipe},
-    model::YouTubeItem,
-    param::{
-        search_filter::{self, ItemType, SearchFilter},
-        ChannelVideoTab, Country,
-    },
-    report::{Report, Reporter},
-};
+use rustypipe::client::{ClientType, RustyPipe};
+use rustypipe::model::YouTubeItem;
+use rustypipe::param::search_filter::{self, ItemType, SearchFilter};
+use rustypipe::param::{ChannelVideoTab, Country};
+use rustypipe::report::{Report, Reporter};
 
 use crate::util::TESTFILES_DIR;
 

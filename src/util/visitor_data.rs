@@ -1,7 +1,6 @@
-use std::{
-    collections::HashMap,
-    sync::{atomic::AtomicU32, Arc, RwLock},
-};
+use std::collections::HashMap;
+use std::sync::atomic::AtomicU32;
+use std::sync::{Arc, RwLock};
 
 use once_cell::sync::Lazy;
 use rand::Rng;
@@ -9,11 +8,9 @@ use regex::Regex;
 use reqwest::{header, Client};
 use time::OffsetDateTime;
 
-use crate::{
-    client::{PoToken, CONSENT_COOKIE, YOUTUBE_MUSIC_HOME_URL},
-    error::{Error, ExtractionError},
-    util,
-};
+use crate::client::{PoToken, CONSENT_COOKIE, YOUTUBE_MUSIC_HOME_URL};
+use crate::error::{Error, ExtractionError};
+use crate::util;
 
 /// To increase privacy and possibly circumvent rate limits, RustyPipe uses multiple
 /// visitor data IDs. These are held in this cache object.

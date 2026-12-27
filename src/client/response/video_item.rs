@@ -1,25 +1,24 @@
 use serde::Deserialize;
-use serde_with::{
-    rust::deserialize_ignore_any, serde_as, DefaultOnError, DisplayFromStr, VecSkipError,
-};
+use serde_with::rust::deserialize_ignore_any;
+use serde_with::{serde_as, DefaultOnError, DisplayFromStr, VecSkipError};
 use time::OffsetDateTime;
 
 use super::{
     ChannelBadge, ContentImage, ContinuationItemRenderer, ContinuationItemViewModel,
     ImageViewOverlay, PhMetadataView, ThumbnailBadges, Thumbnails,
 };
-use crate::{
-    model::{Channel, ChannelItem, ChannelTag, PlaylistItem, VideoItem, WatchLink, YouTubeItem},
-    param::Language,
-    serializer::{
-        text::{AttributedText, Text, TextComponent},
-        MapResult,
-    },
-    util::{self, timeago, TryRemove},
+use crate::model::{
+    Channel, ChannelItem, ChannelTag, PlaylistItem, VideoItem, WatchLink, YouTubeItem,
 };
+use crate::param::Language;
+use crate::serializer::text::{AttributedText, Text, TextComponent};
+use crate::serializer::MapResult;
+use crate::util::{self, timeago, TryRemove};
 
 #[cfg(feature = "userdata")]
-use crate::{client::response::SimpleHeaderRenderer, model::HistoryItem};
+use crate::client::response::SimpleHeaderRenderer;
+#[cfg(feature = "userdata")]
+use crate::model::HistoryItem;
 #[cfg(feature = "userdata")]
 use time::UtcOffset;
 

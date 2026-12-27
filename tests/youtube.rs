@@ -7,21 +7,20 @@ use std::str::FromStr;
 use rstest::{fixture, rstest};
 use rustypipe::model::TrackType;
 use rustypipe::param::{AlbumOrder, LANGUAGES};
-use time::{macros::date, OffsetDateTime};
+use time::macros::date;
+use time::OffsetDateTime;
 
 use rustypipe::client::{ClientType, RustyPipe, RustyPipeQuery};
 use rustypipe::error::{Error, ExtractionError, UnavailabilityReason};
+use rustypipe::model::paginator::{ContinuationEndpoint, Paginator};
+use rustypipe::model::richtext::ToPlaintext;
+use rustypipe::model::traits::{FromYtItem, YtStream};
 use rustypipe::model::{
-    paginator::{ContinuationEndpoint, Paginator},
-    richtext::ToPlaintext,
-    traits::{FromYtItem, YtStream},
     AlbumType, AudioCodec, AudioFormat, AudioTrackType, Channel, Frameset, MusicGenre, MusicItem,
     UrlTarget, Verification, VideoCodec, VideoFormat, VideoId, YouTubeItem,
 };
-use rustypipe::param::{
-    search_filter::{self, SearchFilter},
-    ChannelOrder, ChannelVideoTab, Country, Language,
-};
+use rustypipe::param::search_filter::{self, SearchFilter};
+use rustypipe::param::{ChannelOrder, ChannelVideoTab, Country, Language};
 use rustypipe::validate;
 
 //#PLAYER

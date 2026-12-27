@@ -5,7 +5,8 @@ use serde_with::serde_as;
 use serde_with::{DefaultOnError, DisplayFromStr, VecSkipError};
 
 use super::{Empty, ResponseContext, Thumbnails};
-use crate::serializer::{text::Text, MapResult};
+use crate::serializer::text::Text;
+use crate::serializer::MapResult;
 
 #[serde_as]
 #[derive(Debug, Deserialize)]

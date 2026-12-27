@@ -9,13 +9,18 @@ pub mod richtext;
 pub mod traits;
 pub use frameset::{Frameset, FramesetUrls};
 
-use std::{collections::BTreeSet, ops::Range};
+use std::collections::BTreeSet;
+use std::ops::Range;
 
 use serde::{Deserialize, Serialize};
 use time::{Date, OffsetDateTime};
 
-use self::{paginator::Paginator, richtext::RichText};
-use crate::{client::ClientType, error::Error, param::Country, validate};
+use self::paginator::Paginator;
+use self::richtext::RichText;
+use crate::client::ClientType;
+use crate::error::Error;
+use crate::param::Country;
+use crate::validate;
 
 /*
 #COMMON

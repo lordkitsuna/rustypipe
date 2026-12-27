@@ -2,9 +2,10 @@
 
 use std::cmp::Ordering;
 
+use crate::model::traits::QualityOrd;
 use crate::model::{
-    traits::QualityOrd, AudioCodec, AudioFormat, AudioStream, AudioTrackType, DrmSystem,
-    DrmTrackType, VideoCodec, VideoFormat, VideoPlayer, VideoStream,
+    AudioCodec, AudioFormat, AudioStream, AudioTrackType, DrmSystem, DrmTrackType, VideoCodec,
+    VideoFormat, VideoPlayer, VideoStream,
 };
 
 /// The StreamFilter is used for selecting audio/video streams from an extracted video
@@ -408,7 +409,8 @@ pub(crate) fn cmp_bitrate(s: &AudioStream) -> u32 {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use once_cell::sync::Lazy;
     use path_macro::path;

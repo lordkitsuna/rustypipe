@@ -3,11 +3,10 @@ use reqwest::Client;
 use rquickjs::{Context, Runtime};
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    error::{internal::DeobfError, Error},
-    report::{Level, Report, Reporter, RustyPipeInfo},
-    util,
-};
+use crate::error::internal::DeobfError;
+use crate::error::Error;
+use crate::report::{Level, Report, Reporter, RustyPipeInfo};
+use crate::util;
 
 pub struct Deobfuscator {
     ctx: Context,

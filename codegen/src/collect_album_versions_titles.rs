@@ -1,17 +1,15 @@
-use std::{collections::BTreeMap, fs::File, io::BufReader};
+use std::collections::BTreeMap;
+use std::fs::File;
+use std::io::BufReader;
 
 use path_macro::path;
-use rustypipe::{
-    client::{ClientType, RustyPipe},
-    param::{Language, LANGUAGES},
-};
+use rustypipe::client::{ClientType, RustyPipe};
+use rustypipe::param::{Language, LANGUAGES};
 use serde::Deserialize;
 use serde_with::rust::deserialize_ignore_any;
 
-use crate::{
-    model::{QBrowse, SectionList, TextRuns},
-    util::{self, DICT_DIR},
-};
+use crate::model::{QBrowse, SectionList, TextRuns};
+use crate::util::{self, DICT_DIR};
 
 pub async fn collect_album_versions_titles() {
     let json_path = path!(*DICT_DIR / "other_versions_titles.json");

@@ -15,11 +15,9 @@
 //! RustyPipe already comes with the [`FileStorage`] implementation which stores
 //! the cache as a JSON file.
 
-use std::{
-    fs::File,
-    io::Write,
-    path::{Path, PathBuf},
-};
+use std::fs::File;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 use tracing::error;
 

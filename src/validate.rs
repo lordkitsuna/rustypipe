@@ -11,10 +11,8 @@
 //! - The validation functions of this module are meant vor validating specific data (video IDs,
 //!   channel IDs, playlist IDs) and return [`true`] if the given input is valid
 
-use crate::{
-    error::Error,
-    util::{self, CHANNEL_HANDLE_REGEX},
-};
+use crate::error::Error;
+use crate::util::{self, CHANNEL_HANDLE_REGEX};
 use once_cell::sync::Lazy;
 use regex::Regex;
 

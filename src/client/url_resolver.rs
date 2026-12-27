@@ -1,18 +1,16 @@
-use std::{borrow::Cow, fmt::Debug};
+use std::borrow::Cow;
+use std::fmt::Debug;
 
 use serde::Serialize;
 
-use crate::{
-    error::{Error, ExtractionError},
-    model::UrlTarget,
-    serializer::MapResult,
-    util,
-};
+use crate::error::{Error, ExtractionError};
+use crate::model::UrlTarget;
+use crate::serializer::MapResult;
+use crate::util;
 
-use super::{
-    response::{self, url_endpoint::NavigationEndpoint},
-    ClientType, MapRespCtx, MapResponse, RustyPipeQuery,
-};
+use super::response;
+use super::response::url_endpoint::NavigationEndpoint;
+use super::{ClientType, MapRespCtx, MapResponse, RustyPipeQuery};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

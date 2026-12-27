@@ -1,9 +1,7 @@
 use serde::Deserialize;
 
-use super::{
-    music_item::{Grid, SingleColumnBrowseResult},
-    SectionList, Tab,
-};
+use super::music_item::{Grid, SingleColumnBrowseResult};
+use super::{SectionList, Tab};
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]

@@ -6,7 +6,8 @@
 
 use std::borrow::Cow;
 
-use flate2::{read::GzDecoder, Compression, GzBuilder};
+use flate2::read::GzDecoder;
+use flate2::{Compression, GzBuilder};
 use reqwest::{header, Request, RequestBuilder};
 use serde::Serialize;
 

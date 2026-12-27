@@ -1,20 +1,21 @@
 #![allow(clippy::enum_variant_names)]
 
 use serde::Deserialize;
-use serde_with::{rust::deserialize_ignore_any, serde_as, DefaultOnError, VecSkipError};
+use serde_with::rust::deserialize_ignore_any;
+use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
-use crate::serializer::{
-    text::{AccessibilityText, AttributedText, Text, TextComponent, TextComponents},
-    MapResult,
+use crate::serializer::text::{
+    AccessibilityText, AttributedText, Text, TextComponent, TextComponents,
 };
+use crate::serializer::MapResult;
 
-use super::{
-    url_endpoint::BrowseEndpointWrap, ContinuationEndpoint, ContinuationItemRenderer, Icon,
-    MusicContinuationData, Thumbnails,
-};
+use super::url_endpoint::BrowseEndpointWrap;
 use super::{
     ChannelBadge, ContentsRendererLogged, FrameworkUpdates, ImageView, ResponseContext,
     YouTubeListItem,
+};
+use super::{
+    ContinuationEndpoint, ContinuationItemRenderer, Icon, MusicContinuationData, Thumbnails,
 };
 
 /*

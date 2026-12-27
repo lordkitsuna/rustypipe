@@ -1,24 +1,22 @@
 use serde::Deserialize;
-use serde_with::{rust::deserialize_ignore_any, serde_as, DefaultOnError, VecSkipError};
+use serde_with::rust::deserialize_ignore_any;
+use serde_with::{serde_as, DefaultOnError, VecSkipError};
 
-use crate::{
-    model::{
-        self, traits::FromYtItem, AlbumId, AlbumItem, AlbumType, ArtistId, ArtistItem, ChannelId,
-        MusicItem, MusicItemType, MusicPlaylistItem, TrackItem, UserItem,
-    },
-    param::Language,
-    serializer::{
-        text::{Text, TextComponent, TextComponents},
-        MapResult,
-    },
-    util::{self, dictionary, timeago},
+use crate::model::traits::FromYtItem;
+use crate::model::{
+    self, AlbumId, AlbumItem, AlbumType, ArtistId, ArtistItem, ChannelId, MusicItem, MusicItemType,
+    MusicPlaylistItem, TrackItem, UserItem,
 };
+use crate::param::Language;
+use crate::serializer::text::{Text, TextComponent, TextComponents};
+use crate::serializer::MapResult;
+use crate::util::{self, dictionary, timeago};
 
+use super::url_endpoint::{
+    BrowseEndpointWrap, MusicPage, MusicPageType, MusicVideoType, NavigationEndpoint, PageType,
+    WatchPlaylistEndpoint,
+};
 use super::{
-    url_endpoint::{
-        BrowseEndpointWrap, MusicPage, MusicPageType, MusicVideoType, NavigationEndpoint, PageType,
-        WatchPlaylistEndpoint,
-    },
     ContentsRenderer, ContinuationActionWrap, ContinuationEndpoint, MusicContinuationData,
     SimpleHeaderRenderer, Thumbnails, ThumbnailsWrap,
 };
@@ -1496,7 +1494,9 @@ pub(crate) fn map_queue_item(item: QueueMusicItem, lang: Language) -> MapResult<
 
 #[cfg(test)]
 mod tests {
-    use std::{collections::BTreeMap, fs::File, io::BufReader};
+    use std::collections::BTreeMap;
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
 

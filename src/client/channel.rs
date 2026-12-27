@@ -4,17 +4,14 @@ use serde::Serialize;
 use time::OffsetDateTime;
 use url::Url;
 
-use crate::{
-    client::response::YouTubeListItem,
-    error::{Error, ExtractionError},
-    model::{
-        paginator::{ContinuationEndpoint, Paginator},
-        Channel, ChannelInfo, PlaylistItem, Verification, VideoItem,
-    },
-    param::{ChannelOrder, ChannelVideoTab, Language},
-    serializer::{text::TextComponent, MapResult},
-    util::{self, timeago, ProtoBuilder},
-};
+use crate::client::response::YouTubeListItem;
+use crate::error::{Error, ExtractionError};
+use crate::model::paginator::{ContinuationEndpoint, Paginator};
+use crate::model::{Channel, ChannelInfo, PlaylistItem, Verification, VideoItem};
+use crate::param::{ChannelOrder, ChannelVideoTab, Language};
+use crate::serializer::text::TextComponent;
+use crate::serializer::MapResult;
+use crate::util::{self, timeago, ProtoBuilder};
 
 use super::{
     response, ClientType, MapRespCtx, MapRespOptions, MapResponse, QContinuation, RustyPipeQuery,
@@ -703,19 +700,19 @@ fn random_target() -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::{fs::File, io::BufReader};
+    use std::fs::File;
+    use std::io::BufReader;
 
     use path_macro::path;
     use rstest::rstest;
 
-    use crate::{
-        client::{response, MapRespCtx, MapResponse},
-        error::{ExtractionError, UnavailabilityReason},
-        model::{paginator::Paginator, Channel, ChannelInfo, PlaylistItem, VideoItem},
-        param::{ChannelOrder, ChannelVideoTab},
-        serializer::MapResult,
-        util::tests::TESTFILES,
-    };
+    use crate::client::{response, MapRespCtx, MapResponse};
+    use crate::error::{ExtractionError, UnavailabilityReason};
+    use crate::model::paginator::Paginator;
+    use crate::model::{Channel, ChannelInfo, PlaylistItem, VideoItem};
+    use crate::param::{ChannelOrder, ChannelVideoTab};
+    use crate::serializer::MapResult;
+    use crate::util::tests::TESTFILES;
 
     use super::{channel_info_ctoken, order_ctoken};
 
