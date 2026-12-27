@@ -186,14 +186,6 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                 }
             };
 
-        let comment_count = comment_count_section.and_then(|s| {
-            util::parse_large_numstr_or_warn::<u64>(
-                &s.comments_entry_point_header_renderer.comment_count,
-                ctx.lang,
-                &mut warnings,
-            )
-        });
-
         let comment_ctoken = comment_ctoken_section.and_then(|s| {
             s.continuation_item_renderer
                 .continuation_endpoint
@@ -317,6 +309,18 @@ impl MapResponse<VideoDetails> for response::VideoDetails {
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
+
+        // On pages of 2026-12-27 only the header of the comment panel has the count
+        let comment_count = comment_count_section
+            .map(|s| s.comments_entry_point_header_renderer.comment_count)
+            .or_else(|| {
+                comment_panel
+                    .as_mut()?
+                    .engagement_panel_title_header_renderer
+                    .contextual_info
+                    .take()
+            })
+            .and_then(|txt| util::parse_large_numstr_or_warn::<u64>(&txt, ctx.lang, &mut warnings));
 
         let latest_comments_ctoken = comment_panel.and_then(|comments| {
             let mut items = comments

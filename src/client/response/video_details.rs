@@ -457,6 +457,10 @@ pub(crate) struct CommentItemSectionHeader {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct CommentItemSectionHeaderRenderer {
+    /// Number of comments, e.g. `697K`
+    #[serde(default)]
+    #[serde_as(deserialize_as = "DefaultOnError<Option<Text>>")]
+    pub contextual_info: Option<String>,
     pub menu: CommentItemSectionHeaderMenu,
 }
 
@@ -849,5 +853,20 @@ mod tests {
         .unwrap();
         assert_eq!(panels.c.len(), 2);
         assert_eq!(panels.warnings.len(), 1);
+    }
+
+    #[test]
+    fn the_comment_panel_states_the_number_of_comments() {
+        let header: CommentItemSectionHeader = serde_json::from_str(
+            r#"{"engagementPanelTitleHeaderRenderer": {
+                "contextualInfo": {"runs": [{"text": "697K"}]},
+                "menu": {"sortFilterSubMenuRenderer": {"subMenuItems": []}}
+            }}"#,
+        )
+        .unwrap();
+        let count = header
+            .engagement_panel_title_header_renderer
+            .contextual_info;
+        assert_eq!(count.as_deref(), Some("697K"));
     }
 }
