@@ -476,10 +476,12 @@ fn map_channel(
                     name: metadata.title,
                     handle: handle.or_else(|| {
                         md_rows
-                            .first()
-                            .and_then(|md| md.metadata_parts.get(1))
-                            .map(|txt| txt.as_str().to_owned())
-                            .filter(|txt| util::CHANNEL_HANDLE_REGEX.is_match(txt))
+                            .first()?
+                            .metadata_parts
+                            .iter()
+                            .map(response::MetadataPart::as_str)
+                            .find(|txt| util::CHANNEL_HANDLE_REGEX.is_match(txt))
+                            .map(str::to_owned)
                     }),
                     subscriber_count,
                     video_count,
@@ -757,6 +759,27 @@ mod tests {
                 ".content.items[].publish_date" => "[date]",
             });
         }
+    }
+
+    /// Without a vanity URL the handle comes from the page header
+    #[rstest]
+    #[case::two_rows(
+        "videos_20240324_pageheader2",
+        "UC2DjFE7Xf11URZqWBigcVOQ",
+        "@EEVblog"
+    )]
+    #[case::one_row("shorts_20240129_pageheader", "UCh8gHdtzO2tXd593_bjErWg", "@Doobydobap")]
+    fn handle_from_page_header(#[case] name: &str, #[case] id: &str, #[case] handle: &str) {
+        let json_path = path!(*TESTFILES / "channel" / format!("channel_{name}.json"));
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        json["metadata"]["channelMetadataRenderer"]["vanityChannelUrl"] = serde_json::Value::Null;
+
+        let channel: response::Channel = serde_json::from_value(json).unwrap();
+        let map_res: MapResult<Channel<Paginator<VideoItem>>> =
+            channel.map_response(&MapRespCtx::test(id)).unwrap();
+        assert_eq!(map_res.c.handle.as_deref(), Some(handle));
     }
 
     #[test]
