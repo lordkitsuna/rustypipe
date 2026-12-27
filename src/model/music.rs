@@ -43,6 +43,9 @@ pub struct TrackItem {
     /// Is the track by 'Various artists'?
     pub by_va: bool,
     /// Is the track unavailable on YouTube Music?
+    ///
+    /// Tracks stored before this field existed count as available.
+    #[serde(default)]
     pub unavailable: bool,
 }
 
@@ -434,4 +437,20 @@ pub struct MusicSearchSuggestion {
     pub terms: Vec<String>,
     /// Suggested music items
     pub items: Vec<MusicItem>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_track_stored_without_unavailable_is_available() {
+        let track: TrackItem = serde_json::from_str(
+            r#"{"id": "a", "name": "b", "duration": null, "cover": [], "artists": [],
+                "artist_id": null, "album": null, "view_count": null,
+                "track_type": "track", "track_nr": null, "by_va": false}"#,
+        )
+        .unwrap();
+        assert!(!track.unavailable);
+    }
 }
