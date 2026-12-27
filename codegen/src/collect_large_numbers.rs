@@ -17,7 +17,7 @@ use crate::util::{self, DICT_DIR};
 type CollectedNumbers = BTreeMap<Language, BTreeMap<String, u64>>;
 
 /// Collect video view count texts in every supported language
-/// and write them to `testfiles/dict/large_number_samples_all.json`.
+/// and add them to `testfiles/dict/large_number_samples.json`.
 ///
 /// YouTube's API outputs subscriber and view counts only in a
 /// approximated format (e.g *880K subscribers*), which varies
@@ -31,7 +31,8 @@ type CollectedNumbers = BTreeMap<Language, BTreeMap<String, u64>>;
 /// outputs view counts both in approximated and exact format, so we can use
 /// the exact counts to figure out the tokens.
 pub async fn collect_large_numbers(concurrency: usize) -> Result<()> {
-    let json_path = path!(*DICT_DIR / "large_number_samples_all.json");
+    let json_path = path!(*DICT_DIR / "large_number_samples.json");
+    let mut samples: CollectedNumbers = util::read_json(&json_path)?;
     let rp = RustyPipe::new();
 
     let channels = [
@@ -127,7 +128,15 @@ pub async fn collect_large_numbers(concurrency: usize) -> Result<()> {
         .try_collect()
         .await?;
 
-    util::write_json(&json_path, &collected_numbers)
+    add_numbers(&mut samples, collected_numbers);
+    util::write_json(&json_path, &samples)
+}
+
+/// Add the collected numbers to the samples, which also contain texts added by hand
+fn add_numbers(samples: &mut CollectedNumbers, collected: CollectedNumbers) {
+    for (lang, numbers) in collected {
+        samples.entry(lang).or_default().extend(numbers);
+    }
 }
 
 /// Find out whether a language uses commas instead of points as decimal separators
@@ -471,6 +480,29 @@ mod tests {
             view_count(&video("No views", "No views")),
             (0, "No views".to_owned())
         );
+    }
+
+    #[test]
+    fn collected_numbers_are_added() {
+        let numbers = |n: &[(&str, u64)]| -> BTreeMap<String, u64> {
+            n.iter().map(|(txt, n)| ((*txt).to_owned(), *n)).collect()
+        };
+        let mut samples = CollectedNumbers::from([(
+            Language::Is,
+            numbers(&[("1 áhorf", 1), ("Eitt vídeó", 1)]),
+        )]);
+        let collected = CollectedNumbers::from([
+            (Language::Is, numbers(&[("2 áhorf", 2)])),
+            (Language::De, numbers(&[("3 Aufrufe", 3)])),
+        ]);
+
+        add_numbers(&mut samples, collected);
+
+        assert_eq!(
+            samples[&Language::Is],
+            numbers(&[("1 áhorf", 1), ("2 áhorf", 2), ("Eitt vídeó", 1)])
+        );
+        assert_eq!(samples[&Language::De], numbers(&[("3 Aufrufe", 3)]));
     }
 
     #[test]
