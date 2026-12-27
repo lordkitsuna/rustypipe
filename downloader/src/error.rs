@@ -1,4 +1,5 @@
 use std::borrow::Cow;
+use std::fmt;
 use std::path::PathBuf;
 
 use rustypipe::client::ClientType;
@@ -6,7 +7,9 @@ use rustypipe::client::ClientType;
 pub(crate) type Result<T> = core::result::Result<T, DownloadError>;
 
 /// Error from the video downloader
-#[derive(thiserror::Error, Debug)]
+///
+/// The visitor data is left out of the `Debug` output.
+#[derive(thiserror::Error)]
 #[non_exhaustive]
 pub enum DownloadError {
     /// RustyPipe error
@@ -49,6 +52,33 @@ pub enum DownloadError {
     Other(Cow<'static, str>),
 }
 
+impl fmt::Debug for DownloadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::RustyPipe(e) => f.debug_tuple("RustyPipe").field(e).finish(),
+            Self::Http(e) => f.debug_tuple("Http").field(e).finish(),
+            Self::Forbidden {
+                client_type,
+                visitor_data,
+            } => {
+                let visitor_data = visitor_data.as_ref().map(|_| "<redacted>");
+                f.debug_struct("Forbidden")
+                    .field("client_type", client_type)
+                    .field("visitor_data", &visitor_data)
+                    .finish()
+            }
+            Self::Io(e) => f.debug_tuple("Io").field(e).finish(),
+            Self::Ffmpeg(e) => f.debug_tuple("Ffmpeg").field(e).finish(),
+            Self::Progressive(e) => f.debug_tuple("Progressive").field(e).finish(),
+            Self::Source(e) => f.debug_tuple("Source").field(e).finish(),
+            Self::Exists(path) => f.debug_tuple("Exists").field(path).finish(),
+            #[cfg(feature = "audiotag")]
+            Self::AudioTag(e) => f.debug_tuple("AudioTag").field(e).finish(),
+            Self::Other(e) => f.debug_tuple("Other").field(e).finish(),
+        }
+    }
+}
+
 impl DownloadError {
     /// Whether the connection failed, not the request: another attempt goes on with the
     /// partial file
@@ -85,6 +115,17 @@ impl From<image::ImageError> for DownloadError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debug_hides_visitor_data() {
+        let error = DownloadError::Forbidden {
+            client_type: ClientType::Desktop,
+            visitor_data: Some("secret".to_owned()),
+        };
+        let text = format!("{error} {error:?}");
+        assert!(!text.contains("secret"), "got {text}");
+        assert!(text.contains("visitor_data: Some"), "got {text}");
+    }
 
     #[tokio::test]
     async fn http_error_hides_signed_url() {
