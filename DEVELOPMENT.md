@@ -23,5 +23,8 @@
 **Tools**
 
 - `just testfiles` Download missing testfiles for unit tests
+  - The files with user data come from the logged-in account and need
+    `cargo run -p rustypipe-codegen download-testfiles --user-data`. Remove all personal
+    data from them before committing them.
 - `just report2yaml` Convert RustyPipe reports into a more readable yaml format
   (requires `yq`)
