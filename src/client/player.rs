@@ -673,6 +673,15 @@ impl MapResponse<VideoPlayer> for response::Player {
             warnings.append(&mut res.warnings);
             res.c
         } else {
+            // A livestream has its manifests too, so a faulty URL is not an error
+            if let Some(url) = server_abr_streaming_url.take() {
+                match StreamsMapper::new(ctx.deobf, None)
+                    .and_then(|mut mapper| mapper.map_sabr_url(url))
+                {
+                    Ok(url) => server_abr_streaming_url = Some(url),
+                    Err(e) => warnings.push(format!("livestream without SABR URL: {e}")),
+                }
+            }
             Streams::default()
         };
 
@@ -1180,6 +1189,33 @@ mod sabr_tests {
             .expect("fixture deserializes as a player response")
             .map_response(&MapRespCtx::test("dQw4w9WgXcQ"))
             .expect("fixture maps")
+    }
+
+    #[rstest]
+    #[case::solved(
+        "https://sabr.example.invalid/videoplayback?n=abc",
+        Some("https://sabr.example.invalid/videoplayback?n=xbc")
+    )]
+    #[case::not_https("http://sabr.example.invalid/videoplayback?n=abc", None)]
+    fn sabr_urls_of_livestreams_are_transformed(#[case] url: &str, #[case] expected: Option<&str>) {
+        let deobf = DeobfData {
+            sig_fn: "var deobf_nsig=function(a){return 'x'+a.slice(1)};".to_owned(),
+            ..DeobfData::default()
+        };
+        let mut value: serde_json::Value =
+            serde_json::from_str(SABR_FIXTURE).expect("fixture is valid JSON");
+        value["playabilityStatus"]["liveStreamability"] = serde_json::json!({});
+        value["streamingData"]["serverAbrStreamingUrl"] = serde_json::json!(url);
+        let map_res = serde_json::from_value::<response::Player>(value)
+            .expect("fixture deserializes as a player response")
+            .map_response(&MapRespCtx {
+                deobf: Some(&deobf),
+                ..MapRespCtx::test("dQw4w9WgXcQ")
+            })
+            .expect("fixture maps");
+        assert!(map_res.c.details.is_live);
+        assert_eq!(map_res.c.server_abr_streaming_url.as_deref(), expected);
+        assert_eq!(map_res.warnings.len(), usize::from(expected.is_none()));
     }
 
     /// The first two names are from the answer in `notes/player/web_multilanguage.json`
