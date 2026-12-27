@@ -378,7 +378,7 @@ impl MapResponse<Paginator<Comment>> for response::VideoComments {
         ctx: &MapRespCtx<'_>,
     ) -> Result<MapResult<Paginator<Comment>>, ExtractionError> {
         let received_endpoints = self.on_response_received_endpoints;
-        let mut warnings = Vec::new();
+        let mut warnings = received_endpoints.warnings;
 
         let mut comments = Vec::new();
         let mut comment_count = None;
@@ -837,5 +837,14 @@ mod tests {
         insta::assert_ron_snapshot!(format!("map_comments_{name}"), map_res.c, {
             ".items[].publish_date" => "[date]",
         });
+    }
+    #[test]
+    fn unknown_comment_endpoint_warns() {
+        let comments: response::VideoComments = serde_json::from_str(
+            r#"{"onResponseReceivedEndpoints": [{"renamedItemsAction": {}}]}"#,
+        )
+        .unwrap();
+        let map_res = comments.map_response(&MapRespCtx::test("")).unwrap();
+        assert_eq!(map_res.warnings.len(), 1);
     }
 }

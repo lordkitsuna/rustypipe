@@ -11,6 +11,8 @@ use crate::model::{HistoryItem, TrackItem, VideoItem};
 
 use super::response::music_item::{map_queue_item, MusicListMapper, PlaylistPanelVideo};
 use super::response::YouTubeListItem;
+#[cfg(feature = "userdata")]
+use super::userdata::map_history_items;
 use super::{
     response, ClientType, MapRespCtx, MapRespOptions, MapResponse, QContinuation, RustyPipeQuery,
 };
@@ -230,27 +232,7 @@ impl MapResponse<Paginator<HistoryItem<VideoItem>>> for response::Continuation {
         self,
         ctx: &MapRespCtx<'_>,
     ) -> Result<MapResult<Paginator<HistoryItem<VideoItem>>>, ExtractionError> {
-        let mut map_res = MapResult::default();
-        let mut ctoken = None;
-
-        let items = continuation_items(self);
-        for item in items.c {
-            match item {
-                response::YouTubeListItem::ItemSectionRenderer { header, contents } => {
-                    let mut mapper = response::YouTubeListMapper::<VideoItem>::new(ctx.lang);
-                    mapper.map_response(contents);
-                    mapper.conv_history_items(
-                        header.map(|h| h.item_section_header_renderer.title),
-                        ctx.utc_offset,
-                        &mut map_res,
-                    );
-                }
-                response::YouTubeListItem::ContinuationItemRenderer(ep) if ctoken.is_none() => {
-                    ctoken = ep.continuation_endpoint.into_token();
-                }
-                _ => {}
-            }
-        }
+        let (map_res, ctoken) = map_history_items(continuation_items(self), ctx);
 
         Ok(MapResult {
             c: Paginator::new_ext(
@@ -664,5 +646,27 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_{name}"), paginator);
+    }
+    /// A page of the history keeps the warnings of its skipped sections and
+    /// finds both forms of the continuation item
+    #[cfg(feature = "userdata")]
+    #[test]
+    fn map_history_continuation() {
+        let page: response::Continuation = serde_json::from_str(
+            r#"{"onResponseReceivedActions": [{"appendContinuationItemsAction": {
+                "continuationItems": [
+                    {"itemSectionRenderer": {}},
+                    {"continuationItemViewModel": {"continuationCommand": {
+                        "innertubeCommand": {"continuationCommand": {"token": "next"}}
+                    }}}
+                ]
+            }}]}"#,
+        )
+        .unwrap();
+        let map_res: MapResult<Paginator<HistoryItem<VideoItem>>> =
+            page.map_response(&MapRespCtx::test("")).unwrap();
+
+        assert_eq!(map_res.warnings.len(), 1);
+        assert_eq!(map_res.c.ctoken.as_deref(), Some("next"));
     }
 }
