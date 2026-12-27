@@ -1,9 +1,7 @@
-use std::collections::{BTreeMap, HashMap};
-use std::fs::File;
-use std::io::BufReader;
+use std::collections::BTreeMap;
 
-use anyhow::Result;
-use futures_util::{stream, StreamExt};
+use anyhow::{ensure, Context, Result};
+use futures_util::{stream, StreamExt, TryStreamExt};
 use path_macro::path;
 use rustypipe::client::{ClientType, RustyPipe, RustyPipeQuery};
 use rustypipe::param::{Language, LANGUAGES};
@@ -21,7 +19,7 @@ type CollectedDurations = BTreeMap<Language, BTreeMap<String, u32>>;
 /// language. We collect these samples from regular channel videos because these
 /// include a textual duration in addition to the easy to parse "mm:ss"
 /// duration format.
-pub async fn collect_video_durations(concurrency: usize) {
+pub async fn collect_video_durations(concurrency: usize) -> Result<()> {
     let json_path = path!(*DICT_DIR / "video_duration_samples.json");
     let rp = RustyPipe::new();
 
@@ -38,29 +36,36 @@ pub async fn collect_video_durations(concurrency: usize) {
                 let mut map = BTreeMap::new();
 
                 for (n, ch_id) in channels.iter().enumerate() {
-                    get_channel_vlengths(&rp, ch_id, &mut map).await.unwrap();
+                    get_channel_vlengths(&rp, ch_id, &mut map)
+                        .await
+                        .with_context(|| format!("{lang}-{n}"))?;
                     println!("collected {lang}-{n}");
                 }
 
                 // Since we are only parsing shorts durations, we do not need durations >= 1h
                 let map = map.into_iter().filter(|(_, v)| v < &3600).collect();
-                (lang, map)
+                anyhow::Ok((lang, map))
             }
         })
         .buffer_unordered(concurrency)
-        .collect()
-        .await;
+        .try_collect()
+        .await?;
 
-    let file = File::create(json_path).unwrap();
-    serde_json::to_writer_pretty(file, &durations).unwrap();
+    util::write_json(&json_path, &durations)
 }
 
-pub fn parse_video_durations() {
-    let json_path = path!(*DICT_DIR / "video_duration_samples.json");
-    let json_file = File::open(json_path).unwrap();
-    let durations: CollectedDurations = serde_json::from_reader(BufReader::new(json_file)).unwrap();
+/// Meaning of the words in the duration texts of a language.
+///
+/// The value is `None` if the samples contradict each other.
+type DurationWords = BTreeMap<String, Option<TimeAgo>>;
 
-    let mut dict = util::read_dict();
+/// Attempt to parse the texts collected by `collect-video-durations`
+/// and write the time units found to `dictionary.json`.
+pub fn parse_video_durations() -> Result<()> {
+    let json_path = path!(*DICT_DIR / "video_duration_samples.json");
+    let durations: CollectedDurations = util::read_json(&json_path)?;
+
+    let mut dict = util::read_dict()?;
     let langs = dict.keys().copied().collect::<Vec<_>>();
 
     for lang in langs {
@@ -70,145 +75,133 @@ pub fn parse_video_durations() {
         e_langs.push(lang);
 
         for lang in e_langs {
-            let mut words = HashMap::new();
-
-            fn check_add_word(
-                words: &mut HashMap<String, Option<TimeAgo>>,
-                by_char: bool,
-                val: u32,
-                expect: u32,
-                w: &str,
-                unit: TimeUnit,
-            ) -> bool {
-                let ok = val == expect || val * 2 == expect;
-                if ok {
-                    let mut ins = |w: &str, val: &mut TimeAgo| {
-                        // Filter stop words
-                        if matches!(
-                            w,
-                            "na" | "y"
-                                | "و"
-                                | "ja"
-                                | "et"
-                                | "e"
-                                | "i"
-                                | "և"
-                                | "og"
-                                | "en"
-                                | "и"
-                                | "a"
-                                | "és"
-                                | "ir"
-                                | "un"
-                                | "și"
-                                | "in"
-                                | "และ"
-                                | "\u{0456}"
-                                | "鐘"
-                                | "eta"
-                                | "અને"
-                                | "और"
-                                | "കൂടാതെ"
-                                | "සහ"
-                        ) {
-                            return;
-                        }
-
-                        let entry = words.entry(w.to_owned()).or_insert(Some(*val));
-                        if let Some(e) = entry {
-                            if e != val {
-                                *entry = None;
-                            }
-                        }
-                    };
-
-                    let mut val = TimeAgo {
-                        n: (expect / val).try_into().unwrap(),
-                        unit,
-                    };
-
-                    if by_char {
-                        w.chars().for_each(|c| {
-                            if !c.is_whitespace() {
-                                ins(&c.to_string(), &mut val);
-                            }
-                        });
-                    } else {
-                        w.split_whitespace().for_each(|w| ins(w, &mut val));
-                    }
-                }
-                ok
+            let mut words = DurationWords::new();
+            for (txt, d) in util::get_sample(&durations, &lang)? {
+                parse_duration_txt(&mut words, lang, dict_entry.by_char, txt, *d)
+                    .with_context(|| format!("{lang}: could not parse `{txt}`"))?;
             }
 
-            fn parse(
-                words: &mut HashMap<String, Option<TimeAgo>>,
-                lang: Language,
-                by_char: bool,
-                txt: &str,
-                d: u32,
-            ) {
-                let (m, s) = split_duration(d);
-
-                let mut parts =
-                    split_duration_txt(txt, matches!(lang, Language::Si | Language::Sw))
-                        .into_iter();
-
-                let p1 = parts.next().unwrap();
-                let p1_n = p1.digits.parse::<u32>().unwrap_or(1);
-                let p2: Option<DurationTxtSegment> = parts.next();
-
-                match p2 {
-                    Some(p2) => {
-                        let p2_n = p2.digits.parse::<u32>().unwrap_or(1);
-
-                        assert!(
-                            check_add_word(words, by_char, p1_n, m, &p1.word, TimeUnit::Minute),
-                            "{txt}: min parse error"
-                        );
-                        assert!(
-                            check_add_word(words, by_char, p2_n, s, &p2.word, TimeUnit::Second),
-                            "{txt}: sec parse error"
-                        );
-                    }
-                    None => {
-                        if s == 0 {
-                            assert!(
-                                check_add_word(words, by_char, p1_n, m, &p1.word, TimeUnit::Minute),
-                                "{txt}: min parse error"
-                            );
-                        } else if m == 0 {
-                            assert!(
-                                check_add_word(words, by_char, p1_n, s, &p1.word, TimeUnit::Second),
-                                "{txt}: sec parse error"
-                            );
-                        } else {
-                            let p = txt
-                                .find([',', 'و'])
-                                .unwrap_or_else(|| panic!("`{txt}`: only 1 part"));
-                            parse(words, lang, by_char, &txt[0..p], m);
-                            parse(words, lang, by_char, &txt[p..], s);
-                        }
-                    }
-                }
-
-                assert!(parts.next().is_none(), "`{txt}`: more than 2 parts");
-            }
-
-            for (txt, d) in &durations[&lang] {
-                parse(&mut words, lang, dict_entry.by_char, txt, *d);
-            }
-
-            for (k, v) in words {
-                if let Some(v) = v {
-                    dict_entry.timeago_tokens.insert(k, v.to_string());
+            for (word, val) in words {
+                if let Some(val) = val {
+                    dict_entry.timeago_tokens.insert(word, val.to_string());
                 }
             }
         }
     }
 
-    util::write_dict(dict);
+    util::write_dict(dict)
 }
 
+/// Add the words of a duration text to the map, using the known duration in seconds
+/// to find out which words are minutes and which are seconds
+fn parse_duration_txt(
+    words: &mut DurationWords,
+    lang: Language,
+    by_char: bool,
+    txt: &str,
+    duration: u32,
+) -> Result<()> {
+    let (m, s) = split_duration(duration);
+
+    let mut parts =
+        split_duration_txt(txt, matches!(lang, Language::Si | Language::Sw)).into_iter();
+    let first = parts.next().context("empty text")?;
+
+    match parts.next() {
+        Some(second) => {
+            add_segment(words, by_char, &first, m, TimeUnit::Minute)?;
+            add_segment(words, by_char, &second, s, TimeUnit::Second)?;
+        }
+        None if s == 0 => add_segment(words, by_char, &first, m, TimeUnit::Minute)?,
+        None if m == 0 => add_segment(words, by_char, &first, s, TimeUnit::Second)?,
+        None => {
+            let separator = txt.find([',', 'و']).context("only 1 part")?;
+            let (minutes_txt, seconds_txt) = txt.split_at(separator);
+            // The number of minutes is passed as seconds, so the minute words learned here
+            // contradict the other samples and are left out of the result
+            parse_duration_txt(words, lang, by_char, minutes_txt, m)?;
+            parse_duration_txt(words, lang, by_char, seconds_txt, s)?;
+        }
+    }
+
+    ensure!(parts.next().is_none(), "more than 2 parts");
+    Ok(())
+}
+
+/// Add the words of a text segment, which has to stand for the expected number of time units
+fn add_segment(
+    words: &mut DurationWords,
+    by_char: bool,
+    segment: &DurationTxtSegment,
+    expected: u32,
+    unit: TimeUnit,
+) -> Result<()> {
+    // Texts without a number stand for one unit, or for two if the language has a dual form
+    let n = segment.digits.parse::<u32>().unwrap_or(1);
+    ensure!(
+        n == expected || n.checked_mul(2) == Some(expected),
+        "expected {expected} ({unit:?}), found {n}"
+    );
+    let factor = expected.checked_div(n).context("duration of zero")?;
+    let val = TimeAgo {
+        n: u8::try_from(factor)?,
+        unit,
+    };
+
+    if by_char {
+        for c in segment.word.chars().filter(|c| !c.is_whitespace()) {
+            add_word(words, &c.to_string(), val);
+        }
+    } else {
+        for word in segment.word.split_whitespace() {
+            add_word(words, word, val);
+        }
+    }
+    Ok(())
+}
+
+fn add_word(words: &mut DurationWords, word: &str, val: TimeAgo) {
+    if is_stop_word(word) {
+        return;
+    }
+    let entry = words.entry(word.to_owned()).or_insert(Some(val));
+    if *entry != Some(val) {
+        *entry = None;
+    }
+}
+
+/// Words that join the minutes and seconds, mostly "and"
+fn is_stop_word(word: &str) -> bool {
+    matches!(
+        word,
+        "na" | "y"
+            | "و"
+            | "ja"
+            | "et"
+            | "e"
+            | "i"
+            | "և"
+            | "og"
+            | "en"
+            | "и"
+            | "a"
+            | "és"
+            | "ir"
+            | "un"
+            | "și"
+            | "in"
+            | "และ"
+            | "\u{0456}"
+            | "鐘"
+            | "eta"
+            | "અને"
+            | "और"
+            | "കൂടാതെ"
+            | "සහ"
+    )
+}
+
+/// Split a duration in seconds into minutes and seconds
 fn split_duration(d: u32) -> (u32, u32) {
     (d / 60, d % 60)
 }
@@ -219,6 +212,9 @@ struct DurationTxtSegment {
     word: String,
 }
 
+/// Split a duration text into segments with one number each.
+///
+/// `start_c`: the word comes before the number in this language
 fn split_duration_txt(txt: &str, start_c: bool) -> Vec<DurationTxtSegment> {
     let mut segments = Vec::new();
 
@@ -240,7 +236,7 @@ fn split_duration_txt(txt: &str, start_c: bool) -> Vec<DurationTxtSegment> {
                 seg = DurationTxtSegment::default();
             }
             if c != ',' {
-                c.to_lowercase().for_each(|c| seg.word.push(c));
+                seg.word.extend(c.to_lowercase());
             }
             state = 2;
         }
@@ -276,16 +272,17 @@ async fn get_channel_vlengths(
         .tabs
         .into_iter()
         .next()
-        .unwrap()
+        .context("no video tab")?
         .tab_renderer
         .content
         .rich_grid_renderer;
 
-    tab.contents.into_iter().for_each(|c| {
+    for c in tab.contents {
         let lt = c.rich_item_renderer.content.video_renderer.length_text;
-        let duration = util::parse_video_length(&lt.simple_text).unwrap();
+        let duration = util::parse_video_length(&lt.simple_text)
+            .with_context(|| format!("invalid video length `{}`", lt.simple_text))?;
         map.insert(lt.accessibility.accessibility_data.label, duration);
-    });
+    }
 
     Ok(())
 }
@@ -295,7 +292,6 @@ mod tests {
     use super::*;
 
     use std::collections::HashSet;
-    use std::io::BufReader;
 
     use intl_pluralrules::{PluralRuleType, PluralRules};
     use unic_langid::LanguageIdentifier;
@@ -327,9 +323,7 @@ mod tests {
     #[test]
     fn check_video_duration_samples() {
         let json_path = path!(*DICT_DIR / "video_duration_samples.json");
-        let json_file = File::open(json_path).unwrap();
-        let durations: CollectedDurations =
-            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let durations: CollectedDurations = util::read_json(&json_path).unwrap();
         let mut failed = false;
 
         for (lang, durations) in durations {
@@ -357,11 +351,11 @@ mod tests {
             }
 
             if !plurals_s.is_empty() {
-                println!("{lang}: missing seconds {plurals_m:?}");
+                println!("{lang}: missing seconds {plurals_s:?}");
                 failed = true;
             }
         }
 
-        assert!(!failed);
+        assert!(!failed, "samples miss plural forms, see the output above");
     }
 }

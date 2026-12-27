@@ -137,6 +137,13 @@ pub struct TextRuns {
     pub runs: Vec<Text>,
 }
 
+impl TextRuns {
+    /// Get the text of the first run
+    pub fn into_first_text(self) -> Option<String> {
+        self.runs.into_iter().next().map(|run| run.text)
+    }
+}
+
 #[derive(Clone, Debug, Deserialize)]
 pub struct Text {
     #[serde(alias = "simpleText")]

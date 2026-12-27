@@ -1,10 +1,9 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fs::File;
-use std::io::BufReader;
+use std::num::IntErrorKind;
 use std::sync::Arc;
 
-use anyhow::{Context, Result};
-use futures_util::{stream, StreamExt};
+use anyhow::{bail, Context, Result};
+use futures_util::{stream, StreamExt, TryStreamExt};
 use once_cell::sync::Lazy;
 use path_macro::path;
 use regex::Regex;
@@ -12,15 +11,15 @@ use rustypipe::client::{ClientType, RustyPipe, RustyPipeQuery};
 use rustypipe::param::{Language, LANGUAGES};
 use serde::Deserialize;
 
-use crate::model::{Channel, ContinuationResponse};
-use crate::model::{QBrowse, QCont, TextRuns};
-use crate::util;
-use crate::util::DICT_DIR;
+use crate::model::{
+    Channel, ContinuationResponse, QBrowse, QCont, RichItemRendererWrap, TextRuns,
+};
+use crate::util::{self, DICT_DIR};
 
 type CollectedNumbers = BTreeMap<Language, BTreeMap<String, u64>>;
 
 /// Collect video view count texts in every supported language
-/// and write them to `testfiles/dict/large_number_samples.json`.
+/// and write them to `testfiles/dict/large_number_samples_all.json`.
 ///
 /// YouTube's API outputs subscriber and view counts only in a
 /// approximated format (e.g *880K subscribers*), which varies
@@ -33,7 +32,7 @@ type CollectedNumbers = BTreeMap<Language, BTreeMap<String, u64>>;
 /// We extract these instead of subscriber counts because the YouTube API
 /// outputs view counts both in approximated and exact format, so we can use
 /// the exact counts to figure out the tokens.
-pub async fn collect_large_numbers(concurrency: usize) {
+pub async fn collect_large_numbers(concurrency: usize) -> Result<()> {
     let json_path = path!(*DICT_DIR / "large_number_samples_all.json");
     let rp = RustyPipe::new();
 
@@ -66,30 +65,32 @@ pub async fn collect_large_numbers(concurrency: usize) {
         .map(|c| {
             let rp = rp.query();
             async move {
-                let channel = get_channel(&rp, c).await.unwrap();
+                let subscriber_count = get_channel(&rp, c).await?.subscriber_count;
 
-                let n = util::parse_largenum_en(&channel.subscriber_count).unwrap();
-                (c.to_owned(), n)
+                let n = util::parse_largenum_en(&subscriber_count)
+                    .with_context(|| format!("{c}: invalid number `{subscriber_count}`"))?;
+                anyhow::Ok((c.to_owned(), n))
             }
         })
         .buffer_unordered(concurrency)
-        .collect::<BTreeMap<_, _>>()
-        .await
+        .try_collect::<BTreeMap<_, _>>()
+        .await?
         .into();
 
     let music_subscriber_counts: Arc<BTreeMap<String, u64>> = stream::iter(music_channels)
         .map(|c| {
             let rp = rp.query();
             async move {
-                let subscriber_count = music_channel_subscribers(&rp, c).await.unwrap();
+                let subscriber_count = music_channel_subscribers(&rp, c).await?;
 
-                let n = util::parse_largenum_en(&subscriber_count).unwrap();
-                (c.to_owned(), n)
+                let n = util::parse_largenum_en(&subscriber_count)
+                    .with_context(|| format!("{c}: invalid number `{subscriber_count}`"))?;
+                anyhow::Ok((c.to_owned(), n))
             }
         })
         .buffer_unordered(concurrency)
-        .collect::<BTreeMap<_, _>>()
-        .await
+        .try_collect::<BTreeMap<_, _>>()
+        .await?
         .into();
 
     let collected_numbers: CollectedNumbers = stream::iter(LANGUAGES)
@@ -103,12 +104,11 @@ pub async fn collect_large_numbers(concurrency: usize) {
                 for (n, ch_id) in channels.iter().enumerate() {
                     let channel = get_channel(&rp, ch_id)
                         .await
-                        .context(format!("{lang}-{n}"))
-                        .unwrap();
+                        .with_context(|| format!("{lang}-{n}"))?;
 
-                    channel.view_counts.iter().for_each(|(num, txt)| {
-                        entry.insert(txt.clone(), *num);
-                    });
+                    for (num, txt) in channel.view_counts {
+                        entry.insert(txt, num);
+                    }
                     entry.insert(channel.subscriber_count, subscriber_counts[*ch_id]);
 
                     println!("collected {lang}-{n}");
@@ -117,35 +117,46 @@ pub async fn collect_large_numbers(concurrency: usize) {
                 for (n, ch_id) in music_channels.iter().enumerate() {
                     let subscriber_count = music_channel_subscribers(&rp, ch_id)
                         .await
-                        .context(format!("{lang}-music-{n}"))
-                        .unwrap();
+                        .with_context(|| format!("{lang}-music-{n}"))?;
                     entry.insert(subscriber_count, music_subscriber_counts[*ch_id]);
                     println!("collected {lang}-music-{n}");
                 }
 
-                (lang, entry)
+                anyhow::Ok((lang, entry))
             }
         })
         .buffer_unordered(concurrency)
-        .collect()
-        .await;
+        .try_collect()
+        .await?;
 
-    let file = File::create(json_path).unwrap();
-    serde_json::to_writer_pretty(file, &collected_numbers).unwrap();
+    util::write_json(&json_path, &collected_numbers)
+}
+
+/// Find out whether a language uses commas instead of points as decimal separators
+fn uses_comma_decimal(samples: &BTreeMap<String, u64>) -> Result<bool> {
+    static POINT_REGEX: Lazy<Regex> =
+        Lazy::new(|| Regex::new(r"\d(\.|,)\d{1,3}(?:\D|$)").expect("valid regex literal"));
+
+    for (txt, val) in samples {
+        if let Some(captures) = POINT_REGEX.captures(txt) {
+            let num_all = util::parse_numeric::<u64>(txt)
+                .with_context(|| format!("could not parse `{txt}`"))?;
+            // If the number parsed from all digits has the same order of
+            // magnitude as the actual number, it must be a separator.
+            // Otherwise it is a decimal point
+            return Ok((get_mag(num_all) == get_mag(*val)) ^ (&captures[1] == ","));
+        }
+    }
+    bail!("no sample with a decimal point or separator")
 }
 
 /// Attempt to parse the numbers collected by `collect-large-numbers`
 /// and write the results to `dictionary.json`.
-pub fn write_samples_to_dict() {
+pub fn write_samples_to_dict() -> Result<()> {
     let json_path = path!(*DICT_DIR / "large_number_samples.json");
-
-    let json_file = File::open(json_path).unwrap();
-    let collected_nums: CollectedNumbers =
-        serde_json::from_reader(BufReader::new(json_file)).unwrap();
-    let mut dict = util::read_dict();
+    let collected_nums: CollectedNumbers = util::read_json(&json_path)?;
+    let mut dict = util::read_dict()?;
     let langs = dict.keys().copied().collect::<Vec<_>>();
-
-    static POINT_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"\d(\.|,)\d{1,3}(?:\D|$)").unwrap());
 
     for lang in langs {
         let dict_entry = dict.entry(lang).or_default();
@@ -153,24 +164,8 @@ pub fn write_samples_to_dict() {
         let mut e_langs = dict_entry.equivalent.clone();
         e_langs.push(lang);
 
-        let comma_decimal = collected_nums[&lang]
-            .iter()
-            .find_map(|(txt, val)| {
-                let point = POINT_REGEX
-                    .captures(txt)
-                    .map(|c| c.get(1).unwrap().as_str());
-
-                if let Some(point) = point {
-                    let num_all = util::parse_numeric::<u64>(txt).unwrap();
-                    // If the number parsed from all digits has the same order of
-                    // magnitude as the actual number, it must be a separator.
-                    // Otherwise it is a decimal point
-                    return Some((get_mag(num_all) == get_mag(*val)) ^ (point == ","));
-                }
-
-                None
-            })
-            .unwrap();
+        let comma_decimal = uses_comma_decimal(util::get_sample(&collected_nums, &lang)?)
+            .with_context(|| lang.to_string())?;
 
         let decimal_point = if comma_decimal { "," } else { "." };
 
@@ -208,9 +203,9 @@ pub fn write_samples_to_dict() {
         };
 
         for lang in e_langs {
-            let entry = collected_nums.get(&lang).unwrap();
+            let entry = util::get_sample(&collected_nums, &lang)?;
 
-            for (txt, val) in entry.iter() {
+            for (txt, val) in entry {
                 let filtered = util::filter_largenumstr(txt);
                 let mag = get_mag(*val);
 
@@ -223,10 +218,16 @@ pub fn write_samples_to_dict() {
                         .collect()
                 };
 
-                match util::parse_numeric::<u64>(txt.split(decimal_point).next().unwrap()) {
+                let before_point = txt
+                    .split_once(decimal_point)
+                    .map_or(txt.as_str(), |(before, _)| before);
+                match util::parse_numeric::<u64>(before_point) {
                     Ok(num_before_point) => {
                         let mag_before_point = get_mag(num_before_point);
-                        let mut mag_remaining = mag - mag_before_point;
+                        let mut mag_remaining =
+                            mag.checked_sub(mag_before_point).with_context(|| {
+                                format!("{lang}: `{txt}` shows more than its value {val}")
+                            })?;
 
                         for t in &tokens {
                             // These tokens are correct in all languages
@@ -244,9 +245,10 @@ pub fn write_samples_to_dict() {
 
                             // K/M/B
                             if known_tmag > 0 {
-                                mag_remaining = mag_remaining
-                                    .checked_sub(known_tmag)
-                                    .expect("known magnitude incorrect");
+                                mag_remaining =
+                                    mag_remaining.checked_sub(known_tmag).with_context(|| {
+                                        format!("{lang}: `{t}` in `{txt}` does not fit {val}")
+                                    })?;
                             } else {
                                 insert_token(t.clone(), mag_remaining);
                             }
@@ -254,16 +256,16 @@ pub fn write_samples_to_dict() {
                         }
                     }
                     Err(e) => {
-                        if matches!(e.kind(), std::num::IntErrorKind::Empty) {
+                        if matches!(e.kind(), IntErrorKind::Empty) {
                             // Text does not contain any digits, search for nd_tokens
+                            let n = u8::try_from(*val).with_context(|| {
+                                format!("{lang}: value {val} of `{txt}` is too large")
+                            })?;
                             for t in &tokens {
-                                insert_nd_token(
-                                    t.clone(),
-                                    Some((*val).try_into().expect("nd_token value too large")),
-                                );
+                                insert_nd_token(t.clone(), Some(n));
                             }
                         } else {
-                            panic!("{e}, txt: {txt}")
+                            return Err(e).with_context(|| format!("{lang}: invalid text `{txt}`"));
                         }
                     }
                 }
@@ -292,11 +294,12 @@ pub fn write_samples_to_dict() {
         }
     }
 
-    util::write_dict(dict);
+    util::write_dict(dict)
 }
 
+/// Get the order of magnitude of a number (0 for the number 0)
 fn get_mag(n: u64) -> u8 {
-    (n as f64).log10().floor() as u8
+    u8::try_from(n.checked_ilog10().unwrap_or(0)).expect("a u64 has at most 20 digits")
 }
 
 /*
@@ -354,7 +357,12 @@ async fn get_channel(query: &RustyPipeQuery, channel_id: &str) -> Result<Channel
 
     let channel = serde_json::from_str::<Channel>(&resp)?;
 
-    let tab = &channel.contents.two_column_browse_results_renderer.tabs[0]
+    let tab = &channel
+        .contents
+        .two_column_browse_results_renderer
+        .tabs
+        .first()
+        .context("no video tab")?
         .tab_renderer
         .content
         .rich_grid_renderer;

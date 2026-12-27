@@ -1,9 +1,7 @@
-use std::collections::{BTreeMap, HashMap};
-use std::fs::File;
-use std::hash::Hash;
-use std::io::BufReader;
+use std::collections::BTreeMap;
 
-use futures_util::{stream, StreamExt};
+use anyhow::{bail, ensure, Context, Result};
+use futures_util::{stream, StreamExt, TryStreamExt};
 use ordered_hash_map::OrderedHashMap;
 use path_macro::path;
 use rustypipe::client::RustyPipe;
@@ -57,7 +55,7 @@ enum DateCase {
 ///
 /// Because the relative dates change with time, the first three playlists
 /// have to checked and eventually changed before running the program.
-pub async fn collect_dates(concurrency: usize) {
+pub async fn collect_dates(concurrency: usize) -> Result<()> {
     let json_path = path!(*DICT_DIR / "playlist_samples.json");
 
     // These are the sample playlists
@@ -88,19 +86,65 @@ pub async fn collect_dates(concurrency: usize) {
                 let mut map: BTreeMap<DateCase, String> = BTreeMap::new();
 
                 for (case, pl_id) in cases {
-                    let playlist = rp.query().lang(lang).playlist(pl_id).await.unwrap();
-                    map.insert(case, playlist.last_update_txt.unwrap());
+                    let playlist = rp.query().lang(lang).playlist(pl_id).await?;
+                    let date = playlist
+                        .last_update_txt
+                        .with_context(|| format!("{lang}-{case:?}: no update date"))?;
+                    map.insert(case, date);
                 }
 
-                (lang, map)
+                anyhow::Ok((lang, map))
             }
         })
         .buffer_unordered(concurrency)
-        .collect::<BTreeMap<_, _>>()
-        .await;
+        .try_collect::<BTreeMap<_, _>>()
+        .await?;
 
-    let file = File::create(json_path).unwrap();
-    serde_json::to_writer_pretty(file, &collected_dates).unwrap();
+    util::write_json(&json_path, &collected_dates)
+}
+
+/// Sample dates (year, month, day) of the playlists in [`collect_dates`], in month order
+const MONTH_SAMPLES: [(DateCase, (u32, u32, u32)); 12] = [
+    (DateCase::Jan, (2020, 1, 3)),
+    (DateCase::Feb, (2016, 2, 7)),
+    (DateCase::Mar, (2015, 3, 9)),
+    (DateCase::Apr, (2017, 4, 2)),
+    (DateCase::May, (2014, 5, 22)),
+    (DateCase::Jun, (2014, 6, 28)),
+    (DateCase::Jul, (2014, 7, 2)),
+    (DateCase::Aug, (2015, 8, 23)),
+    (DateCase::Sep, (2018, 9, 16)),
+    (DateCase::Oct, (2014, 10, 31)),
+    (DateCase::Nov, (2016, 11, 3)),
+    (DateCase::Dec, (2021, 12, 24)),
+];
+
+/// Add the words of a date text to the map. A word that is already there occurs in more than
+/// one text, so it does not identify any of them and gets the value 0.
+fn add_words(words: &mut BTreeMap<String, u8>, text: &str, n: u8) {
+    for word in util::filter_datestr(text).split_whitespace() {
+        words
+            .entry(word.to_owned())
+            .and_modify(|e| *e = 0)
+            .or_insert(n);
+    }
+}
+
+/// Get the order of the date components (Y, M, D) in a text showing the given date
+fn number_order(text: &str, (year, month, day): (u32, u32, u32)) -> Result<String> {
+    let mut order = String::new();
+    for n in util::parse_numeric_vec::<u32>(text) {
+        order.push(if n == year {
+            'Y'
+        } else if n == month {
+            'M'
+        } else if n == day {
+            'D'
+        } else {
+            bail!("invalid number {n} in {text}")
+        });
+    }
+    Ok(order)
 }
 
 /// Attempt to parse the dates collected by `collect-playlist-dates`
@@ -108,54 +152,20 @@ pub async fn collect_dates(concurrency: usize) {
 ///
 /// The ND (no digit) tokens (today, tomorrow) of some languages cannot be
 /// parsed automatically and require manual work.
-pub fn write_samples_to_dict() {
+pub fn write_samples_to_dict() -> Result<()> {
     let json_path = path!(*DICT_DIR / "playlist_samples.json");
-
-    let json_file = File::open(json_path).unwrap();
-    let collected_dates: CollectedDates =
-        serde_json::from_reader(BufReader::new(json_file)).unwrap();
-    let mut dict = util::read_dict();
+    let collected_dates: CollectedDates = util::read_json(&json_path)?;
+    let mut dict = util::read_dict()?;
     let langs = dict.keys().copied().collect::<Vec<_>>();
 
-    let months = [
-        DateCase::Jan,
-        DateCase::Feb,
-        DateCase::Mar,
-        DateCase::Apr,
-        DateCase::May,
-        DateCase::Jun,
-        DateCase::Jul,
-        DateCase::Aug,
-        DateCase::Sep,
-        DateCase::Oct,
-        DateCase::Nov,
-        DateCase::Dec,
-    ];
-
-    let dates: [(u32, u32, u32); 12] = [
-        (2020, 1, 3),
-        (2016, 2, 7),
-        (2015, 3, 9),
-        (2017, 4, 2),
-        (2014, 5, 22),
-        (2014, 6, 28),
-        (2014, 7, 2),
-        (2015, 8, 23),
-        (2018, 9, 16),
-        (2014, 10, 31),
-        (2016, 11, 3),
-        (2021, 12, 24),
-    ];
-
     for lang in langs {
-        let mut datestr_tables = vec![collected_dates.get(&lang).unwrap()];
-        dict.get(&lang)
-            .unwrap()
-            .equivalent
-            .iter()
-            .for_each(|l| datestr_tables.push(collected_dates.get(l).unwrap()));
-
         let dict_entry = dict.entry(lang).or_default();
+
+        let mut datestr_tables = vec![util::get_sample(&collected_dates, &lang)?];
+        for equivalent in &dict_entry.equivalent {
+            datestr_tables.push(util::get_sample(&collected_dates, equivalent)?);
+        }
+
         let mut num_order = String::new();
 
         let collect_nd_tokens = !matches!(
@@ -171,91 +181,51 @@ pub fn write_samples_to_dict() {
         }
 
         for datestr_table in &datestr_tables {
-            let mut month_words: HashMap<String, usize> = HashMap::new();
-            let mut td_words: HashMap<String, i8> = HashMap::new();
+            let get_text = |case: DateCase| {
+                util::get_sample(datestr_table, &case).with_context(|| lang.to_string())
+            };
 
             // Today/Yesterday
-            {
-                let mut parse = |string: &str, n: i8| {
-                    util::filter_datestr(string)
-                        .split_whitespace()
-                        .for_each(|word| {
-                            td_words
-                                .entry(word.to_owned())
-                                .and_modify(|e| *e = 0)
-                                .or_insert(n);
-                        });
-                };
-
-                parse(datestr_table.get(&DateCase::Today).unwrap(), 1);
-                parse(datestr_table.get(&DateCase::Yesterday).unwrap(), 2);
-                parse(datestr_table.get(&DateCase::Ago).unwrap(), 0);
-                parse(datestr_table.get(&DateCase::Jan).unwrap(), 0);
-            }
+            let mut td_words = BTreeMap::new();
+            add_words(&mut td_words, get_text(DateCase::Today)?, 1);
+            add_words(&mut td_words, get_text(DateCase::Yesterday)?, 2);
+            add_words(&mut td_words, get_text(DateCase::Ago)?, 0);
+            add_words(&mut td_words, get_text(DateCase::Jan)?, 0);
 
             // Absolute dates (Jan 3, 2020)
-            months.iter().enumerate().for_each(|(n, m)| {
-                let datestr = datestr_table.get(m).unwrap();
+            let mut month_words = BTreeMap::new();
+            for (month, (case, date)) in (1u8..).zip(MONTH_SAMPLES) {
+                let datestr = get_text(case)?;
 
-                // Get order of numbers
-                let nums = util::parse_numeric_vec::<u32>(datestr);
-                let date = dates[n];
-
-                let this_num_order = nums
-                    .iter()
-                    .map(|n| {
-                        if n == &date.0 {
-                            "Y"
-                        } else if n == &date.1 {
-                            "M"
-                        } else if n == &date.2 {
-                            "D"
-                        } else {
-                            panic!("invalid number {n} in {datestr}");
-                        }
-                    })
-                    .collect::<String>();
-
+                let this_num_order = number_order(datestr, date)?;
                 if num_order.is_empty() {
                     num_order = this_num_order;
                 } else {
-                    assert_eq!(this_num_order, num_order, "lang: {lang}");
+                    ensure!(
+                        this_num_order == num_order,
+                        "{lang}: date order {this_num_order} in {datestr}, {num_order} before"
+                    );
                 }
 
-                // Insert words into the map
-                util::filter_datestr(datestr)
-                    .split_whitespace()
-                    .for_each(|word| {
-                        month_words
-                            .entry(word.to_owned())
-                            .and_modify(|e| *e = 0)
-                            .or_insert(n + 1);
-                    });
-            });
+                add_words(&mut month_words, datestr, month);
+            }
 
-            for (word, m) in &month_words {
-                if *m != 0 {
-                    dict_entry.months.insert(word.clone(), *m as u8);
-                };
+            for (word, month) in month_words {
+                if month != 0 {
+                    dict_entry.months.insert(word, month);
+                }
             }
 
             if collect_nd_tokens {
-                for (word, n) in &td_words {
-                    match n {
+                for (word, n) in td_words {
+                    let token = match n {
                         // Today
-                        1 => {
-                            dict_entry
-                                .timeago_nd_tokens
-                                .insert(word.clone(), "0D".to_owned());
-                        }
+                        1 => "0D",
                         // Yesterday
-                        2 => {
-                            dict_entry
-                                .timeago_nd_tokens
-                                .insert(word.clone(), "1D".to_owned());
-                        }
-                        _ => {}
+                        2 => "1D",
+                        _ => continue,
                     };
+                    dict_entry.timeago_nd_tokens.insert(word, token.to_owned());
                 }
 
                 if datestr_tables.len() == 1 && dict_entry.timeago_nd_tokens.len() > 2 {
@@ -270,5 +240,5 @@ pub fn write_samples_to_dict() {
         dict_entry.date_order = num_order;
     }
 
-    util::write_dict(dict);
+    util::write_dict(dict)
 }

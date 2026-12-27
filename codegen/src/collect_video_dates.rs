@@ -1,19 +1,20 @@
 use std::collections::{BTreeMap, HashSet};
-use std::fs::File;
 
-use futures_util::{stream, StreamExt};
+use anyhow::Result;
+use futures_util::{stream, StreamExt, TryStreamExt};
 use path_macro::path;
 use rustypipe::client::{RustyPipe, RustyPipeQuery};
 use rustypipe::param::{Language, LANGUAGES};
 
-use crate::util::DICT_DIR;
+use crate::util::{self, DICT_DIR};
 
-pub async fn collect_video_dates(concurrency: usize) {
+/// Collect the short publish date texts of channel videos in every language
+/// and write them to `testfiles/dict/timeago_samples_short.json`.
+pub async fn collect_video_dates(concurrency: usize) -> Result<()> {
     let json_path = path!(*DICT_DIR / "timeago_samples_short.json");
     let rp = RustyPipe::builder()
         .visitor_data("Cgtwel9tMkh2eHh0USiyzc6jBg%3D%3D")
-        .build()
-        .unwrap();
+        .build()?;
 
     let channels = [
         "UCeY0bbntWzzVIaj2z3QigXg",
@@ -29,8 +30,8 @@ pub async fn collect_video_dates(concurrency: usize) {
         let strings = stream::iter(channels)
             .map(|id| get_channel_datestrings(&query, id))
             .buffered(concurrency)
-            .collect::<Vec<_>>()
-            .await
+            .try_collect::<Vec<_>>()
+            .await?
             .into_iter()
             .flatten()
             .collect::<Vec<_>>();
@@ -40,14 +41,11 @@ pub async fn collect_video_dates(concurrency: usize) {
     let mut en_strings_uniq: HashSet<&str> = HashSet::new();
     let mut uniq_ids: HashSet<usize> = HashSet::new();
 
-    lang_strings[&Language::En]
-        .iter()
-        .enumerate()
-        .for_each(|(n, s)| {
-            if en_strings_uniq.insert(s) {
-                uniq_ids.insert(n);
-            }
-        });
+    for (n, s) in lang_strings[&Language::En].iter().enumerate() {
+        if en_strings_uniq.insert(s) {
+            uniq_ids.insert(n);
+        }
+    }
 
     let strings_map = lang_strings
         .iter()
@@ -64,17 +62,16 @@ pub async fn collect_video_dates(concurrency: usize) {
         })
         .collect::<BTreeMap<_, _>>();
 
-    let file = File::create(json_path).unwrap();
-    serde_json::to_writer_pretty(file, &strings_map).unwrap();
+    util::write_json(&json_path, &strings_map)
 }
 
-async fn get_channel_datestrings(rp: &RustyPipeQuery, id: &str) -> Vec<String> {
-    let channel = rp.channel_videos(id).await.unwrap();
+async fn get_channel_datestrings(rp: &RustyPipeQuery, id: &str) -> Result<Vec<String>> {
+    let channel = rp.channel_videos(id).await?;
 
-    channel
+    Ok(channel
         .content
         .items
         .into_iter()
         .filter_map(|itm| itm.publish_date_txt)
-        .collect()
+        .collect())
 }

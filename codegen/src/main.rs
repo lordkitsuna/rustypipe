@@ -1,4 +1,5 @@
-#![warn(clippy::todo)]
+//! Developer tool: downloads test files, collects text samples in every language and
+//! generates the dictionary and the list of locales
 
 mod abtest;
 mod collect_album_types;
@@ -15,6 +16,7 @@ mod gen_locales;
 mod model;
 mod util;
 
+use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -55,7 +57,7 @@ enum Commands {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> Result<()> {
     tracing_subscriber::fmt::init();
     let cli = Cli::parse();
 
@@ -93,32 +95,31 @@ async fn main() {
         Commands::GenLocales => gen_locales::generate_locales().await,
         Commands::GenDict => gen_dictionary::generate_dictionary(),
         Commands::DownloadTestfiles => download_testfiles::download_testfiles().await,
-        Commands::AbTest { id, n } => {
-            match id {
-                Some(id) => {
-                    let ab = abtest::ABTest::try_from(id).expect("invalid A/B test id");
-                    let (occurrences, vd_present, vd_absent) =
-                        abtest::run_test(ab, n, cli.concurrency).await;
-                    eprintln!(
-                        "{}/{} occurences ({:.1}%)",
-                        occurrences,
-                        n,
-                        occurrences as f32 / n as f32 * 100.0
-                    );
-                    eprintln!(
-                        "visitor_data (present): {}",
-                        vd_present.as_deref().unwrap_or("n/a")
-                    );
-                    eprintln!(
-                        "visitor_data (absent):  {}",
-                        vd_absent.as_deref().unwrap_or("n/a")
-                    );
-                }
-                None => {
-                    let res = abtest::run_all_tests(n, cli.concurrency).await;
-                    println!("{}", serde_json::to_string_pretty(&res).unwrap());
-                }
-            };
+        Commands::AbTest { id: Some(id), n } => {
+            let ab = abtest::ABTest::try_from(id)
+                .ok()
+                .with_context(|| format!("there is no A/B test #{id}"))?;
+            let res = abtest::run_test(ab, n, cli.concurrency).await?;
+            eprintln!(
+                "{}/{} occurrences ({:.1}%)",
+                res.occurrences,
+                n,
+                res.occurrences as f32 / n as f32 * 100.0
+            );
+            eprintln!(
+                "visitor_data (present): {}",
+                res.vd_present.as_deref().unwrap_or("n/a")
+            );
+            eprintln!(
+                "visitor_data (absent):  {}",
+                res.vd_absent.as_deref().unwrap_or("n/a")
+            );
+            Ok(())
         }
-    };
+        Commands::AbTest { id: None, n } => {
+            let res = abtest::run_all_tests(n, cli.concurrency).await?;
+            println!("{}", serde_json::to_string_pretty(&res)?);
+            Ok(())
+        }
+    }
 }
