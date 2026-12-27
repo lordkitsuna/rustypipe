@@ -22,7 +22,6 @@ RustyPipe is a fully featured Rust client for the public YouTube / YouTube Music
 - **ChannelRSS**
 - **Search** (with filters)
 - **Search suggestions**
-- **Trending**
 - **URL resolver**
 - **Subscriptions**
 - **Playback history**
@@ -67,18 +66,18 @@ Here are a few examples to get you started:
 
 ```toml
 [dependencies]
-rustypipe = "0.1.3"
-tokio = { version = "1.20.0", features = ["macros", "rt-multi-thread"] }
+rustypipe = { git = "https://github.com/lordkitsuna/rustypipe" }
+tokio = { version = "1.20.0", features = ["macros", "rt"] }
 ```
 
 ### Watch a video
 
-```rust ignore
+```rust no_run
 use std::process::Command;
 
 use rustypipe::{client::RustyPipe, param::StreamFilter};
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() {
     // Create a client
     let rp = RustyPipe::new();
@@ -98,15 +97,15 @@ async fn main() {
 
 ### Get a playlist
 
-```rust ignore
-use rustypipe::client::RustyPipe
+```rust no_run
+use rustypipe::client::RustyPipe;
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() {
     // Create a client
     let rp = RustyPipe::new();
     // Get the playlist
-    let playlist = rp
+    let mut playlist = rp
         .query()
         .playlist("PL2_OBreMn7FrsiSW0VDZjdq0xqUKkZYHT")
         .await
@@ -122,7 +121,7 @@ async fn main() {
         .videos
         .items
         .iter()
-        .for_each(|v| println!("[{}] {} ({}s)", v.id, v.name, v.length));
+        .for_each(|v| println!("[{}] {} ({}s)", v.id, v.name, v.duration.unwrap_or_default()));
 }
 ```
 
@@ -143,10 +142,10 @@ Last update: 2023-05-04
 
 ### Get a channel
 
-```rust ignore
-use rustypipe::client::RustyPipe
+```rust no_run
+use rustypipe::client::RustyPipe;
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() {
     // Create a client
     let rp = RustyPipe::new();
@@ -165,7 +164,7 @@ async fn main() {
         .content
         .items
         .iter()
-        .for_each(|v| println!("[{}] {} ({}s)", v.id, v.name, v.length.unwrap()));
+        .for_each(|v| println!("[{}] {} ({}s)", v.id, v.name, v.duration.unwrap_or_default()));
 }
 ```
 
@@ -240,9 +239,9 @@ to include in RustyPipe directly.
 Therefore, the PO token generation is handled by a seperate CLI application
 ([rustypipe-botguard](https://codeberg.org/ThetaDev/rustypipe-botguard)) which is called
 by the RustyPipe crate. RustyPipe automatically detects the rustypipe-botguard binary if
-it is located in PATH or the current working directory. If your rustypipe-botguard
-binary is located at a different path, you can specify it with the `.botguard_bin(path)`
-option.
+it is located in PATH. It is not looked for in the current working directory. If your
+rustypipe-botguard binary is located at a different path, you can specify it with the
+`.botguard_bin(path)` option.
 
 ## Authentication
 

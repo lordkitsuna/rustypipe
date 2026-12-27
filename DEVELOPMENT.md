@@ -12,12 +12,14 @@
 
 **Testing**
 
-- `just test` Run all tests that need no network
+- `just test` Run all tests that need no network, except the code examples in the
+  documentation: `cargo test --doc --features rss,userdata` compiles those
 - `just unittest` Run unit tests
 - `just testyt` Run YouTube integration tests (they talk to YouTube and are ignored by
   default; ask the owner before running them)
+- `just testyt-cookie` Same, with the tests that need the login of a test account
 - `just testintl` Run YouTube integration tests for all supported languages (this takes
-  a long time and is therefore not run in CI)
+  a long time)
 - `YT_LANG=de just testyt` Run YouTube integration tests for a specific language
 
 **Tools**
