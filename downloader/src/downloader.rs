@@ -210,16 +210,23 @@ impl DownloaderBuilder {
     }
 
     /// Create a new, configured [`Downloader`] instance
+    ///
+    /// # Panics
+    ///
+    /// Panics if the TLS backend of the HTTP client cannot be initialized. Use
+    /// [`DownloaderBuilder::build_with_client`] to handle that error.
+    #[must_use]
     pub fn build(self) -> Downloader {
         self.build_with_client(
             Client::builder()
                 .timeout(Duration::from_secs(20))
                 .build()
-                .expect("http client"),
+                .expect("the TLS backend is available"),
         )
     }
 
     /// Create a new, configured [`Downloader`] instance using a custom Reqwest [`Client`]
+    #[must_use]
     pub fn build_with_client(self, http_client: Client) -> Downloader {
         Downloader {
             i: Arc::new(DownloaderInner {
@@ -229,11 +236,7 @@ impl DownloaderBuilder {
                 #[cfg(feature = "indicatif")]
                 multi: self.multi,
                 #[cfg(feature = "indicatif")]
-                progress_style: self.progress_style.unwrap_or_else(|| {
-                    ProgressStyle::with_template("{msg}\n{spinner:.green} [{elapsed_precise}] [{wide_bar:.cyan/blue}] {bytes}/{total_bytes} ({bytes_per_sec}, {eta})")
-                        .unwrap()
-                        .progress_chars("#>-")
-                }),
+                progress_style: self.progress_style.unwrap_or_else(default_progress_style),
                 filter: self.filter,
                 video_format: self.video_format,
                 n_retries: self.n_retries,
@@ -246,6 +249,13 @@ impl DownloaderBuilder {
             }),
         }
     }
+}
+
+#[cfg(feature = "indicatif")]
+fn default_progress_style() -> ProgressStyle {
+    ProgressStyle::with_template("{msg}\n{spinner:.green} [{elapsed_precise}] [{wide_bar:.cyan/blue}] {bytes}/{total_bytes} ({bytes_per_sec}, {eta})")
+        .expect("the template is a valid constant")
+        .progress_chars("#>-")
 }
 
 impl Default for Downloader {

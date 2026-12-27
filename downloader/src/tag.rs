@@ -40,7 +40,8 @@ impl DownloadQuery {
                     let tag_type = tagged_file.primary_tag_type();
                     tagged_file.insert_tag(Tag::new(tag_type));
 
-                    tagged_file.primary_tag_mut().unwrap()
+                    tagged_file.primary_tag_mut()
+                        .expect("a file accepts a tag of its own primary type")
                 }
             }
         };
@@ -178,7 +179,7 @@ fn extract_yt_release_date(
     publish_date: Option<OffsetDateTime>,
 ) -> Option<Date> {
     static RELEASE_DATE_REGEX: Lazy<Regex> =
-        Lazy::new(|| Regex::new(r"Released on: (\d{4}-\d{2}-\d{2})").unwrap());
+        Lazy::new(|| Regex::new(r"Released on: (\d{4}-\d{2}-\d{2})").expect("the pattern is a valid constant"));
 
     RELEASE_DATE_REGEX
         .captures(description)

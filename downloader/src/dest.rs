@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::path::PathBuf;
 
 use once_cell::sync::Lazy;
-use regex::Regex;
+use regex::{Captures, Regex};
 
 use crate::video::DownloadVideo;
 
@@ -19,51 +19,51 @@ pub(crate) enum DownloadDest {
 
 impl DownloadDest {
     pub(crate) fn get_dest_path(&self, v: &DownloadVideo) -> PathBuf {
-        static RE_TEMPLATE: Lazy<Regex> = Lazy::new(|| Regex::new(r#"\{\w+\} *"#).unwrap());
-
         match self {
             DownloadDest::Default => PathBuf::from(video_filename(v)),
             DownloadDest::File(p) => p.clone(),
             DownloadDest::Dir(p) => p.join(video_filename(v)),
             DownloadDest::Template(t) => t
                 .iter()
-                .map(|part| {
-                    let s = part.to_string_lossy();
-
-                    let (mut replaced, last_end) = RE_TEMPLATE.find_iter(&s).fold(
-                        (String::new(), 0),
-                        |(mut acc, last_end), m| {
-                            acc += &s[last_end..m.start()];
-                            let ms = m.as_str();
-                            let trimmed = ms.trim_end_matches(' ');
-                            let repl: Option<Cow<str>> = match trimmed.trim_matches(['{', '}']) {
-                                "id" => Some(v.id.as_str().into()),
-                                "title" => v.name.as_deref().map(Cow::from),
-                                "channel" => v.channel_name.as_deref().map(Cow::from),
-                                "channelId" => v.channel_id.as_deref().map(Cow::from),
-                                "album" => v.album_name.as_deref().map(Cow::from),
-                                "albumId" => v.album_id.as_deref().map(Cow::from),
-                                "track" => v.track_nr.map(|n| format!("{n:02}").into()),
-                                _ => None,
-                            };
-                            if let Some(repl) = repl {
-                                acc += &repl;
-                                acc += &ms[trimmed.len()..]; // preceeding whitespace
-                            }
-                            (acc, m.end())
-                        },
-                    );
-                    replaced += &s[last_end..];
-                    replaced = replaced.trim().to_owned();
-
-                    if replaced.is_empty() {
-                        "-".to_owned()
-                    } else {
-                        filenamify_lim(&replaced)
-                    }
-                })
+                .map(|part| render_template_part(&part.to_string_lossy(), v))
                 .collect(),
         }
+    }
+}
+
+/// Fill the variables in one path component of a template
+///
+/// The spaces after a variable without a value are removed with it.
+fn render_template_part(part: &str, v: &DownloadVideo) -> String {
+    static VARIABLE: Lazy<Regex> =
+        Lazy::new(|| Regex::new(r"\{(\w+)\}( *)").expect("the pattern is a valid constant"));
+
+    let rendered = VARIABLE.replace_all(part, |captures: &Captures| {
+        match template_value(&captures[1], v) {
+            Some(value) => format!("{value}{}", &captures[2]),
+            None => String::new(),
+        }
+    });
+    let rendered = rendered.trim();
+
+    if rendered.is_empty() {
+        "-".to_owned()
+    } else {
+        filenamify_lim(rendered)
+    }
+}
+
+/// Value of a template variable, `None` if it is unknown or the video has no such data
+fn template_value<'a>(variable: &str, v: &'a DownloadVideo) -> Option<Cow<'a, str>> {
+    match variable {
+        "id" => Some(v.id.as_str().into()),
+        "title" => v.name.as_deref().map(Cow::from),
+        "channel" => v.channel_name.as_deref().map(Cow::from),
+        "channelId" => v.channel_id.as_deref().map(Cow::from),
+        "album" => v.album_name.as_deref().map(Cow::from),
+        "albumId" => v.album_id.as_deref().map(Cow::from),
+        "track" => v.track_nr.map(|n| format!("{n:02}").into()),
+        _ => None,
     }
 }
 

@@ -11,7 +11,7 @@ use rustypipe::param::StreamFilter;
 use rustypipe_downloader::Downloader;
 use temp_testdir::TempDir;
 
-/// Get a new RusttyPipe instance
+/// Get a new RustyPipe instance
 #[fixture]
 fn rp() -> RustyPipe {
     let vdata = std::env::var("YT_VDATA").ok();
@@ -20,7 +20,7 @@ fn rp() -> RustyPipe {
         .storage_dir(path!(env!("CARGO_MANIFEST_DIR") / ".."))
         .visitor_data_opt(vdata)
         .build()
-        .unwrap()
+        .expect("the RustyPipe client can be built")
 }
 
 #[rstest]
@@ -54,12 +54,9 @@ async fn download_music(rp: RustyPipe) {
     let td = TempDir::default();
     let td_path = td.to_path_buf();
 
-    #[allow(unused_mut)]
-    let mut dl = Downloader::builder().rustypipe(&rp);
+    let dl = Downloader::builder().rustypipe(&rp);
     #[cfg(feature = "audiotag")]
-    {
-        dl = dl.audio_tag().crop_cover();
-    }
+    let dl = dl.audio_tag().crop_cover();
     let dl = dl.build();
 
     let res = dl
@@ -109,24 +106,25 @@ fn assert_audio_meta(p: &Path, title: &str, artist: &str, album: &str, date: &st
         ])
         .arg(p)
         .output()
-        .unwrap();
+        .expect("ffprobe can be started");
     if !res.status.success() {
         panic!("ffprobe error\n{}", String::from_utf8_lossy(&res.stderr))
     }
-    let res_json = serde_json::from_slice::<serde_json::Value>(&res.stdout).unwrap();
+    let res_json = serde_json::from_slice::<serde_json::Value>(&res.stdout)
+        .expect("ffprobe prints JSON");
     let tags = &res_json["streams"][0]["tags"];
-    assert_eq!(tags["TITLE"].as_str(), Some(title));
-    assert_eq!(tags["ARTIST"].as_str(), Some(artist));
-    assert_eq!(tags["ALBUM"].as_str(), Some(album));
-    assert_eq!(tags["DATE"].as_str(), Some(date));
+    assert_eq!(tags["TITLE"].as_str(), Some(title), "title tag");
+    assert_eq!(tags["ARTIST"].as_str(), Some(artist), "artist tag");
+    assert_eq!(tags["ALBUM"].as_str(), Some(album), "album tag");
+    assert_eq!(tags["DATE"].as_str(), Some(date), "date tag");
 }
 
 /// This is just a static check to make sure all RustyPipe futures can be sent
 /// between threads safely.
 /// Otherwise this may cause issues when integrating RustyPipe into async projects.
-#[allow(unused)]
+#[expect(dead_code, reason = "only compiled, never run")]
 async fn all_send_and_sync() {
-    fn send_and_sync<T: Send + Sync>(t: T) {}
+    fn send_and_sync<T: Send + Sync>(_t: T) {}
 
     let dl = Downloader::default();
     let dlq = dl.id("");

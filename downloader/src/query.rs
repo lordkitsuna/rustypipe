@@ -17,7 +17,7 @@ use crate::convert;
 use crate::dest::DownloadDest;
 use crate::downloader::Downloader;
 use crate::error::{DownloadError, Result};
-use crate::transfer::{self, StreamDownload};
+use crate::transfer::{StreamDownload, Transfer};
 use crate::video::{DownloadVideo, DownloadVideoFormat};
 
 /// Download query
@@ -43,7 +43,7 @@ pub struct DownloadQuery {
 pub struct DownloadResult {
     /// Download destination path
     pub dest: PathBuf,
-    /// Fetched vvideo player data
+    /// Fetched video player data
     pub player_data: VideoPlayer,
 }
 
@@ -62,7 +62,7 @@ impl DownloadQuery {
 
     /// Download to the given file
     ///
-    /// Note that the file extension may be changed to fit the reuested video/audio format.
+    /// Note that the file extension may be changed to fit the requested video/audio format.
     /// Refer to the [`DownloadResult`] to get the actual path after downloading.
     #[must_use]
     pub fn to_file<P: Into<PathBuf>>(mut self, file: P) -> Self {
@@ -100,7 +100,7 @@ impl DownloadQuery {
     /// contains no data (e.g. `{track} {name}` is equal to `{name}` if a video without
     /// track number is downloaded).
     ///
-    /// Note that the file extension may be changed to fit the reuested video/audio format.
+    /// Note that the file extension may be changed to fit the requested video/audio format.
     /// Refer to the [`DownloadResult`] to get the actual path after downloading.
     #[must_use]
     pub fn to_template<P: Into<PathBuf>>(mut self, tmpl: P) -> Self {
@@ -156,9 +156,6 @@ impl DownloadQuery {
     /// with a filename created by this template: `{track} {title} [{id}]`.
     #[tracing::instrument(skip(self), level="error", fields(id = self.video.id))]
     pub async fn download(&self) -> Result<DownloadResult> {
-        let mut last_err = None;
-        let mut failed_client = None;
-
         // Progress bar
         #[cfg(feature = "indicatif")]
         let pb = match &self.progress {
@@ -170,71 +167,49 @@ impl DownloadQuery {
             }),
         };
 
-        for n in 0..=self.dl.i.n_retries {
+        let mut failed_client = None;
+        let mut n = 0;
+        loop {
             let err = match self
                 .download_attempt(
-                    n,
                     failed_client,
                     #[cfg(feature = "indicatif")]
-                    &pb,
+                    n,
+                    #[cfg(feature = "indicatif")]
+                    pb.as_ref(),
                 )
                 .await
             {
                 Ok(res) => return Ok(res),
-                Err(DownloadError::Forbidden {
-                    client_type,
-                    visitor_data,
-                }) => {
-                    failed_client = Some(client_type);
-                    DownloadError::Forbidden {
-                        client_type,
-                        visitor_data,
-                    }
-                }
-                Err(DownloadError::Http(e)) => {
-                    if !e.is_timeout() {
-                        return Err(DownloadError::Http(e));
-                    }
-                    DownloadError::Http(e)
-                }
-                Err(e) => return Err(e),
+                Err(e) => e,
             };
 
-            if n != self.dl.i.n_retries {
-                tracing::warn!("Retry attempt #{}. Error: {}", n + 1, err);
-                tokio::time::sleep(Duration::from_secs(1)).await;
+            match &err {
+                DownloadError::Forbidden { client_type, .. } => failed_client = Some(*client_type),
+                DownloadError::Http(e) if e.is_timeout() => {}
+                _ => return Err(err),
             }
-            last_err = Some(err);
+            if n >= self.dl.i.n_retries {
+                return Err(err);
+            }
+
+            n += 1;
+            tracing::warn!("Retry attempt #{}. Error: {}", n, err);
+            tokio::time::sleep(Duration::from_secs(1)).await;
         }
-        Err(last_err.unwrap())
     }
 
     async fn download_attempt(
         &self,
-        #[allow(unused_variables)] n: u32,
         failed_client: Option<ClientType>,
-        #[cfg(feature = "indicatif")] pb: &Option<ProgressBar>,
+        #[cfg(feature = "indicatif")] n: u32,
+        #[cfg(feature = "indicatif")] pb: Option<&ProgressBar>,
     ) -> Result<DownloadResult> {
         let filter = self.filter.as_ref().unwrap_or(&self.dl.i.filter);
         let video_format = self.video_format.unwrap_or(self.dl.i.video_format);
 
-        // Check if already downloaded
-        if self.video.name.is_some() && self.dl.i.path_precheck {
-            let op = self.dest.get_dest_path(&self.video);
-
-            if filter.is_video_none() {
-                for ext in ["m4a", "opus"] {
-                    let p = op.with_extension(ext);
-                    if p.is_file() {
-                        return Err(DownloadError::Exists(p));
-                    }
-                }
-            } else {
-                let p = op.with_extension(video_format.extension());
-                if p.is_file() {
-                    return Err(DownloadError::Exists(p));
-                }
-            }
+        if self.dl.i.path_precheck {
+            self.check_existing(filter, video_format)?;
         }
 
         #[cfg(feature = "indicatif")]
@@ -254,51 +229,34 @@ impl DownloadQuery {
 
         let q = self.dl.i.rp.query();
 
-        let mut client_types = Cow::Borrowed(
+        let client_types = client_order(
             self.client_types
-                .as_ref()
-                .or(self.dl.i.client_types.as_ref())
-                .map(Vec::as_slice)
+                .as_deref()
+                .or(self.dl.i.client_types.as_deref())
                 .unwrap_or(q.player_client_order()),
+            failed_client,
         );
-
-        // If the last download failed, try another client if possible
-        if let Some(failed_client) = failed_client {
-            if let Some(pos) = client_types.iter().position(|c| c == &failed_client) {
-                let p2 = pos + 1;
-                if p2 < client_types.len() {
-                    let mut v = client_types[p2..].to_vec();
-                    v.extend(&client_types[..p2]);
-                    client_types = v.into();
-                }
-            }
-        }
-
         let player_data = q.player_from_clients(&self.video.id, &client_types).await?;
         let user_agent = q.user_agent(player_data.client_type);
 
         // Select streams to download
         let (video, audio) = player_data.select_video_audio_stream(filter);
 
-        if video.is_none() && audio.is_none() {
-            if player_data.drm.is_some() {
-                return Err(DownloadError::Source("video is DRM-protected".into()));
+        let extension = match (video, audio.map(|a| a.codec)) {
+            (Some(_), _) => video_format.extension(),
+            (None, Some(AudioCodec::Mp4a)) => "m4a",
+            (None, Some(AudioCodec::Opus)) => "opus",
+            (None, Some(AudioCodec::Ac3)) => "ac3",
+            (None, Some(AudioCodec::Ec3)) => "eac3",
+            (None, Some(_)) => return Err(DownloadError::Source("unknown audio codec".into())),
+            (None, None) => {
+                let reason = if player_data.drm.is_some() {
+                    "video is DRM-protected"
+                } else {
+                    "no stream found"
+                };
+                return Err(DownloadError::Source(reason.into()));
             }
-            return Err(DownloadError::Source("no stream found".into()));
-        }
-
-        let extension = match video {
-            Some(_) => video_format.extension(),
-            None => match audio {
-                Some(audio) => match audio.codec {
-                    AudioCodec::Mp4a => "m4a",
-                    AudioCodec::Opus => "opus",
-                    AudioCodec::Ac3 => "ac3",
-                    AudioCodec::Ec3 => "eac3",
-                    _ => return Err(DownloadError::Source("unknown audio codec".into())),
-                },
-                None => unreachable!(),
-            },
         };
 
         let (name, details) = match &player_data.details.name {
@@ -337,30 +295,26 @@ impl DownloadQuery {
             downloads.push(StreamDownload {
                 file: output_path.with_extension(format!("video{}", v.format.extension())),
                 url: v.url.clone(),
-                video_codec: Some(v.codec),
-                audio_codec: None,
             });
         }
         if let Some(a) = audio {
             downloads.push(StreamDownload {
                 file: output_path.with_extension(format!("audio{}", a.format.extension())),
                 url: a.url.clone(),
-                video_codec: None,
-                audio_codec: Some(a.codec),
             });
         }
 
         #[cfg(feature = "indicatif")]
         if let Some(pb) = pb {
-            pb.set_message(format!("Downloading {name}{attempt_suffix}"))
+            pb.set_message(format!("Downloading {name}{attempt_suffix}"));
         }
-        let downloads = transfer::download_streams(
-            downloads,
-            &self.dl.i.http,
-            &user_agent,
+        Transfer {
+            http: &self.dl.i.http,
+            user_agent: &user_agent,
             #[cfg(feature = "indicatif")]
-            pb.clone(),
-        )
+            progress: pb,
+        }
+        .download_streams(&downloads)
         .await
         .map_err(|e| {
             if let DownloadError::Http(e) = &e {
@@ -379,11 +333,11 @@ impl DownloadQuery {
         })?;
 
         #[cfg(feature = "indicatif")]
-        if let Some(pb) = &pb {
+        if let Some(pb) = pb {
             pb.set_message(format!("Converting {name}"));
             pb.set_style(
                 ProgressStyle::with_template("{msg}\n{spinner:.green} [{elapsed_precise}]")
-                    .unwrap(),
+                    .expect("the template is a valid constant"),
             );
             pb.enable_steady_tick(Duration::from_millis(500));
         }
@@ -432,4 +386,40 @@ impl DownloadQuery {
             player_data,
         })
     }
+
+    /// Fail if the destination predicted from the known metadata exists
+    fn check_existing(
+        &self,
+        filter: &StreamFilter,
+        video_format: DownloadVideoFormat,
+    ) -> Result<()> {
+        if self.video.name.is_none() {
+            return Ok(());
+        }
+        let path = self.dest.get_dest_path(&self.video);
+        let extensions = if filter.is_video_none() {
+            vec!["m4a", "opus"]
+        } else {
+            vec![video_format.extension()]
+        };
+        for extension in extensions {
+            let path = path.with_extension(extension);
+            if path.is_file() {
+                return Err(DownloadError::Exists(path));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Order of the clients for the next attempt: after a failure, start with the one that
+/// follows the failed client
+fn client_order(clients: &[ClientType], failed: Option<ClientType>) -> Cow<'_, [ClientType]> {
+    let mut order = Cow::Borrowed(clients);
+    if let Some(pos) = failed.and_then(|failed| clients.iter().position(|c| *c == failed)) {
+        if pos + 1 < clients.len() {
+            order.to_mut().rotate_left(pos + 1);
+        }
+    }
+    order
 }
