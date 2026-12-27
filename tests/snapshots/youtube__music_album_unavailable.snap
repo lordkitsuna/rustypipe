@@ -101,11 +101,11 @@ MusicAlbum(
       cover: [],
       artists: [
         ArtistId(
-          id: None,
+          id: Some("UChXpxUt8xbeBBP1gUb2JD1g"),
           name: "The Decemberists",
         ),
       ],
-      artist_id: None,
+      artist_id: Some("UChXpxUt8xbeBBP1gUb2JD1g"),
       album: Some(AlbumId(
         id: "MPREb_AzuWg8qAVVl",
         name: "13 Reasons Why (Season 3)",
@@ -321,11 +321,11 @@ MusicAlbum(
       cover: [],
       artists: [
         ArtistId(
-          id: None,
+          id: Some("UCFhh9HNNzEpJ6rmJf9oiLJA"),
           name: "HEALTH",
         ),
       ],
-      artist_id: None,
+      artist_id: Some("UCFhh9HNNzEpJ6rmJf9oiLJA"),
       album: Some(AlbumId(
         id: "MPREb_AzuWg8qAVVl",
         name: "13 Reasons Why (Season 3)",
@@ -343,11 +343,11 @@ MusicAlbum(
       cover: [],
       artists: [
         ArtistId(
-          id: None,
+          id: Some("UCkbPCoZKBkfXuiughWP0KDA"),
           name: "Angelo De Augustine",
         ),
       ],
-      artist_id: None,
+      artist_id: Some("UCkbPCoZKBkfXuiughWP0KDA"),
       album: Some(AlbumId(
         id: "MPREb_AzuWg8qAVVl",
         name: "13 Reasons Why (Season 3)",
@@ -365,11 +365,11 @@ MusicAlbum(
       cover: [],
       artists: [
         ArtistId(
-          id: None,
+          id: Some("UCmQ9nJ3mT94_gJr3OzFG_hQ"),
           name: "Hembree",
         ),
       ],
-      artist_id: None,
+      artist_id: Some("UCmQ9nJ3mT94_gJr3OzFG_hQ"),
       album: Some(AlbumId(
         id: "MPREb_AzuWg8qAVVl",
         name: "13 Reasons Why (Season 3)",

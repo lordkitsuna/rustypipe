@@ -25,6 +25,7 @@ MusicArtist(
       album_type: single,
       year: Some(2021),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_2ncVzLpAAI8",
@@ -38,8 +39,9 @@ MusicArtist(
       ],
       artist_id: Some("UCFKUUtHjT4iq3p0JJA13SOA"),
       album_type: album,
-      year: Some(2003),
+      year: Some(2009),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_7pqAzvcPDlz",
@@ -55,6 +57,7 @@ MusicArtist(
       album_type: album,
       year: Some(2009),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_9inZtV1xhrb",
@@ -70,6 +73,7 @@ MusicArtist(
       album_type: album,
       year: Some(2007),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_Lm0z7ZzAIza",
@@ -83,8 +87,9 @@ MusicArtist(
       ],
       artist_id: Some("UCFKUUtHjT4iq3p0JJA13SOA"),
       album_type: album,
-      year: Some(2001),
+      year: Some(2007),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_STqA5MgO6m3",
@@ -100,6 +105,7 @@ MusicArtist(
       album_type: album,
       year: Some(2012),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_adnNFkyYKaI",
@@ -115,6 +121,7 @@ MusicArtist(
       album_type: album,
       year: Some(2016),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_eMoEiEI3OYr",
@@ -130,6 +137,7 @@ MusicArtist(
       album_type: single,
       year: Some(2020),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_fnFsgQzeLNk",
@@ -145,6 +153,7 @@ MusicArtist(
       album_type: ep,
       year: Some(2015),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_h0UZr2ALQXf",
@@ -160,6 +169,7 @@ MusicArtist(
       album_type: album,
       year: Some(2014),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_hwA5K7iMdvm",
@@ -175,6 +185,7 @@ MusicArtist(
       album_type: album,
       year: Some(2021),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_psxr5vulVn8",
@@ -188,8 +199,9 @@ MusicArtist(
       ],
       artist_id: Some("UCFKUUtHjT4iq3p0JJA13SOA"),
       album_type: ep,
-      year: Some(2000),
+      year: Some(2007),
       by_va: false,
+      playlist_id: None,
     ),
     AlbumItem(
       id: "MPREb_yhvkvc5F70E",
@@ -203,8 +215,9 @@ MusicArtist(
       ],
       artist_id: Some("UCFKUUtHjT4iq3p0JJA13SOA"),
       album_type: album,
-      year: Some(2005),
+      year: Some(2006),
       by_va: false,
+      playlist_id: None,
     ),
   ],
   playlists: "[playlists]",

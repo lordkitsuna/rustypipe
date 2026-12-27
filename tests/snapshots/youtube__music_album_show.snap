@@ -20,7 +20,7 @@ MusicAlbum(
   artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
   description: None,
   album_type: show,
-  year: Some(2015),
+  year: Some(2018),
   by_va: false,
   track_count: 27,
   tracks: [
@@ -39,7 +39,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -48,7 +48,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(1),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "Wqrg6ceVgK8",
@@ -65,7 +65,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -74,7 +74,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(2),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "oWlZR0mU3fQ",
@@ -91,7 +91,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -100,7 +100,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(3),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "pcdWTaNK_w4",
@@ -117,7 +117,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -126,7 +126,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(4),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "hJhcL8A4AEI",
@@ -143,7 +143,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -152,7 +152,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(5),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "ROwmS2PzXiE",
@@ -169,7 +169,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -178,7 +178,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(6),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "u5fduXogSKU",
@@ -195,7 +195,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -204,7 +204,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(7),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "37aeBkbW5Y4",
@@ -221,7 +221,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -230,7 +230,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(8),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "Hn2701yNst0",
@@ -247,7 +247,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -256,7 +256,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(9),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "dQiTv0BdwwA",
@@ -273,7 +273,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -282,7 +282,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(10),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "DXYXlAljscM",
@@ -299,7 +299,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -308,7 +308,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(11),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "mfbmff4MQ2M",
@@ -325,7 +325,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -334,7 +334,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(12),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "mHkR5PHlHpQ",
@@ -351,7 +351,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -360,7 +360,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(13),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "VBnKIZ1b5Cg",
@@ -377,7 +377,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -386,7 +386,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(14),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "1iOIPRlLFgM",
@@ -403,7 +403,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -412,7 +412,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(15),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "z1nDiIcnxoM",
@@ -429,7 +429,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -438,7 +438,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(16),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "TNpe9wfbW9U",
@@ -455,7 +455,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -464,7 +464,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(17),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "9FtXAfifarI",
@@ -481,7 +481,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -490,7 +490,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(18),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "bRG8YR7ZBtI",
@@ -507,7 +507,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -516,7 +516,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(19),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "wYV9GxkHdRE",
@@ -533,7 +533,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -542,7 +542,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(20),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "wbrz2yUKiwo",
@@ -559,7 +559,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -568,7 +568,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(21),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "_MUx8LqzuY8",
@@ -585,7 +585,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -594,7 +594,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(22),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "s0xXo8ftgCA",
@@ -611,7 +611,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -620,7 +620,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(23),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "6Q_etK9rgV8",
@@ -637,7 +637,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -646,7 +646,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(24),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "4pwRZBhZH6Y",
@@ -663,7 +663,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -672,7 +672,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(25),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "O75q5a1s02E",
@@ -689,7 +689,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -698,7 +698,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(26),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
     TrackItem(
       id: "KSD9dI_ZgPQ",
@@ -715,7 +715,7 @@ MusicAlbum(
           name: "Griechische Mythologie für Kinder",
         ),
       ],
-      artist_id: Some("UCAotr_lJ3JJ79DPRlA7k47w"),
+      artist_id: None,
       album: Some(AlbumId(
         id: "MPREb_aDDw2kVEFtM",
         name: "Die Abenteuer des Odysseus. Hörspiel",
@@ -724,7 +724,7 @@ MusicAlbum(
       track_type: track,
       track_nr: Some(27),
       by_va: false,
-      unavailable: false,
+      unavailable: true,
     ),
   ],
   variants: [],

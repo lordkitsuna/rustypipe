@@ -70,8 +70,12 @@ MusicAlbum(
       cover: [],
       artists: [
         ArtistId(
+          id: Some("UCCRiYE0dTFA_pc23-97GfSg"),
+          name: "Julius Beat",
+        ),
+        ArtistId(
           id: None,
-          name: "Julius Beat & SinDj",
+          name: "SinDj",
         ),
       ],
       artist_id: Some("UCCRiYE0dTFA_pc23-97GfSg"),
@@ -232,11 +236,11 @@ MusicAlbum(
       cover: [],
       artists: [
         ArtistId(
-          id: Some("UCG2o9g3Yl6jBL21_z7XBMVw"),
+          id: Some("UCzeG9VOOzYfzIVlF5BX6aMA"),
           name: "Foodydrop",
         ),
       ],
-      artist_id: Some("UCG2o9g3Yl6jBL21_z7XBMVw"),
+      artist_id: Some("UCzeG9VOOzYfzIVlF5BX6aMA"),
       album: Some(AlbumId(
         id: "MPREb_Z81wHtF9fhC",
         name: "June Compilation",

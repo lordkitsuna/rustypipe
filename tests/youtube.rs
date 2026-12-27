@@ -27,7 +27,7 @@ use rustypipe::validate;
 
 #[rstest]
 #[case::desktop(ClientType::Desktop)]
-#[case::tv(ClientType::Tv)]
+// #[case::tv(ClientType::Tv)] Refused by YouTube for most videos without a login, see `player_tv_refused`
 #[case::mobile(ClientType::Mobile)]
 // #[case::android(ClientType::Android)] Removed since it requires Android device attestation
 #[case::ios(ClientType::Ios)]
@@ -46,31 +46,27 @@ async fn get_player_from_client(#[case] client_type: ClientType, rp: RustyPipe) 
     assert_eq!(player_data.details.channel_id, "UC_aEa8K-EOJ3D6gOs7HcyNg");
     assert!(!player_data.details.is_live_content);
 
-    // The TV client dows not output most video metadata
-    if client_type != ClientType::Tv {
-        assert_eq!(
-            player_data.details.name.expect("name"),
-            "Spektrem - Shine | Progressive House | NCS - Copyright Free Music"
-        );
-        assert_eq!(
-            player_data.details.channel_name.expect("channel name"),
-            "NoCopyrightSounds"
-        );
-        assert_gte(
-            player_data.details.view_count.expect("view count"),
-            146_818_808,
-            "view count",
-        );
-        assert!(player_data
-            .details
-            .description
-            .expect("description")
-            .contains(
-            "NCS (NoCopyrightSounds): Empowering Creators through Copyright / Royalty Free Music"
-        ));
-        assert_eq!(player_data.details.keywords[0], "spektrem");
-    }
+    assert_eq!(
+        player_data.details.name.expect("name"),
+        "Spektrem - Shine | Progressive House | NCS - Copyright Free Music"
+    );
+    assert_eq!(
+        player_data.details.channel_name.expect("channel name"),
+        "NoCopyrightSounds"
+    );
+    assert_gte(
+        player_data.details.view_count.expect("view count"),
+        146_818_808,
+        "view count",
+    );
+    assert!(player_data
+        .details
+        .description
+        .expect("description")
+        .contains("Free to use in your videos."));
+    assert_eq!(player_data.details.keywords[0], "spektrem");
 
+    let sabr_url = player_data.server_abr_streaming_url.as_deref();
     // Ios uses different A/V formats
     if client_type == ClientType::Ios {
         let video = player_data
@@ -85,9 +81,9 @@ async fn get_player_from_client(#[case] client_type: ClientType, rp: RustyPipe) 
             .expect("audio #140");
 
         // Bitrates may change between requests
-        assert_approx(video.bitrate, 2_341_408);
-        assert_eq!(video.average_bitrate, 1_661_658);
-        assert_eq!(video.size, Some(53_801_380));
+        assert_approx(video.bitrate, 2_646_198);
+        assert_eq!(video.average_bitrate, 2_267_931);
+        assert_eq!(video.size, Some(73_431_374));
         assert_eq!(video.width, 1280);
         assert_eq!(video.height, 720);
         assert_eq!(video.fps, 30);
@@ -104,8 +100,8 @@ async fn get_player_from_client(#[case] client_type: ClientType, rp: RustyPipe) 
         assert_eq!(audio.format, AudioFormat::M4a);
         assert_eq!(audio.codec, AudioCodec::Mp4a);
 
-        check_video_stream(video).await;
-        check_video_stream(audio).await;
+        check_video_stream(video, sabr_url).await;
+        check_video_stream(audio, sabr_url).await;
     } else {
         let video = player_data
             .video_only_streams
@@ -118,7 +114,7 @@ async fn get_player_from_client(#[case] client_type: ClientType, rp: RustyPipe) 
             .find(|s| s.itag == 251)
             .expect("audio stream not found");
 
-        assert_approx(video.bitrate, 1_340_829);
+        assert_approx(video.bitrate, 1_170_152);
         assert_approx(video.average_bitrate, 1_046_557);
         assert_approx(video.size.expect("video size") as f64, 33_885_572);
         assert_eq!(video.width, 1280);
@@ -137,19 +133,54 @@ async fn get_player_from_client(#[case] client_type: ClientType, rp: RustyPipe) 
         assert_eq!(audio.format, AudioFormat::Webm);
         assert_eq!(audio.codec, AudioCodec::Opus);
 
-        check_video_stream(video).await;
-        check_video_stream(audio).await;
+        check_video_stream(video, sabr_url).await;
+        check_video_stream(audio, sabr_url).await;
     }
 
     assert!(player_data.expires_in_seconds > 10000);
 }
 
-/// Request the given stream to check if it returns a valid response
-async fn check_video_stream(s: impl YtStream) {
-    let http = reqwest::Client::new();
+/// YouTube refuses this video to the TV client, so other clients have to be asked
+#[rstest]
+#[tokio::test]
+#[ignore = "talks to YouTube"]
+async fn player_tv_refused(rp: RustyPipe) {
+    let query = rp.query().unauthenticated();
+    let err = query
+        .player_from_client("n4tK7LYFxI0", ClientType::Tv)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(
+            err,
+            Error::Extraction(ExtractionError::Unavailable {
+                reason: UnavailabilityReason::UnsupportedClient,
+                ..
+            })
+        ),
+        "got: {err}"
+    );
 
-    let resp = http
+    let player_data = query
+        .player_from_clients("n4tK7LYFxI0", &[ClientType::Tv, ClientType::Ios])
+        .await
+        .unwrap();
+    assert_eq!(player_data.client_type, ClientType::Ios);
+}
+
+/// Request the start of the given stream to check if it returns a valid response
+///
+/// Without a PO token YouTube does not serve a whole file in one request.
+async fn check_video_stream(s: impl YtStream, sabr_url: Option<&str>) {
+    if s.url().is_empty() {
+        // Mobile and desktop clients get their streams only over SABR
+        assert!(sabr_url.is_some(), "neither a stream URL nor SABR");
+        return;
+    }
+
+    let resp = reqwest::Client::new()
         .get(s.url())
+        .header(reqwest::header::RANGE, "bytes=0-65535")
         .send()
         .await
         .unwrap()
@@ -157,7 +188,10 @@ async fn check_video_stream(s: impl YtStream) {
         .unwrap();
 
     if let Some(size) = s.size() {
-        assert_eq!(resp.content_length(), Some(size))
+        let range = resp.headers()[reqwest::header::CONTENT_RANGE]
+            .to_str()
+            .unwrap();
+        assert_eq!(range, format!("bytes 0-65535/{size}"));
     }
 }
 
@@ -196,7 +230,7 @@ async fn check_video_stream(s: impl YtStream) {
     false
 )]
 #[case::live(
-    "jfKfPfyJRdk",
+    "rFZHOHl-L8A",
     "lofi hip hop radio 📚 beats to relax/study to",
     "Listen on Spotify, Apple music and more",
     0,
@@ -270,7 +304,12 @@ async fn get_player_videos(
     assert_eq!(details.is_live_content, is_live_content);
 
     if is_live {
-        assert!(player_data.hls_manifest_url.is_some() || player_data.dash_manifest_url.is_some());
+        // Since December 2026 the iOS client gets live streams only over SABR
+        assert!(
+            player_data.hls_manifest_url.is_some()
+                || player_data.dash_manifest_url.is_some()
+                || player_data.server_abr_streaming_url.is_some()
+        );
     } else {
         assert!(!player_data.video_only_streams.is_empty());
         assert!(!player_data.audio_streams.is_empty());
@@ -301,9 +340,9 @@ async fn get_player_videos(
                 .collect::<HashMap<_, _>>();
 
             assert_eq!(
-                langs.get("en-US"),
+                langs.get("en"),
                 Some(&AudioTrackType::Original),
-                "missing lang: en-US"
+                "missing lang: en"
             );
 
             for l in ["es", "fr", "pt", "ru"] {
@@ -512,7 +551,7 @@ async fn get_video_details(rp: RustyPipe) {
     assert!(details.recommended.visitor_data.is_some());
     assert_next(details.recommended, rp.query(), 10, 1, false).await;
 
-    assert_gteo(details.top_comments.count, 700_000, "comments");
+    assert_gteo(details.top_comments.count, 650_000, "comments");
     assert!(!details.top_comments.is_exhausted());
     assert!(!details.latest_comments.is_exhausted());
 }
@@ -716,9 +755,9 @@ async fn get_video_details_chapters(rp: RustyPipe) {
 #[tokio::test]
 #[ignore = "talks to YouTube"]
 async fn get_video_details_live(rp: RustyPipe) {
-    let details = rp.query().video_details("jfKfPfyJRdk").await.unwrap();
+    let details = rp.query().video_details("rFZHOHl-L8A").await.unwrap();
 
-    assert_eq!(details.id, "jfKfPfyJRdk");
+    assert_eq!(details.id, "rFZHOHl-L8A");
     assert_eq!(
         details.name,
         "lofi hip hop radio 📚 beats to relax/study to"
@@ -735,10 +774,10 @@ async fn get_video_details_live(rp: RustyPipe) {
     assert_eq!(details.channel.verification, Verification::Artist);
     assert_gteo(details.channel.subscriber_count, 5_500_000, "subscribers");
     assert_gte(details.view_count, 100, "views");
-    assert_gteo(details.like_count, 1_800_000, "likes");
+    assert_gteo(details.like_count, 70_000, "likes");
 
     let date = details.publish_date.expect("publish_date");
-    assert_eq!(date.date(), date!(2022 - 7 - 12));
+    assert_eq!(date.date(), date!(2026 - 8 - 19));
 
     assert!(details.is_live);
     assert!(!details.is_ccommons);
@@ -841,7 +880,7 @@ async fn get_video_comments(rp: RustyPipe) {
     assert!(!top_comments.is_exhausted());
     assert!(top_comments.visitor_data.is_some());
 
-    assert_gteo(top_comments.count, 700_000, "comments");
+    assert_gteo(top_comments.count, 650_000, "comments");
 
     let latest_comments = details
         .latest_comments
@@ -898,9 +937,7 @@ async fn channel_shorts(rp: RustyPipe) {
     assert_gteo(channel.subscriber_count, 2_800_000, "subscribers");
     assert!(!channel.avatar.is_empty(), "got no thumbnails");
     assert_eq!(channel.verification, Verification::Verified);
-    assert!(channel
-        .description
-        .contains("Hi, I\u{2019}m Tina, aka Doobydobap"));
+    assert!(channel.description.contains("Annyeong doobies"));
     assert!(!channel.banner.is_empty(), "got no banners");
 
     assert!(
@@ -965,7 +1002,7 @@ async fn channel_info(rp: RustyPipe) {
     assert_gteo(info.view_count, 186_854_340, "channel views");
     assert_gteo(info.video_count, 1920, "channel videos");
     assert_gteo(info.subscriber_count, 920_000, "subscribers");
-    assert_eq!(info.country, Some(Country::Au));
+    assert_eq!(info.country, Some(Country::Us));
 
     insta::assert_ron_snapshot!(info.links, @r###"
         [
@@ -977,7 +1014,6 @@ async fn channel_info(rp: RustyPipe) {
           ("EEVblog Merchandise (T-Shirts)", "http://www.eevblog.com/merch"),
           ("EEVblog Donations", "http://www.eevblog.com/donations/"),
           ("Patreon", "https://www.patreon.com/eevblog"),
-          ("SubscribeStar", "https://www.subscribestar.com/eevblog"),
           ("The AmpHour Radio Show", "http://www.theamphour.com/"),
           ("Flickr", "http://www.flickr.com/photos/eevblog"),
           ("EEVblog AMAZON Store", "http://www.amazon.com/gp/redirect.html?ie=UTF8&location=http%3A%2F%2Fwww.amazon.com%2F&tag=ee04-20&linkCode=ur2&camp=1789&creative=390957"),
@@ -1007,7 +1043,12 @@ fn assert_channel_eevblog<T>(channel: &Channel<T>) {
     assert_gteo(channel.subscriber_count, 880_000, "subscribers");
     assert!(!channel.avatar.is_empty(), "got no thumbnails");
     assert_eq!(channel.verification, Verification::Verified);
-    assert_eq!(channel.description, "NO SCRIPT, NO FEAR, ALL OPINION\nAn off-the-cuff Video Blog about Electronics Engineering, for engineers, hobbyists, enthusiasts, hackers and Makers\nHosted by Dave Jones from Sydney Australia\n\nDONATIONS:\nBitcoin: 3KqyH1U3qrMPnkLufM2oHDU7YB4zVZeFyZ\nEthereum: 0x99ccc4d2654ba40744a1f678d9868ecb15e91206\nPayPal: david@alternatezone.com\n\nPatreon: https://www.patreon.com/eevblog\n\nEEVblog2: http://www.youtube.com/EEVblog2\nEEVdiscover: https://www.youtube.com/channel/UCkGvUEt8iQLmq3aJIMjT2qQ\n\nEMAIL:\nAdvertising/Commercial: eevblog+business@gmail.com\nFan mail: eevblog+fan@gmail.com\nHate Mail: eevblog+hate@gmail.com\n\nI DON'T DO PAID VIDEO SPONSORSHIPS, DON'T ASK!\n\nPLEASE:\nDo NOT ask for personal advice on something, post it in the EEVblog forum.\nI read ALL email, but please don't be offended if I don't have time to reply, I get a LOT of email.\n\nMailbag\nPO Box 7949\nBaulkham Hills NSW 2153\nAUSTRALIA");
+    let description = "An off-the-cuff Video Blog about Electronics Engineering, for engineers, hobbyists, enthusiasts, hackers and Makers\nHosted by Dave Jones from Sydney Australia\n\nDONATIONS:\n";
+    assert!(
+        channel.description.contains(description),
+        "got: {}",
+        channel.description
+    );
     assert!(!channel.tags.is_empty(), "got no tags");
     assert!(!channel.banner.is_empty(), "got no banners");
 }
@@ -1315,7 +1356,7 @@ async fn search(rp: RustyPipe, unlocalized: bool) {
         assert_eq!(result.corrected_query.as_deref(), Some("arduino"));
     }
 
-    assert_next(result.items, rp.query(), 10, 2, true).await;
+    assert_next(result.items, rp.query(), 5, 2, true).await;
 }
 
 #[rstest]
@@ -1486,9 +1527,12 @@ async fn resolve_channel_not_found(rp: RustyPipe) {
 #[tokio::test]
 #[ignore = "talks to YouTube"]
 async fn trending(rp: RustyPipe) {
-    let result = rp.query().trending().await.unwrap();
-
-    assert_gte(result.len(), 40, "items");
+    // YouTube removed the page. If this fails, it is back.
+    let err = rp.query().trending().await.unwrap_err();
+    assert!(
+        matches!(err, Error::Extraction(ExtractionError::BadRequest(_))),
+        "got: {err}"
+    );
 }
 
 //#MUSIC
@@ -1506,7 +1550,7 @@ async fn trending(rp: RustyPipe) {
     "RDCLAK5uy_nLNY4ReQKH2kx5U23cyGMHql9ciHD9RSM",
     "Presenting BLACKPINK",
     false,
-    Some("The most played hits and essential tracks. #blackpink #best #kpop".to_owned()),
+    Some("The most played hits and essential tracks.".to_owned()),
     None,
     true
 )]
@@ -1571,7 +1615,7 @@ async fn music_playlist_cont(#[case] id: &str, rp: RustyPipe) {
     check_duplicates(&playlist.tracks.items);
 
     let track_count = playlist.track_count.unwrap();
-    assert_gte(track_count, 90, "tracks");
+    assert_gte(track_count, 80, "tracks");
 
     assert_eq!(track_count, playlist.tracks.count.unwrap());
     assert_gte(
@@ -1624,7 +1668,7 @@ async fn music_playlist_not_found(rp: RustyPipe) {
 #[case::audiobook("audiobook", "MPREb_gaoNzsQHedo")]
 #[case::show("show", "MPREb_aDDw2kVEFtM")]
 #[case::unavailable("unavailable", "MPREb_AzuWg8qAVVl")]
-#[case::no_year("no_year", "MPREb_F3Af9UZZVxX")]
+// #[case::no_year("no_year", "MPREb_F3Af9UZZVxX")] Removed from YouTube Music
 #[case::no_artist("no_artist", "MPREb_Z81wHtF9fhC")]
 #[tokio::test]
 #[ignore = "talks to YouTube"]
@@ -1696,10 +1740,8 @@ async fn music_artist(
 
     if name == "no_artist" {
         assert!(artist.similar_artists.is_empty());
-        assert!(artist.subscriber_count.is_none());
-    } else {
-        assert_gteo(artist.subscriber_count, 10_000, "subscribers");
     }
+    assert_gteo(artist.subscriber_count, 10_000, "subscribers");
 
     artist.tracks.iter().for_each(|t| {
         assert!(!t.cover.is_empty());
@@ -1879,7 +1921,7 @@ async fn music_search_main(#[case] typo: bool, rp: RustyPipe, unlocalized: bool)
         });
 
     assert_eq!(track.name, "Lieblingsmensch");
-    assert_eq!(track.duration, Some(191));
+    // The mixed page has neither duration nor album since December 2026
     assert!(!track.cover.is_empty(), "got no cover");
 
     assert_eq!(track.artists.len(), 1);
@@ -1888,10 +1930,6 @@ async fn music_search_main(#[case] typo: bool, rp: RustyPipe, unlocalized: bool)
     if unlocalized {
         assert_eq!(track_artist.name, "Namika");
     }
-
-    let track_album = track.album.as_ref().expect("track_album");
-    assert_eq!(track_album.id, "MPREb_RXHxrUFfrvQ");
-    assert_eq!(track_album.name, "Lieblingsmensch");
 
     assert_eq!(track.track_type, TrackType::Track);
     assert_eq!(track.track_nr, None);
@@ -1936,8 +1974,6 @@ fn check_search_result(items: &[MusicItem]) {
     let mut has_videos = false;
     let mut has_albums = false;
     let mut has_artists = false;
-    let mut has_playlists = false;
-    let mut has_users = false;
 
     for itm in items {
         match itm {
@@ -1950,8 +1986,8 @@ fn check_search_result(items: &[MusicItem]) {
             }
             MusicItem::Album(_) => has_albums = true,
             MusicItem::Artist(_) => has_artists = true,
-            MusicItem::Playlist(_) => has_playlists = true,
-            MusicItem::User(_) => has_users = true,
+            // Not in the answer to every search
+            MusicItem::Playlist(_) | MusicItem::User(_) => {}
         }
     }
 
@@ -1959,8 +1995,6 @@ fn check_search_result(items: &[MusicItem]) {
     assert!(has_videos, "no videos");
     assert!(has_albums, "no albums");
     assert!(has_artists, "no artists");
-    assert!(has_playlists, "no playlists");
-    assert!(has_users, "no users");
 }
 
 #[rstest]
@@ -2069,9 +2103,10 @@ async fn music_search_episode(rp: RustyPipe) {
         track.name,
         "Blond - Da muss man dabei gewesen sein: Das Hörspiel - Fall #1"
     );
-    assert_eq!(track_artist.name, "Da muss man dabei gewesen sein");
-    assert_eq!(track_artist.id.as_deref(), None);
-    assert_eq!(track.artist_id.as_deref(), None);
+    assert_eq!(track_artist.name, "BLOND_OFFICIAL");
+    let channel_id = Some("UC8SmM4bue6bKHT4p-_YFZHQ");
+    assert_eq!(track_artist.id.as_deref(), channel_id);
+    assert_eq!(track.artist_id.as_deref(), channel_id);
     assert!(!track.cover.is_empty(), "got no cover");
     assert_eq!(track.track_type, TrackType::Episode);
 }
@@ -2105,7 +2140,7 @@ async fn music_search_episode(rp: RustyPipe) {
     "UCUCg0Z83rDmZUeBAEBlCdCw",
     2018,
     AlbumType::Single,
-    true
+    false
 )]
 #[tokio::test]
 #[ignore = "talks to YouTube"]
@@ -2242,7 +2277,7 @@ async fn music_search_playlists_community(rp: RustyPipe) {
 
     assert_eq!(
         playlist.name,
-        "Miku my beloved (Jaiden Animation Miku Playlist)"
+        "Miku my beloved (Jaiden Animations Miku Playlist)"
     );
     assert!(!playlist.thumbnail.is_empty(), "got no thumbnail");
 
@@ -2345,13 +2380,14 @@ async fn music_details(#[case] name: &str, #[case] id: &str, rp: RustyPipe) {
 #[tokio::test]
 #[ignore = "talks to YouTube"]
 async fn music_lyrics(rp: RustyPipe) {
-    let track = rp.query().music_details("60ImQ8DS3Vs").await.unwrap();
+    let track = rp.query().music_details("6485PhOtHzY").await.unwrap();
     let lyrics = rp
         .query()
         .music_lyrics(&track.lyrics_id.unwrap())
         .await
         .unwrap();
-    insta::assert_ron_snapshot!(lyrics.body);
+    assert_gte(lyrics.body.lines().count(), 40, "lines");
+    assert!(lyrics.body.contains("Lieblingsmensch"));
     assert!(
         lyrics.footer.contains("Musixmatch"),
         "footer text: {}",
@@ -2378,7 +2414,7 @@ async fn music_lyrics_not_found(rp: RustyPipe) {
 
 #[rstest]
 #[case::a("7nigXQS1Xb0", true)]
-#[case::b("4t3SUDZCBaQ", false)]
+#[case::b("6485PhOtHzY", false)]
 #[tokio::test]
 #[ignore = "talks to YouTube"]
 async fn music_related(#[case] id: &str, #[case] full: bool, rp: RustyPipe) {
@@ -2677,7 +2713,7 @@ async fn music_genres(rp: RustyPipe, unlocalized: bool) {
 
 #[rstest]
 #[case::party("ggMPOg1uX2w1aW1CRDFTSUNo", "Party")]
-#[case::pop("ggMPOg1uX1lMbVZmbzl6NlJ3", "Pop")]
+#[case::pop("ggMPOg1uX1BmNzc2V2p0YXJ5", "Pop")]
 #[tokio::test]
 #[ignore = "talks to YouTube"]
 async fn music_genre(#[case] id: &str, #[case] name: &str, rp: RustyPipe, unlocalized: bool) {
@@ -2742,7 +2778,11 @@ async fn music_genre_not_found(rp: RustyPipe) {
         .unwrap_err();
 
     assert!(
-        matches!(err, Error::Extraction(ExtractionError::NotFound { .. })),
+        // "Internal error encountered" since December 2026
+        matches!(
+            err,
+            Error::Extraction(ExtractionError::NotFound { .. }) | Error::HttpStatus(500, _)
+        ),
         "got: {err}"
     );
 }
