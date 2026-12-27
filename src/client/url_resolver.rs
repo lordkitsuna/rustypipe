@@ -431,6 +431,21 @@ mod tests {
         }
     }
 
+    /// The endpoint of a playlist as in `testfiles/search/playlists.json`
+    #[test]
+    fn playlists_of_the_desktop_site() {
+        let endpoint = json!({
+            "browseEndpoint": { "browseId": "VLPLDIoUOhQQPlVr3qepMVRsDe4T8vNQsvno" },
+            "commandMetadata": {
+                "webCommandMetadata": { "webPageType": "WEB_PAGE_TYPE_PLAYLIST" },
+            },
+        });
+        let id = "PLDIoUOhQQPlVr3qepMVRsDe4T8vNQsvno".to_owned();
+        let navigation: NavigationEndpoint = serde_json::from_value(endpoint.clone()).unwrap();
+        assert_eq!(navigation.into_playlist_id().as_ref(), Some(&id));
+        assert_eq!(map(endpoint).unwrap(), UrlTarget::Playlist { id });
+    }
+
     #[test]
     fn answers_with_malformed_ids_are_refused() {
         let id = "UC2DjFE7Xf11URZqWBigcVOQ";

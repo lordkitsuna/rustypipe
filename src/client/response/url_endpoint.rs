@@ -235,7 +235,11 @@ impl PageType {
         match self {
             PageType::Artist | PageType::Channel => Some(UrlTarget::Channel { id }),
             PageType::Album => Some(UrlTarget::Album { id }),
-            PageType::Playlist => Some(UrlTarget::Playlist { id }),
+            // `BrowseEndpoint` knows only the page type of YouTube Music, so the prefix is
+            // still there on the desktop site
+            PageType::Playlist => Some(UrlTarget::Playlist {
+                id: util::strip_prefix(&id, "VL"),
+            }),
             PageType::Podcast => Some(UrlTarget::Playlist {
                 id: util::strip_prefix(&id, util::PODCAST_PLAYLIST_PREFIX),
             }),
@@ -382,7 +386,7 @@ impl NavigationEndpoint {
                     || command_metadata
                         .map(|c| c.web_command_metadata.web_page_type == PageType::Playlist)
                         .unwrap_or_default();
-                is_playlist.then_some(browse_endpoint.browse_id)
+                is_playlist.then(|| util::strip_prefix(&browse_endpoint.browse_id, "VL"))
             }
             NavigationEndpoint::Url { .. } => None,
             NavigationEndpoint::WatchPlaylist {
