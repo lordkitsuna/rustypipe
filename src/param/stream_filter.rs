@@ -1,8 +1,5 @@
 //! Filters for selecting audio/video streams
 
-use std::cmp::Ordering;
-
-use crate::model::traits::QualityOrd;
 use crate::model::{
     AudioCodec, AudioFormat, AudioStream, AudioTrackType, DrmSystem, DrmTrackType, VideoCodec,
     VideoFormat, VideoPlayer, VideoStream,
@@ -385,13 +382,13 @@ impl VideoPlayer {
             }
             (Some(video_stream), None) => (Some(video_stream), None),
             (Some(video_stream), Some(video_only_stream)) => {
-                match video_only_stream.quality_cmp(video_stream) {
-                    Ordering::Greater => match self.select_audio_stream(filter) {
-                        Some(audio_stream) => (Some(video_only_stream), Some(audio_stream)),
-                        None => (Some(video_stream), None),
-                    },
-                    _ => (Some(video_stream), None),
+                // By the filter, not by quality: the better one can be above its limits
+                if filter.apply_video(video_only_stream) > filter.apply_video(video_stream) {
+                    if let Some(audio_stream) = self.select_audio_stream(filter) {
+                        return (Some(video_only_stream), Some(audio_stream));
+                    }
                 }
+                (Some(video_stream), None)
             }
         }
     }
@@ -511,6 +508,15 @@ mod tests {
             .select_audio_stream(&StreamFilter::new().audio_max_bitrate(130_000))
             .unwrap();
         assert_eq!(selection.average_bitrate, 129_476);
+    }
+
+    /// The only stream with video and audio has 360p
+    #[test]
+    fn t_max_res_applies_to_streams_with_audio() {
+        let (video, audio) =
+            PLAYER_SURROUND.select_video_audio_stream(&StreamFilter::new().video_max_res(240));
+        assert_eq!(video.unwrap().height, 240);
+        assert!(audio.is_some(), "a video-only stream needs an audio stream");
     }
 
     /// The highest resolutions of this video have 60 fps only
