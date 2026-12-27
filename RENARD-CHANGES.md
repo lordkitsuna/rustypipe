@@ -92,7 +92,7 @@ differently:
 - **Texts**: links and styles that overlap; start times such as `1m30s` in links.
 - **Video details**: number of comments from its new place.
 - **YouTube Music**: all results of the main search with artists and views, more shelves of the
-  charts, and the history's next page from the right client (not tried with a login yet). The
+  charts, and the history's next page from the right client (only a short history was tried). The
   `subscriber_count` of artists in lists is the monthly audience, which YouTube states instead.
 - **Request bodies**: `videoId` and other names in camel case in the last three that were not.
 - **Downloader**: goes on after a broken connection. **cli**: `--report-dir` works together
@@ -101,7 +101,8 @@ differently:
 
 Known: YouTube removed the trending page, so `trending()` only returns an error. Mobile and
 desktop clients get SABR without stream URLs. The iOS client gets live streams over SABR only,
-and without a PO token its stream URLs do not serve a whole file.
+and without a PO token its stream URLs do not serve a whole file. `subscriptions()` returns an
+error (HTTP 500 from YouTube) for an account without any subscriptions.
 
 `notes/PAGE_FIELDS.md` lists which fields of the page's requests are sent and
 which are not.

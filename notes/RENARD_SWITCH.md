@@ -1,6 +1,7 @@
 # Switching Renard to this fork
 
-One change in Renard, once the owner agrees that the fork is ready.
+Prepared on 2026-12-27 in Renard's branch `rustypipe-fork`, after the owner agreed. The
+steps are kept as a record.
 
 Before: check `vendor/rustypipe/PATCHES.md` in Renard for patches after 23 and
 port them here first.
