@@ -109,6 +109,64 @@ error (HTTP 500 from YouTube) for an account without any subscriptions.
 `notes/PAGE_FIELDS.md` lists which fields of the page's requests are sent and
 which are not.
 
+### The security audit of 2026-12-27
+
+Against a forged or damaged answer, another user of the same computer, and visitors of
+a server that uses the crate.
+
+Logins and tokens:
+
+- **Cache file**: written through a new file with a random name, so a planted link cannot
+  redirect the login. A damaged cache is not quoted in the log.
+- **One request, one login**: a request keeps the client-wide cookie it was started with,
+  even if that is replaced meanwhile.
+- **Logins without a user ID** (`datasyncId` is `||`) are refused instead of sharing
+  visitor data and tokens.
+- **PO tokens** are only added to googlevideo.com and youtube.com URLs.
+- **Continuation tokens** no longer appear in logs, error texts or report names, nor the
+  DRM session, license request and parameters in reports. `Debug` of `WatchLink` hides
+  its values.
+- **Signed-in lists**: channel playlists, radios, comments and replies fetched with a
+  login are continued with it; `Paginator<Comment>::next` then needs the login.
+
+Links and addresses:
+
+- **Stream, SABR and manifest URLs** must be https.
+- **Rich text**: `to_markdown` percent-encodes link targets and escapes a `!` before a
+  link, so a link cannot add other links or images.
+- **`ChannelInfo.links`** has only http(s) links.
+- **IDs**: `resolve_string` refuses malformed IDs in an answer, as `resolve_url` did; both
+  return `ExtractionError::WrongResult`. The channel ID in the RSS address is encoded.
+
+Limits:
+
+- **Player script**: given up after 240 s if its time limit cannot stop it; limits on the
+  size of its results and on its time for one answer (10 s).
+- **Player code that could not be fetched** is requested again after a minute, not after
+  24 hours. Code that cannot be read still waits 24 hours.
+- **Storyboards**: specifications over 8 KiB, framesets of more than 2000 pages and more
+  than 10 framesets are left out.
+- **Texts** with very many style or link runs are read in one pass and reserve no memory
+  beyond the text.
+- **Lists**: `extend_all`, `extend_limit` and artist albums stop after 50 empty pages in a
+  row; artist albums also after 200 pages.
+- **rustypipe-botguard**: at most 8 programs run at once; more requests wait up to 60 s.
+- **Login server**: its answers have the 64 MiB limit too. **Reports** are written in large
+  pieces. **Language codes** over 35 bytes are refused.
+
+Programs and tools:
+
+- **Downloader**: streams, covers and redirects only from public https addresses; no signed
+  URL in `Referer`; ffmpeg is told the input format; links at temporary files are not
+  followed; `Debug` of the 403 error hides the visitor data.
+- **Command line**: control characters in titles, comments and errors do not reach the
+  terminal.
+- **Code generator**: the test file downloader removes the caller's IP address and reads
+  the account only with `--user-data`; the locale generator refuses names that would
+  become code.
+- **Release workflows, commit hooks, `Justfile` and the approvals check** hardened;
+  dependency upgrades are not merged without a person.
+
 ## Patches 1 to 23
 
 1. `RustyPipeQuery::playlist` maps playlist videos from the first browse
