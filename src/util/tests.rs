@@ -214,6 +214,11 @@ fn t_parse_netscape_cookies() {
     let parsed = parse_netscape_cookies(cookies, filter_domain).unwrap();
     assert_eq!(&parsed, "SOCS=Abcdefg; __Secure-BUCKET=IE7E");
 
+    let cookies_empty_value =
+        ".youtube.com\tTRUE\t/\tTRUE\t0\tEMPTY\t\n.youtube.com\tTRUE\t/\tTRUE\t0\tSOCS\tAbcdefg\r\n";
+    let parsed = parse_netscape_cookies(cookies_empty_value, filter_domain).unwrap();
+    assert_eq!(&parsed, "EMPTY=; SOCS=Abcdefg");
+
     let cookies_too_few_cols = r#".youtube.com	TRUE	/	TRUE	1763481937	SOCS"#;
     let cookies_too_many_cols = r#".youtube.com	TRUE	/	TRUE	1763481937	SOCS	Abcdefg	foo"#;
     assert_eq!(
@@ -228,4 +233,10 @@ fn t_parse_netscape_cookies() {
             .to_string(),
         "error: line 1: too many fields, expected 7"
     );
+}
+
+#[test]
+fn t_url_to_params_error() {
+    let err = url_to_params("no url?sig=secret").unwrap_err().to_string();
+    assert!(!err.contains("secret"), "error repeats the url: {err}");
 }

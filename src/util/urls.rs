@@ -14,8 +14,9 @@ use crate::error::Error;
 ///
 /// `example.com/api?k1=v1&k2=v2 => example.com/api; {k1: v1, k2: v2}`
 pub fn url_to_params(url: &str) -> Result<(Url, BTreeMap<String, String>), Error> {
-    let mut parsed_url = Url::parse(url)
-        .map_err(|e| Error::Other(format!("could not parse url `{url}` err: {e}").into()))?;
+    // The error does not repeat the URL, which may be a signed stream URL
+    let mut parsed_url =
+        Url::parse(url).map_err(|e| Error::Other(format!("could not parse url: {e}").into()))?;
     let url_params: BTreeMap<String, String> = parsed_url
         .query_pairs()
         .map(|(k, v)| (k.to_string(), v.to_string()))
