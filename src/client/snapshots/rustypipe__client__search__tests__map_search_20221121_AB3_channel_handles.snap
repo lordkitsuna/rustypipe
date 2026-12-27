@@ -24,6 +24,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(582000),
+        video_count: None,
         short_description: "Music Submissions: https://monstafluff.edmdistrict.com/",
       )),
       Channel(ChannelItem(
@@ -44,6 +45,7 @@ SearchResult(
         ],
         verification: artist,
         subscriber_count: Some(4030000),
+        video_count: None,
         short_description: "Welcome to the official Music Travel Love YouTube channel! We travel the world making music, friends, videos and memories!",
       )),
       Channel(ChannelItem(
@@ -64,6 +66,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(167000),
+        video_count: None,
         short_description: "MUSIC IN HARMONY WITH YOUR LIFE!!! If any producer, label, artist or photographer has an issue with any of the music or\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -84,6 +87,7 @@ SearchResult(
         ],
         verification: artist,
         subscriber_count: Some(411000),
+        video_count: None,
         short_description: "The official YouTube channel of HAEVN Music. Receiving a piano from his grandfather had a great impact on Jorrit\'s life.",
       )),
       Channel(ChannelItem(
@@ -104,6 +108,7 @@ SearchResult(
         ],
         verification: none,
         subscriber_count: Some(31200),
+        video_count: None,
         short_description: "Hello and welcome to \"Artemis Music\"! Music can play an effective role in helping us lead a better and more productive life.",
       )),
       Channel(ChannelItem(
@@ -124,6 +129,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(372000),
+        video_count: None,
         short_description: "Music is the only language in which you cannot say a mean or sarcastic thing. Have fun listening to music.",
       )),
       Channel(ChannelItem(
@@ -144,6 +150,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(178000),
+        video_count: None,
         short_description: "S!X - Music is an independent Hip-Hop label. Soundcloud : https://soundcloud.com/s1xmusic Facebook\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -164,6 +171,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(1040000),
+        video_count: None,
         short_description: "Welcome to Shake Music, a Trap & Bass Channel / Record Label dedicated to bringing you the best tracks. All tracks on Shake\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -184,6 +192,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(822000),
+        video_count: None,
         short_description: "Welcome to Miracle Music! On this channel you will find a wide variety of different Deep House, Tropical House, Chill Out, EDM,.",
       )),
       Channel(ChannelItem(
@@ -204,6 +213,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(4620000),
+        video_count: None,
         short_description: "",
       )),
       Channel(ChannelItem(
@@ -224,6 +234,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(1050000),
+        video_count: None,
         short_description: "BRINGING YOU ONLY THE BEST EDM - TRAP Submit your own track for promotion here:\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -244,6 +255,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(709000),
+        video_count: None,
         short_description: "Hey there! I am Mr MoMo My channel focus on Japan music, lofi, trap & bass type beat and Japanese instrumental. I mindfully\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -264,6 +276,7 @@ SearchResult(
         ],
         verification: none,
         subscriber_count: Some(54400),
+        video_count: None,
         short_description: "",
       )),
       Channel(ChannelItem(
@@ -284,6 +297,7 @@ SearchResult(
         ],
         verification: none,
         subscriber_count: Some(3590),
+        video_count: None,
         short_description: "Welcome to our Energy Transformation Relaxing Music . This chakra music channel will focus on developing the best chakra\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -304,6 +318,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(416000),
+        video_count: None,
         short_description: "Nonstop Music - Home of 1h videos of your favourite songs and mixes. Nonstop Genres: Pop • Chillout • Tropical House • Deep\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -324,6 +339,7 @@ SearchResult(
         ],
         verification: verified,
         subscriber_count: Some(3000000),
+        video_count: None,
         short_description: "Vibe Music strives to bring the best lyric videos of popular Rap & Hip Hop songs. Be sure to Subscribe to see new videos we\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -344,6 +360,7 @@ SearchResult(
         ],
         verification: none,
         subscriber_count: Some(120000),
+        video_count: None,
         short_description: "",
       )),
       Channel(ChannelItem(
@@ -364,6 +381,7 @@ SearchResult(
         ],
         verification: none,
         subscriber_count: Some(81700),
+        video_count: None,
         short_description: "",
       )),
       Channel(ChannelItem(
@@ -384,6 +402,7 @@ SearchResult(
         ],
         verification: none,
         subscriber_count: Some(53000),
+        video_count: None,
         short_description: "Welcome to my channel - Helios Music. I created this channel to help people have the most relaxing, refreshing and comfortable\u{a0}...",
       )),
       Channel(ChannelItem(
@@ -404,6 +423,7 @@ SearchResult(
         ],
         verification: none,
         subscriber_count: Some(129000),
+        video_count: None,
         short_description: "Music On (UNOFFICIAL CHANNEL)",
       )),
     ],

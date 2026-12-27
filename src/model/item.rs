@@ -146,6 +146,10 @@ pub struct ChannelItem {
     ///
     /// [`None`] if hidden by the owner or not present.
     pub subscriber_count: Option<u64>,
+    /// Number of videos
+    ///
+    /// [`None`] if YouTube does not state it, as in the layout with a handle.
+    pub video_count: Option<u64>,
     /// Abbreviated channel description
     pub short_description: String,
 }
