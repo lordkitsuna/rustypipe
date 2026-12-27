@@ -280,7 +280,7 @@ impl DownloadQuery {
             album_name: self.video.album_name.to_owned(),
             track_nr: self.video.track_nr,
         };
-        let output_path = self.dest.get_dest_path(&pv).with_extension(extension);
+        let output_path = self.dest.output_path(&pv, extension);
 
         if output_path.exists() {
             return Err(DownloadError::Exists(output_path));
@@ -396,14 +396,13 @@ impl DownloadQuery {
         if self.video.name.is_none() {
             return Ok(());
         }
-        let path = self.dest.get_dest_path(&self.video);
         let extensions = if filter.is_video_none() {
             vec!["m4a", "opus"]
         } else {
             vec![video_format.extension()]
         };
         for extension in extensions {
-            let path = path.with_extension(extension);
+            let path = self.dest.output_path(&self.video, extension);
             if path.is_file() {
                 return Err(DownloadError::Exists(path));
             }
