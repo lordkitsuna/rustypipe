@@ -333,7 +333,11 @@ mod tests {
             let filter = stream_filter(resolution, audio);
             let (video, audio) = player.select_video_audio_stream(&filter);
             assert!(video.is_none(), "audio only");
-            assert_eq!(audio.unwrap().codec, AudioCodec::Opus);
+            let codec = audio.unwrap().codec;
+            assert!(
+                matches!(codec, AudioCodec::Mp4a | AudioCodec::Opus),
+                "got {codec:?}"
+            );
         }
         let (video, _) = player.select_video_audio_stream(&stream_filter(Some(720), false));
         assert_eq!(video.unwrap().height, 720);

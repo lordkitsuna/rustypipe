@@ -487,10 +487,8 @@ mod tests {
         let numbers = |n: &[(&str, u64)]| -> BTreeMap<String, u64> {
             n.iter().map(|(txt, n)| ((*txt).to_owned(), *n)).collect()
         };
-        let mut samples = CollectedNumbers::from([(
-            Language::Is,
-            numbers(&[("1 áhorf", 1), ("Eitt vídeó", 1)]),
-        )]);
+        let mut samples =
+            CollectedNumbers::from([(Language::Is, numbers(&[("1 áhorf", 1), ("Eitt vídeó", 1)]))]);
         let collected = CollectedNumbers::from([
             (Language::Is, numbers(&[("2 áhorf", 2)])),
             (Language::De, numbers(&[("3 Aufrufe", 3)])),

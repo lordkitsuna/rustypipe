@@ -107,7 +107,10 @@ mod tests {
 
     #[rstest]
     #[case("https://example.com/?page", "https://example.com/?page")]
-    #[case("https://example.com/?a=b%20c&d=e:f", "https://example.com/?a=b%20c&d=e:f")]
+    #[case(
+        "https://example.com/?a=b%20c&d=e:f",
+        "https://example.com/?a=b%20c&d=e:f"
+    )]
     #[case("https://example.com/?page&utm_source=x", "https://example.com/?page")]
     #[case("https://example.com/?utm_source=x#top", "https://example.com/#top")]
     fn sanitized_urls_keep_their_parameters(#[case] url: &str, #[case] expected: &str) {

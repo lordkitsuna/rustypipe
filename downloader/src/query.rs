@@ -483,7 +483,7 @@ fn stream_path(
     size: Option<u64>,
     extension: &str,
 ) -> PathBuf {
-    let id = filenamify::filenamify(video_id.to_owned());
+    let id = filenamify::filenamify(video_id);
     let size = size.map(|size| format!("-{size}")).unwrap_or_default();
     output.with_extension(format!("{id}.{stream}{size}{extension}"))
 }

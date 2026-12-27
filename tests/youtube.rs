@@ -3182,7 +3182,10 @@ async fn all_send_and_sync() {
     send_and_sync(rp.query().get_po_token(""));
     send_and_sync(rp.query().get_visitor_data(false));
     send_and_sync(rp.query().get_watch(""));
-    send_and_sync(rp.query().get_watch_from_link("", &rustypipe::model::WatchLink::default()));
+    send_and_sync(
+        rp.query()
+            .get_watch_from_link("", &rustypipe::model::WatchLink::default()),
+    );
     send_and_sync(rp.query().music_album(""));
     send_and_sync(rp.query().music_artist("", false));
     send_and_sync(rp.query().music_artist_albums("", None, None));

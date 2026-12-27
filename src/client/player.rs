@@ -1235,8 +1235,7 @@ mod sabr_tests {
             value["streamingData"]["initialAuthorizedDrmTrackTypes"] =
                 serde_json::json!(["DRM_TRACK_TYPE_AUDIO", "DRM_TRACK_TYPE_NEW"]);
             value["heartbeatParams"] = serde_json::json!({"drmSessionId": "session"});
-            value["playerConfig"]["webDrmConfig"] =
-                serde_json::json!({"widevineServiceCert": "!"});
+            value["playerConfig"]["webDrmConfig"] = serde_json::json!({"widevineServiceCert": "!"});
         });
         let drm = map_res.c.drm.expect("the DRM data is complete");
         assert_eq!(drm.authorized_track_types.len(), 1);
@@ -1478,9 +1477,7 @@ mod tests {
         );
     }
 
-    fn map_license(
-        answer: serde_json::Value,
-    ) -> Result<MapResult<DrmLicense>, ExtractionError> {
+    fn map_license(answer: serde_json::Value) -> Result<MapResult<DrmLicense>, ExtractionError> {
         serde_json::from_value::<response::DrmLicense>(answer)
             .expect("the answer is readable")
             .map_response(&MapRespCtx::test("dQw4w9WgXcQ"))
@@ -1489,8 +1486,7 @@ mod tests {
     #[test]
     fn refused_licenses_name_the_status() {
         let error = map_license(serde_json::json!({"status": "LICENSE_STATUS_REFUSED"}))
-            .err()
-            .expect("there is no license");
+            .expect_err("there is no license");
         assert!(
             error.to_string().contains("LICENSE_STATUS_REFUSED"),
             "{error}"
@@ -1673,8 +1669,7 @@ mod tests {
         let mut mapper = StreamsMapper::new(None, None).unwrap();
         let error = mapper
             .map_url(url, signature_cipher)
-            .err()
-            .expect("neither can be mapped without a deobfuscator");
+            .expect_err("neither can be mapped without a deobfuscator");
         assert!(
             !error.to_string().contains("SECRET"),
             "signed values in `{error}`"

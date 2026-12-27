@@ -408,7 +408,11 @@ mod tests {
             .build()
             .unwrap();
         for (link, id, start_time) in [
-            ("www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m", "dQw4w9WgXcQ", 60),
+            (
+                "www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m",
+                "dQw4w9WgXcQ",
+                60,
+            ),
             ("youtu.be/dQw4w9WgXcQ?t=60", "dQw4w9WgXcQ", 60),
             ("www.youtube.com/shorts/4rV-HcEqBCk", "4rV-HcEqBCk", 0),
             ("youtube.com/live/dQw4w9WgXcQ?t=60", "dQw4w9WgXcQ", 60),
