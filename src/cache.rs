@@ -15,9 +15,12 @@
 //! RustyPipe already comes with the [`FileStorage`] implementation which stores
 //! the cache as a JSON file.
 
-use std::fs::File;
-use std::io::Write;
+use std::ffi::OsString;
+use std::fs::{self, File, OpenOptions};
+use std::io::{Error, Write};
 use std::path::{Path, PathBuf};
+use std::process;
+use std::sync::Mutex;
 
 use tracing::error;
 
@@ -44,8 +47,13 @@ pub trait CacheStorage: Sync + Send {
 
 /// [`CacheStorage`] implementation that writes the cache to a JSON file
 /// at the given location.
+///
+/// The cache holds the login, so on Unix only the user running RustyPipe can
+/// read the file.
 pub struct FileStorage {
     path: PathBuf,
+    /// Held while writing: two writes at the same time would mix their data
+    write_lock: Mutex<()>,
 }
 
 impl FileStorage {
@@ -53,6 +61,7 @@ impl FileStorage {
     pub fn new<P: AsRef<Path>>(path: P) -> Self {
         Self {
             path: path.as_ref().to_path_buf(),
+            write_lock: Mutex::new(()),
         }
     }
 }
@@ -61,33 +70,73 @@ impl Default for FileStorage {
     fn default() -> Self {
         Self {
             path: Path::new(DEFAULT_CACHE_FILE).into(),
+            write_lock: Mutex::new(()),
         }
     }
 }
 
+/// Create or empty a file that only its owner can read
+fn create_private(path: &Path) -> Result<File, Error> {
+    let mut options = OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let file = options.open(path)?;
+    // The mode above only counts for a new file
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
+    }
+    Ok(file)
+}
+
+/// Write `data` to a temporary file and put it in place of `path`, so that a
+/// crash or a full disk leaves the old cache instead of a cut-off one
+fn replace_file(path: &Path, data: &str) -> Result<(), Error> {
+    // Follow a symbolic link instead of replacing it
+    let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let mut temp_name = OsString::from(&target);
+    temp_name.push(format!(".{}.tmp", process::id()));
+    let temp_path = PathBuf::from(temp_name);
+
+    let Ok(mut temp_file) = create_private(&temp_path) else {
+        // No new files allowed in the folder
+        return write_in_place(path, data);
+    };
+    let written = temp_file.write_all(data.as_bytes());
+    drop(temp_file);
+    let res = written.and_then(|()| {
+        // A file that is mounted on its own (e.g. into a container) cannot be
+        // replaced
+        fs::rename(&temp_path, &target).or_else(|_| write_in_place(path, data))
+    });
+    // Fails after a successful rename, as the file is gone then
+    let _ = fs::remove_file(&temp_path);
+    res
+}
+
+fn write_in_place(path: &Path, data: &str) -> Result<(), Error> {
+    create_private(path)?.write_all(data.as_bytes())
+}
+
 impl CacheStorage for FileStorage {
     fn write(&self, data: &str) {
-        fn _write(path: &Path, data: &str) -> Result<(), std::io::Error> {
-            let mut f = File::create(path)?;
-            // Set cache file permissions to 0600 on Unix-based systems
-            #[cfg(target_family = "unix")]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                let metadata = f.metadata()?;
-                let mut permissions = metadata.permissions();
-                permissions.set_mode(0o600);
-                std::fs::set_permissions(path, permissions)?;
-            }
-            f.write_all(data.as_bytes())
-        }
+        let _guard = self
+            .write_lock
+            .lock()
+            .expect("writing the cache file does not panic");
 
-        _write(&self.path, data).unwrap_or_else(|e| {
+        if let Err(e) = replace_file(&self.path, data) {
             error!(
                 "Could not write cache to file `{}`. Error: {}",
                 self.path.to_string_lossy(),
                 e
             );
-        });
+        }
     }
 
     fn read(&self) -> Option<String> {
@@ -95,7 +144,7 @@ impl CacheStorage for FileStorage {
             return None;
         }
 
-        match std::fs::read_to_string(&self.path) {
+        match fs::read_to_string(&self.path) {
             Ok(data) => Some(data),
             Err(e) => {
                 error!(
@@ -106,5 +155,45 @@ impl CacheStorage for FileStorage {
                 None
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::env;
+
+    use super::*;
+
+    #[test]
+    fn cache_file_is_replaced_and_private() {
+        let root = env::temp_dir().join(format!("rustypipe-test-cache-{}", process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let path = root.join("cache.json");
+        fs::write(&path, "a longer old cache").unwrap();
+        // Still names the old file after it was replaced
+        let old_link = root.join("old.json");
+        fs::hard_link(&path, &old_link).unwrap();
+
+        let storage = FileStorage::new(&path);
+        storage.write("new cache");
+        assert_eq!(storage.read().as_deref(), Some("new cache"));
+        assert_eq!(
+            fs::read_to_string(&old_link).unwrap(),
+            "a longer old cache",
+            "the old file is replaced, not overwritten"
+        );
+        assert_eq!(
+            fs::read_dir(&root).unwrap().count(),
+            2,
+            "no temporary file is left"
+        );
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&path).unwrap().permissions().mode();
+            assert_eq!(mode & 0o777, 0o600, "only the owner can read the cache");
+        }
+        fs::remove_dir_all(&root).unwrap();
     }
 }
