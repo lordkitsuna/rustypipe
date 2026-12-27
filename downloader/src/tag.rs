@@ -22,7 +22,27 @@ const YMD_FORMAT: &[time::format_description::FormatItem] =
     time::macros::format_description!("[year]-[month]-[day]");
 
 impl DownloadQuery {
-    pub(crate) async fn apply_audio_tags(
+    /// Fetch the metadata of a track and write it to its audio file
+    pub(crate) async fn tag_audio_file(
+        &self,
+        file: &Path,
+        details: Option<VideoDetails>,
+        player_details: &VideoPlayerDetails,
+        track_nr: Option<u16>,
+    ) -> Result<()> {
+        let q = self.dl.i.rp.query();
+        let (details, track) = match details {
+            Some(d) => (d, q.music_details(&self.video.id).await?),
+            None => tokio::try_join!(
+                q.video_details(&self.video.id),
+                q.music_details(&self.video.id)
+            )?,
+        };
+        self.apply_audio_tags(file, details, player_details, track.track, track_nr)
+            .await
+    }
+
+    async fn apply_audio_tags(
         &self,
         file: &Path,
         details: VideoDetails,

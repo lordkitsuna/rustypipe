@@ -286,20 +286,21 @@ impl DownloadQuery {
             return Err(DownloadError::Exists(output_path));
         }
         if let Some(parent) = output_path.parent() {
-            std::fs::create_dir_all(parent)?;
+            fs::create_dir_all(parent).await?;
         }
 
+        // The itag keeps a retry that gets another stream from resuming the wrong file
         let mut downloads: Vec<StreamDownload> = Vec::new();
 
         if let Some(v) = video {
             downloads.push(StreamDownload {
-                file: output_path.with_extension(format!("video{}", v.format.extension())),
+                file: output_path.with_extension(format!("video{}{}", v.itag, v.format.extension())),
                 url: v.url.clone(),
             });
         }
         if let Some(a) = audio {
             downloads.push(StreamDownload {
-                file: output_path.with_extension(format!("audio{}", a.format.extension())),
+                file: output_path.with_extension(format!("audio{}{}", a.itag, a.format.extension())),
                 url: a.url.clone(),
             });
         }
@@ -342,39 +343,44 @@ impl DownloadQuery {
             pb.enable_steady_tick(Duration::from_millis(500));
         }
 
-        convert::convert_streams(&downloads, &output_path, &self.dl.i.ffmpeg, &name).await?;
+        // The output gets its name when it is complete. An unfinished one would count as
+        // already downloaded the next time.
+        let unfinished_path = output_path.with_extension(format!("part.{extension}"));
+        let finished = async {
+            convert::convert_streams(&downloads, &unfinished_path, &self.dl.i.ffmpeg, &name)
+                .await?;
 
-        // Tag audio file
-        #[cfg(feature = "audiotag")]
-        if self.dl.i.audio_tag && video.is_none() && matches!(extension, "m4a" | "opus") {
-            let (details, track) = match details {
-                Some(d) => (d, self.dl.i.rp.query().music_details(&self.video.id).await?),
-                None => {
-                    let q = self.dl.i.rp.query();
-                    tokio::try_join!(
-                        q.video_details(&self.video.id),
-                        q.music_details(&self.video.id)
-                    )?
-                }
-            };
-            self.apply_audio_tags(
-                &output_path,
-                details,
-                &player_data.details,
-                track.track,
-                pv.track_nr,
-            )
-            .await?;
+            #[cfg(feature = "audiotag")]
+            if self.dl.i.audio_tag && video.is_none() && matches!(extension, "m4a" | "opus") {
+                self.tag_audio_file(
+                    &unfinished_path,
+                    details,
+                    &player_data.details,
+                    self.video.track_nr,
+                )
+                .await?;
+            }
+
+            fs::rename(&unfinished_path, &output_path).await?;
+            Ok::<(), DownloadError>(())
         }
+        .await;
 
         #[cfg(feature = "indicatif")]
         if let Some(pb) = pb {
             pb.disable_steady_tick();
         }
+        if let Err(e) = finished {
+            // The next attempt overwrites the file if it cannot be removed
+            _ = fs::remove_file(&unfinished_path).await;
+            return Err(e);
+        }
 
         // Delete original files
         for d in &downloads {
-            fs::remove_file(&d.file).await?;
+            if let Err(e) = fs::remove_file(&d.file).await {
+                tracing::warn!("could not remove {}: {e}", d.file.display());
+            }
         }
 
         #[cfg(feature = "indicatif")]
