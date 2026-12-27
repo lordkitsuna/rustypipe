@@ -3,7 +3,7 @@
 use owo_colors::OwoColorize;
 use rustypipe::client::RustyPipe;
 
-use crate::args::{Format, HistoryArgs, SubscriptionsArgs};
+use crate::args::{Format, HistoryArgs, SubscriptionFormat, SubscriptionsArgs};
 use crate::output::{
     fmt_print_entities, fmt_print_subscriptions, fmt_print_tracks, print_artists, print_data,
     print_duration, print_entity,
@@ -81,6 +81,14 @@ pub async fn subscriptions(rp: &RustyPipe, args: SubscriptionsArgs) -> anyhow::R
         music,
         feed,
     } = args;
+    if feed
+        && matches!(
+            format,
+            Some(SubscriptionFormat::Newpipe | SubscriptionFormat::Opml)
+        )
+    {
+        anyhow::bail!("the feed has videos, it can only be printed as json or yaml");
+    }
     if music {
         let mut subscriptions = rp.query().music_saved_artists().await?;
         subscriptions.extend_limit(rp.query(), limit).await?;

@@ -117,10 +117,14 @@ fn parse_duration_txt(
         None => {
             let separator = txt.find([',', 'و']).context("only 1 part")?;
             let (minutes_txt, seconds_txt) = txt.split_at(separator);
-            // The number of minutes is passed as seconds, so the minute words learned here
-            // contradict the other samples and are left out of the result
-            parse_duration_txt(words, lang, by_char, minutes_txt, m)?;
-            parse_duration_txt(words, lang, by_char, seconds_txt, s)?;
+            let segment = |txt: &str| {
+                split_duration_txt(txt, matches!(lang, Language::Si | Language::Sw))
+                    .into_iter()
+                    .next()
+                    .context("empty part")
+            };
+            add_segment(words, by_char, &segment(minutes_txt)?, m, TimeUnit::Minute)?;
+            add_segment(words, by_char, &segment(seconds_txt)?, s, TimeUnit::Second)?;
         }
     }
 
@@ -313,6 +317,20 @@ mod tests {
         assert_eq!(words["minute"], minute);
         assert_eq!(words["minutes"], minute);
         assert_eq!(words["seconds"].map(|val| val.unit), Some(TimeUnit::Second));
+    }
+
+    /// Arabic has words for "one" and "two" of a unit, without a number
+    #[test]
+    fn minutes_without_a_number() {
+        let mut words = DurationWords::new();
+        parse_duration_txt(&mut words, Language::Ar, false, "دقيقتان، و5 ثوانٍ", 125).unwrap();
+        assert_eq!(
+            words["دقيقتان،"],
+            Some(TimeAgo {
+                n: 2,
+                unit: TimeUnit::Minute
+            })
+        );
     }
 
     #[derive(Debug, Clone, Copy, Hash, PartialEq, Eq, PartialOrd, Ord)]
