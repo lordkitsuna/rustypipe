@@ -521,6 +521,8 @@ pub(crate) struct MusicListMapper {
     pub album_type: AlbumType,
     artist_page: bool,
     search_suggestion: bool,
+    /// The subtitle starts with the kind of the item ("Song", "Video")
+    labelled: bool,
     items: Vec<MusicItem>,
     warnings: Vec<String>,
     pub ctoken: Option<String>,
@@ -543,6 +545,7 @@ impl MusicListMapper {
             album_type: AlbumType::Single,
             artist_page: false,
             search_suggestion: false,
+            labelled: false,
             items: Vec::new(),
             warnings: Vec::new(),
             ctoken: None,
@@ -755,7 +758,8 @@ impl MusicListMapper {
                         }
                     } else {
                         // Skip first part (track type)
-                        if subtitle_parts.len() > 3
+                        if self.labelled
+                            || subtitle_parts.len() > 3
                             || (vtype == MusicVideoType::Video && subtitle_parts.len() == 2)
                         {
                             subtitle_parts.next();
@@ -1319,6 +1323,16 @@ impl MusicListMapper {
                 None
             }
         }
+    }
+
+    /// Add a result of the mixed search page. Its subtitle always starts with
+    /// the kind of the item and may lack album and duration.
+    pub fn add_labelled_item(&mut self, item: ListMusicItem) -> Option<MusicItemType> {
+        self.labelled = true;
+        let item_type =
+            self.add_response_item(MusicResponseItem::MusicResponsiveListItemRenderer(item));
+        self.labelled = false;
+        item_type
     }
 
     pub fn add_warnings(&mut self, warnings: &mut Vec<String>) {

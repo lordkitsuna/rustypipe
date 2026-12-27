@@ -3,7 +3,7 @@ use std::fmt::Debug;
 
 use serde::Serialize;
 
-use crate::client::response::music_item::{MusicListMapper, MusicResponseItem};
+use crate::client::response::music_item::MusicListMapper;
 use crate::client::response::music_search::ItemSectionItem;
 use crate::error::{Error, ExtractionError};
 use crate::model::paginator::{ContinuationEndpoint, Paginator};
@@ -189,9 +189,7 @@ impl<T: FromYtItem> MapResponse<MusicSearchResult<T>> for response::MusicSearch 
                                 corrected_query = Some(corrected.corrected_query);
                             }
                             ItemSectionItem::MusicResponsiveListItemRenderer(item) => {
-                                mapper.add_response_item(
-                                    MusicResponseItem::MusicResponsiveListItemRenderer(*item),
-                                );
+                                mapper.add_labelled_item(*item);
                             }
                             ItemSectionItem::None => {}
                         }
@@ -297,43 +295,40 @@ mod tests {
         insta::assert_ron_snapshot!(format!("map_music_search_main_{name}"), map_res.c);
     }
 
-    /// The main page of 2026-12-27 has a section for each result, not shelves
+    /// One result of each kind from the mixed search page of 2026-12-27, where
+    /// each has a section of its own
     #[test]
-    fn main_search_reads_results_in_sections_of_their_own() {
-        let json_path = path!(*TESTFILES / "music_search" / "main_default.json");
+    fn main_search_reads_labelled_results_in_sections_of_their_own() {
+        let json_path = path!(*TESTFILES / "music_search" / "labelled_rows.json");
         let json_file = File::open(json_path).unwrap();
-        let mut page: serde_json::Value =
+        let rows: Vec<serde_json::Value> =
             serde_json::from_reader(BufReader::new(json_file)).unwrap();
-        let map = |page: serde_json::Value| -> MusicSearchResult<MusicItem> {
-            let search: response::MusicSearch = serde_json::from_value(page).unwrap();
-            search.map_response(&MapRespCtx::test("")).unwrap().c
-        };
-        let expected = map(page.clone()).items.items;
-
-        let sections = page
-            .pointer_mut(
-                "/contents/tabbedSearchResultsRenderer/tabs/0/tabRenderer/content/sectionListRenderer/contents",
-            )
-            .and_then(serde_json::Value::as_array_mut)
-            .unwrap();
-        *sections = std::mem::take(sections)
+        let sections: Vec<_> = rows
             .into_iter()
-            .flat_map(
-                |section| match section.pointer("/musicShelfRenderer/contents") {
-                    Some(serde_json::Value::Array(items)) => items
-                        .iter()
-                        .map(
-                            |item| serde_json::json!({"itemSectionRenderer": {"contents": [item]}}),
-                        )
-                        .collect(),
-                    _ => vec![section],
-                },
-            )
+            .map(|row| serde_json::json!({"itemSectionRenderer": {"contents": [row]}}))
             .collect();
+        let search: response::MusicSearch = serde_json::from_value(serde_json::json!({
+            "contents": {"tabbedSearchResultsRenderer": {"tabs": [{"tabRenderer": {
+                "content": {"sectionListRenderer": {"contents": sections}}
+            }}]}}
+        }))
+        .unwrap();
+        let map_res: MapResult<MusicSearchResult<MusicItem>> =
+            search.map_response(&MapRespCtx::test("")).unwrap();
 
-        let items = map(page).items.items;
-        assert!(items.len() > 10, "got {} items", items.len());
-        assert_eq!(items, expected);
+        assert!(map_res.warnings.is_empty(), "got {:?}", map_res.warnings);
+        let items = map_res.c.items.items;
+        let [MusicItem::Track(song), MusicItem::Track(video), MusicItem::Album(album), MusicItem::Artist(_), MusicItem::Playlist(_), MusicItem::Track(_)] =
+            items.as_slice()
+        else {
+            panic!("got {items:#?}");
+        };
+        for artists in [&song.artists, &video.artists, &album.artists] {
+            assert_eq!(artists.len(), 1);
+            assert_eq!(artists[0].name, "Namika");
+        }
+        assert_eq!(song.view_count, Some(166_000_000));
+        assert_eq!(video.view_count, Some(119_000_000));
     }
 
     #[rstest]

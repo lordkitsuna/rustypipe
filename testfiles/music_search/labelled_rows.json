@@ -1,0 +1,476 @@
+[
+ {
+  "musicResponsiveListItemRenderer": {
+   "overlay": {
+    "musicItemThumbnailOverlayRenderer": {
+     "content": {
+      "musicPlayButtonRenderer": {
+       "playNavigationEndpoint": {
+        "watchEndpoint": {
+         "videoId": "6485PhOtHzY",
+         "watchEndpointMusicSupportedConfigs": {
+          "watchEndpointMusicConfig": {
+           "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+          }
+         }
+        }
+       },
+       "activeScaleFactor": 1,
+       "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+       "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+      }
+     }
+    }
+   },
+   "flexColumns": [
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Lieblingsmensch",
+         "navigationEndpoint": {
+          "watchEndpoint": {
+           "videoId": "6485PhOtHzY",
+           "watchEndpointMusicSupportedConfigs": {
+            "watchEndpointMusicConfig": {
+             "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    },
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Song"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Namika",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCIh4j8fXWf2U0ro0qnGU8Mg",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    },
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "166M plays"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    }
+   ],
+   "playlistItemData": {
+    "videoId": "6485PhOtHzY"
+   },
+   "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+   "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+  }
+ },
+ {
+  "musicResponsiveListItemRenderer": {
+   "overlay": {
+    "musicItemThumbnailOverlayRenderer": {
+     "content": {
+      "musicPlayButtonRenderer": {
+       "playNavigationEndpoint": {
+        "watchEndpoint": {
+         "videoId": "Cz1rJtlGHVs",
+         "watchEndpointMusicSupportedConfigs": {
+          "watchEndpointMusicConfig": {
+           "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+          }
+         }
+        }
+       },
+       "activeScaleFactor": 1,
+       "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+       "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+      }
+     }
+    }
+   },
+   "flexColumns": [
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Je ne parle pas français (Beatgees Remix) (feat. BLACK M)",
+         "navigationEndpoint": {
+          "watchEndpoint": {
+           "videoId": "Cz1rJtlGHVs",
+           "watchEndpointMusicSupportedConfigs": {
+            "watchEndpointMusicConfig": {
+             "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    },
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Video"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Namika",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCIh4j8fXWf2U0ro0qnGU8Mg",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "119M views"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    }
+   ],
+   "playlistItemData": {
+    "videoId": "Cz1rJtlGHVs"
+   },
+   "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+   "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+  }
+ },
+ {
+  "musicResponsiveListItemRenderer": {
+   "overlay": {
+    "musicItemThumbnailOverlayRenderer": {
+     "content": {
+      "musicPlayButtonRenderer": {
+       "playNavigationEndpoint": {
+        "watchPlaylistEndpoint": {}
+       },
+       "activeScaleFactor": 1,
+       "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+       "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+      }
+     }
+    }
+   },
+   "flexColumns": [
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Lieblingsmensch"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    },
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "EP"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Namika",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCIh4j8fXWf2U0ro0qnGU8Mg",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "2015"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    }
+   ],
+   "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+   "navigationEndpoint": {
+    "browseEndpoint": {
+     "browseId": "MPREb_V5f8YfHKp2j",
+     "browseEndpointContextSupportedConfigs": {
+      "browseEndpointContextMusicConfig": {
+       "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+      }
+     }
+    }
+   },
+   "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+  }
+ },
+ {
+  "musicResponsiveListItemRenderer": {
+   "flexColumns": [
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Namika"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    },
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Artist"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "832K monthly audience"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    }
+   ],
+   "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+   "navigationEndpoint": {
+    "browseEndpoint": {
+     "browseId": "UCIh4j8fXWf2U0ro0qnGU8Mg",
+     "browseEndpointContextSupportedConfigs": {
+      "browseEndpointContextMusicConfig": {
+       "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+      }
+     }
+    }
+   },
+   "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+  }
+ },
+ {
+  "musicResponsiveListItemRenderer": {
+   "overlay": {
+    "musicItemThumbnailOverlayRenderer": {
+     "content": {
+      "musicPlayButtonRenderer": {
+       "playNavigationEndpoint": {
+        "watchPlaylistEndpoint": {}
+       },
+       "activeScaleFactor": 1,
+       "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+       "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+      }
+     }
+    }
+   },
+   "flexColumns": [
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "NAMIKA | Alle Musikvideos"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    },
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Playlist"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Namika",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCRrLWhcrm7jrOMiuU0HmNRA",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "655K views"
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    }
+   ],
+   "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+   "navigationEndpoint": {
+    "browseEndpoint": {
+     "browseId": "VLPLAVj0lYK1X_CjfLhg4tvRWSHA_c4mnH2m",
+     "browseEndpointContextSupportedConfigs": {
+      "browseEndpointContextMusicConfig": {
+       "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+      }
+     }
+    }
+   },
+   "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+  }
+ },
+ {
+  "musicResponsiveListItemRenderer": {
+   "overlay": {
+    "musicItemThumbnailOverlayRenderer": {
+     "content": {
+      "musicPlayButtonRenderer": {
+       "playNavigationEndpoint": {
+        "watchEndpoint": {
+         "videoId": "f_P-d2nSg0Q",
+         "watchEndpointMusicSupportedConfigs": {
+          "watchEndpointMusicConfig": {
+           "musicVideoType": "MUSIC_VIDEO_TYPE_PODCAST_EPISODE"
+          }
+         }
+        }
+       },
+       "activeScaleFactor": 1,
+       "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+       "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+      }
+     }
+    }
+   },
+   "flexColumns": [
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "NAMIKA im Liedergut Interview",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "MPEDf_P-d2nSg0Q",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_NON_MUSIC_AUDIO_TRACK_PAGE"
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    },
+    {
+     "musicResponsiveListItemFlexColumnRenderer": {
+      "text": {
+       "runs": [
+        {
+         "text": "Episode"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Aug 4, 2022"
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "INTERVIEWS",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "MPSPPLBTLf_jzHakVS_3f2WQaQsRJ45gcNoC6W",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PODCAST_SHOW_DETAIL_PAGE"
+            }
+           }
+          }
+         }
+        }
+       ]
+      },
+      "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH"
+     }
+    }
+   ],
+   "playlistItemData": {
+    "videoId": "f_P-d2nSg0Q"
+   },
+   "flexColumnDisplayStyle": "MUSIC_RESPONSIVE_LIST_ITEM_FLEX_COLUMN_DISPLAY_STYLE_TWO_LINE_STACK",
+   "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_TALL"
+  }
+ }
+]
