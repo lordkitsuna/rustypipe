@@ -17,7 +17,7 @@
 
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
-use std::io::{Error, Write};
+use std::io::{Error, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -146,12 +146,10 @@ impl CacheStorage for FileStorage {
     }
 
     fn read(&self) -> Option<String> {
-        if !self.path.exists() {
-            return None;
-        }
-
         match fs::read_to_string(&self.path) {
             Ok(data) => Some(data),
+            // Nothing was stored yet
+            Err(e) if e.kind() == ErrorKind::NotFound => None,
             Err(e) => {
                 error!(
                     "Could not load cache from file `{}`. Error: {}",
@@ -168,7 +166,27 @@ impl CacheStorage for FileStorage {
 mod tests {
     use std::{env, process};
 
+    use tracing_test::traced_test;
+
     use super::*;
+
+    /// The login is gone then, and nothing else says why
+    #[test]
+    #[traced_test]
+    fn a_cache_that_cannot_be_reached_is_logged() {
+        let root = env::temp_dir().join(format!("rustypipe-test-cache-read-{}", process::id()));
+        fs::create_dir_all(&root).unwrap();
+        assert_eq!(FileStorage::new(root.join("missing.json")).read(), None);
+        assert!(!logs_contain("Could not load cache"), "no cache yet");
+
+        // Below a file instead of a folder. A folder without permission is alike,
+        // but not for root.
+        let file = root.join("file");
+        fs::write(&file, "").unwrap();
+        assert_eq!(FileStorage::new(file.join("cache.json")).read(), None);
+        assert!(logs_contain("Could not load cache"));
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     /// Another user of a shared folder must not be able to choose the file that is
     /// emptied and filled with the login
