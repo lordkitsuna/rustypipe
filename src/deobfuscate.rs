@@ -250,8 +250,9 @@ const EJS_MAX_STACK_BYTES: usize = 16 * 1024 * 1024;
 /// Native stack of the thread that runs the solver (must exceed the
 /// QuickJS budget above).
 const EJS_THREAD_STACK_BYTES: usize = 32 * 1024 * 1024;
-/// Memory limit of each engine. The solver holds the syntax tree of the whole
-/// player; the limit is far above that and only stops a runaway script.
+/// Memory limit of each engine, to stop a runaway script. The solver holds the
+/// syntax tree of the whole player; its real need has not been measured, so
+/// this is deliberately generous.
 const MAX_MEMORY_BYTES: usize = 2 * 1024 * 1024 * 1024;
 /// Longest run of the solver (normally a few seconds)
 const SOLVE_TIME_LIMIT: Duration = Duration::from_secs(120);
