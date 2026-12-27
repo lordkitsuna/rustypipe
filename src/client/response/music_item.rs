@@ -1149,7 +1149,19 @@ impl MusicListMapper {
                     }));
                     Ok(Some(MusicItemType::Playlist))
                 }
-                MusicPageType::None | MusicPageType::User => Ok(None),
+                MusicPageType::User => {
+                    let handle = map_channel_handle(subtitle_p2.as_ref())
+                        .or_else(|| map_channel_handle(subtitle_p1.as_ref()));
+
+                    self.items.push(MusicItem::User(UserItem {
+                        id: music_page.id,
+                        name: item.title,
+                        handle,
+                        avatar: item.thumbnail_renderer.into(),
+                    }));
+                    Ok(Some(MusicItemType::User))
+                }
+                MusicPageType::None => Ok(None),
             },
             None => Err("could not determine item type".to_owned()),
         }
@@ -1796,6 +1808,24 @@ mod tests {
                 .first_str(),
             "Title"
         );
+    }
+
+    #[test]
+    fn user_tiles() {
+        let items = map_items(
+            MusicListMapper::new(Language::En),
+            serde_json::json!([{"musicTwoRowItemRenderer": {
+                "title": {"simpleText": "Name"},
+                "subtitle": {"runs": [{"text": "@handle"}]},
+                "navigationEndpoint":
+                    browse("UCIekuFeMaV78xYfvpmoCnPg", "MUSIC_PAGE_TYPE_USER_CHANNEL")
+            }}]),
+        );
+        let [MusicItem::User(user)] = items.as_slice() else {
+            panic!("got {items:?}");
+        };
+        assert_eq!(user.name, "Name");
+        assert_eq!(user.handle.as_deref(), Some("@handle"));
     }
 
     #[test]
