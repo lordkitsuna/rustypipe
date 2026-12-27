@@ -1562,7 +1562,8 @@ mod tests {
             map_res.warnings
         );
         insta::assert_ron_snapshot!(format!("map_player_data_{name}"), map_res.c, {
-            ".valid_until" => "[date]"
+            ".valid_until" => "[date]",
+            ".playback_tracking.cpn" => "[random]",
         });
     }
 
