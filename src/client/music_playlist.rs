@@ -74,7 +74,10 @@ impl RustyPipeQuery {
                 .last()
                 .and_then(|t| t.track_nr)
                 .unwrap_or_default();
-            if n_replaced > 0 || last_tn < album.track_count {
+            if n_replaced > 0
+                || last_tn < album.track_count
+                || album.tracks.len() < usize::from(album.track_count)
+            {
                 tracing::debug!(
                     "fetching album playlist ({} tracks, {} to replace)",
                     album.track_count,
@@ -86,6 +89,11 @@ impl RustyPipeQuery {
                     .extend_limit(&self, album.track_count.into())
                     .await?;
 
+                insert_omitted_tracks(
+                    &mut album.tracks,
+                    &playlist.tracks.items,
+                    album.track_count,
+                );
                 restore_replaced_tracks(&mut album.tracks, &playlist.tracks.items);
                 append_missing_tracks(&mut album.tracks, playlist.tracks.items);
             }
@@ -140,6 +148,38 @@ fn restore_replaced_tracks(album_tracks: &mut [TrackItem], playlist_tracks: &[Tr
             track.track_type = TrackType::Track;
             track.unavailable = original.unavailable;
         }
+    }
+}
+
+/// Put the tracks which the album page lists without an ID back in their place
+///
+/// These are unavailable tracks. The album's playlist has their IDs. Its positions are only the
+/// track numbers if it has as many tracks as the album.
+fn insert_omitted_tracks(
+    album_tracks: &mut Vec<TrackItem>,
+    playlist_tracks: &[TrackItem],
+    track_count: u16,
+) {
+    if playlist_tracks.len() != usize::from(track_count) {
+        return;
+    }
+    let album = album_tracks.first().and_then(|t| t.album.clone());
+
+    for (track_nr, track) in (1..=track_count).zip(playlist_tracks) {
+        if album_tracks
+            .iter()
+            .any(|t| t.track_nr == Some(track_nr) || t.id == track.id)
+        {
+            continue;
+        }
+        let mut track = track.clone();
+        track.album.clone_from(&album);
+        track.track_nr = Some(track_nr);
+        let position = album_tracks
+            .iter()
+            .position(|t| t.track_nr > Some(track_nr))
+            .unwrap_or(album_tracks.len());
+        album_tracks.insert(position, track);
     }
 }
 
@@ -573,6 +613,36 @@ mod tests {
         );
         assert_eq!(album[2].track_type, TrackType::Track);
         assert_eq!(album[4].track_type, TrackType::Video);
+    }
+
+    /// The recorded album page has 18 tracks, 6 of them without an ID
+    #[test]
+    fn insert_omitted_tracks_fills_gaps() {
+        let json_path = path!(*TESTFILES / "music_playlist" / "album_unavailable.json");
+        let json_file = File::open(json_path).unwrap();
+        let album: response::MusicPlaylist =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let map_res: MapResult<model::MusicAlbum> = album
+            .map_response(&MapRespCtx::test("MPREb_AzuWg8qAVVl"))
+            .unwrap();
+        let mut tracks = map_res.c.tracks;
+        assert_eq!(tracks.len(), 12);
+
+        let playlist: Vec<_> = (1..=18)
+            .map(|i| track(&format!("playlist{i}"), "Name", TrackType::Track, None))
+            .collect();
+
+        // The positions of a playlist of another length say nothing about the track numbers
+        insert_omitted_tracks(&mut tracks, &playlist[..17], 18);
+        assert_eq!(tracks.len(), 12);
+
+        insert_omitted_tracks(&mut tracks, &playlist, 18);
+        let numbers: Vec<_> = (1..=18).map(Some).collect();
+        assert_eq!(track_numbers(&tracks), numbers);
+        assert_eq!(tracks[3].id, "playlist4");
+        assert_eq!(tracks[4].id, "M_kVMsFaGYs");
+        assert_eq!(tracks[16].id, "playlist17");
+        assert_eq!(tracks[3].album, tracks[0].album);
     }
 
     #[test]
