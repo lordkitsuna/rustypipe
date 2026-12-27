@@ -19,10 +19,11 @@ use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Error, Write};
 use std::path::{Path, PathBuf};
-use std::process;
 use std::sync::Mutex;
 
 use tracing::error;
+
+use crate::util;
 
 pub(crate) const DEFAULT_CACHE_FILE: &str = "rustypipe_cache.json";
 
@@ -75,10 +76,8 @@ impl Default for FileStorage {
     }
 }
 
-/// Create or empty a file that only its owner can read
-fn create_private(path: &Path) -> Result<File, Error> {
-    let mut options = OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+/// Open a file with the given options that only its owner can read
+fn open_private(path: &Path, options: &mut OpenOptions) -> Result<File, Error> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;
@@ -100,10 +99,15 @@ fn replace_file(path: &Path, data: &str) -> Result<(), Error> {
     // Follow a symbolic link instead of replacing it
     let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let mut temp_name = OsString::from(&target);
-    temp_name.push(format!(".{}.tmp", process::id()));
+    // Nobody can guess the name, and processes in different containers, which may
+    // have the same ID, do not share it
+    temp_name.push(format!(".{}.tmp", util::random_uuid()));
     let temp_path = PathBuf::from(temp_name);
 
-    let Ok(mut temp_file) = create_private(&temp_path) else {
+    // `create_new` does not follow a symbolic link that someone else has put there
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    let Ok(mut temp_file) = open_private(&temp_path, &mut options) else {
         // No new files allowed in the folder
         return write_in_place(path, data);
     };
@@ -120,7 +124,9 @@ fn replace_file(path: &Path, data: &str) -> Result<(), Error> {
 }
 
 fn write_in_place(path: &Path, data: &str) -> Result<(), Error> {
-    create_private(path)?.write_all(data.as_bytes())
+    let mut options = OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    open_private(path, &mut options)?.write_all(data.as_bytes())
 }
 
 impl CacheStorage for FileStorage {
@@ -160,9 +166,35 @@ impl CacheStorage for FileStorage {
 
 #[cfg(test)]
 mod tests {
-    use std::env;
+    use std::{env, process};
 
     use super::*;
+
+    /// Another user of a shared folder must not be able to choose the file that is
+    /// emptied and filled with the login
+    #[cfg(unix)]
+    #[test]
+    fn a_link_with_a_guessed_temporary_name_is_not_followed() {
+        use std::os::unix::fs::symlink;
+
+        let root = env::temp_dir().join(format!("rustypipe-test-cache-link-{}", process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let path = root.join("cache.json");
+        let other_file = root.join("other");
+        fs::write(&other_file, "other data").unwrap();
+        let guessed = root.join(format!("cache.json.{}.tmp", process::id()));
+        symlink(&other_file, guessed).unwrap();
+
+        let storage = FileStorage::new(&path);
+        storage.write("new cache");
+        assert_eq!(fs::read_to_string(&other_file).unwrap(), "other data");
+        assert!(
+            !fs::symlink_metadata(&path).unwrap().is_symlink(),
+            "the cache is a file of its own"
+        );
+        assert_eq!(storage.read().as_deref(), Some("new cache"));
+        fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn cache_file_is_replaced_and_private() {
