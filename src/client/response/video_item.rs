@@ -909,7 +909,7 @@ impl<T> YouTubeListMapper<T> {
                     .iter()
                     .flat_map(|row| row.badges.iter())
                     .any(|badge| badge.badge_view_model.badge_style == "BADGE_MEMBERS_ONLY");
-                let mut rows = md.metadata.content_metadata_view_model.metadata_rows;
+                let mut rows = md.metadata.content_metadata_view_model.into_text_rows();
                 // On a channel's own Videos tab the
                 // lockup has only the "views · date" row (the channel is
                 // implicit). A single row whose first part is a count is that
@@ -1301,6 +1301,30 @@ mod tests {
         ]}]"#;
         assert!(!members_only(lockup_video(other)));
         assert!(!members_only(lockup_video("[]")));
+    }
+
+    /// On a channel's Videos tab the row with the badge is not a second text row
+    #[test]
+    fn lockup_badge_row_keeps_the_stats() {
+        for badge_row in [r#""metadataParts": [], "#, ""] {
+            let rows = format!(
+                r#"[
+                {{"metadataParts": [
+                    {{"text": {{"content": "1.2K views"}}}},
+                    {{"text": {{"content": "2 days ago"}}}}
+                ]}},
+                {{{badge_row}"badges": [
+                    {{"badgeViewModel": {{"badgeStyle": "BADGE_MEMBERS_ONLY"}}}}
+                ]}}
+            ]"#
+            );
+            let Some(YouTubeItem::Video(video)) = lockup_video(&rows) else {
+                panic!("not a video: {rows}");
+            };
+            assert!(video.is_members_only, "{rows}");
+            assert_eq!(video.view_count, Some(1200));
+            assert_eq!(video.publish_date_txt.as_deref(), Some("2 days ago"));
+        }
     }
 
     #[test]

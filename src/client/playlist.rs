@@ -149,7 +149,7 @@ impl MapResponse<Playlist> for response::Playlist {
                 }
                 response::playlist::Header::PageHeaderRenderer(content_renderer) => {
                     let h = content_renderer.content.page_header_view_model;
-                    let rows = h.metadata.content_metadata_view_model.metadata_rows;
+                    let rows = h.metadata.content_metadata_view_model.into_text_rows();
                     let n_videos_txt = rows
                         .get(1)
                         .and_then(|r| r.metadata_parts.get(1))

@@ -452,7 +452,7 @@ fn map_channel(
             response::channel::Header::PageHeaderRenderer(header) => {
                 let hdata = header.content.page_header_view_model;
                 // channel handle - subscriber count - video count
-                let md_rows = hdata.metadata.content_metadata_view_model.metadata_rows;
+                let md_rows = hdata.metadata.content_metadata_view_model.into_text_rows();
                 let (sub_part, vc_part) = if md_rows.len() > 1 {
                     let mp = &md_rows[1].metadata_parts;
                     (mp.first(), mp.get(1))

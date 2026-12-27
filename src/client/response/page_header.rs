@@ -27,10 +27,21 @@ pub(crate) struct PhMetadataView2 {
     pub metadata_rows: Vec<PhMetadataRow>,
 }
 
+impl PhMetadataView2 {
+    /// The rows that have text, without those that only have badges
+    pub fn into_text_rows(self) -> Vec<PhMetadataRow> {
+        let mut rows = self.metadata_rows;
+        rows.retain(|row| !row.metadata_parts.is_empty());
+        rows
+    }
+}
+
 #[serde_as]
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct PhMetadataRow {
+    /// Empty if the row has only badges
+    #[serde(default)]
     #[serde_as(as = "VecSkipError<_>")]
     pub metadata_parts: Vec<MetadataPart>,
     /// Badges of the row (members-only, ...)
