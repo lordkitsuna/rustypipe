@@ -317,11 +317,14 @@ impl MapResponse<ChannelInfo> for response::ChannelAbout {
             .into_iter()
             .filter_map(|l| {
                 let lv = l.channel_external_link_view_model;
-                if let TextComponent::Web { url, .. } = lv.link {
-                    Some((String::from(lv.title), util::sanitize_yt_url(&url)))
-                } else {
-                    None
-                }
+                let TextComponent::Web { url, .. } = lv.link else {
+                    return None;
+                };
+                let url = util::sanitize_yt_url(&url);
+                // The uploader chose it, and it must not run as JavaScript when clicked
+                let is_web = Url::parse(&url)
+                    .is_ok_and(|parsed| matches!(parsed.scheme(), "http" | "https"));
+                is_web.then(|| (String::from(lv.title), url))
             })
             .collect::<Vec<_>>();
 
@@ -962,6 +965,38 @@ mod tests {
             .unwrap();
         assert_eq!(map_res.c.links.len(), n_links - 1);
         assert_eq!(map_res.warnings.len(), 1);
+    }
+
+    #[test]
+    fn channel_info_has_only_web_links() {
+        let json_path = path!(*TESTFILES / "channel" / "channel_info.json");
+        let json_file = File::open(json_path).unwrap();
+        let mut json: serde_json::Value =
+            serde_json::from_reader(BufReader::new(json_file)).unwrap();
+        let links = json
+            .pointer_mut(
+                "/onResponseReceivedEndpoints/0/appendContinuationItemsAction/continuationItems/0\
+                 /aboutChannelRenderer/metadata/aboutChannelViewModel/links",
+            )
+            .and_then(serde_json::Value::as_array_mut)
+            .unwrap();
+        let n_links = links.len();
+        let url = links[0]
+            .pointer_mut(
+                "/channelExternalLinkViewModel/link/commandRuns/0/onTap/innertubeCommand\
+                 /urlEndpoint/url",
+            )
+            .unwrap();
+        *url = "https://www.youtube.com/redirect?q=javascript%3Aalert(1)".into();
+
+        let channel: response::ChannelAbout = serde_json::from_value(json).unwrap();
+        let map_res: MapResult<ChannelInfo> = channel
+            .map_response(&MapRespCtx::test("UC2DjFE7Xf11U-RZqWBigcVOQ"))
+            .unwrap();
+        assert_eq!(map_res.c.links.len(), n_links - 1);
+        for (_, url) in map_res.c.links {
+            assert!(url.starts_with("http"), "{url}");
+        }
     }
 
     /// Tokens of the sort buttons on channel pages, 2026-12-27
