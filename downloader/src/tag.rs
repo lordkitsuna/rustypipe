@@ -3,20 +3,30 @@
 use std::io::Cursor;
 use std::num::NonZeroU32;
 use std::path::Path;
+use std::time::Duration;
 
+use futures_util::StreamExt;
+use image::codecs::jpeg::JpegEncoder;
+use image::ImageFormat;
 use lofty::config::WriteOptions;
-use lofty::picture::Picture;
+use lofty::picture::{Picture, PictureType};
 use lofty::prelude::*;
 use lofty::tag::Tag;
 use once_cell::sync::Lazy;
 use regex::Regex;
-use reqwest::header;
+use reqwest::{header, Response};
 use rustypipe::model::richtext::ToPlaintext;
 use rustypipe::model::{TrackItem, VideoDetails, VideoPlayerDetails};
 use time::{Date, OffsetDateTime};
+use tokio::task;
 
 use crate::error::{DownloadError, Result};
 use crate::query::DownloadQuery;
+
+/// Largest accepted cover image in bytes
+const COVER_SIZE_LIMIT: usize = 20 * 1024 * 1024;
+/// Limit for one cover image request
+const COVER_TIMEOUT: Duration = Duration::from_secs(20);
 
 const YMD_FORMAT: &[time::format_description::FormatItem] =
     time::macros::format_description!("[year]-[month]-[day]");
@@ -38,160 +48,178 @@ impl DownloadQuery {
                 q.music_details(&self.video.id)
             )?,
         };
-        self.apply_audio_tags(file, details, player_details, track.track, track_nr)
-            .await
+        let track = track.track;
+        let cover = self.fetch_cover(&track, player_details).await?;
+
+        let file = file.to_owned();
+        let crop_cover = self.dl.i.crop_cover;
+        // Decoding and cropping the cover would block the async runtime
+        task::spawn_blocking(move || {
+            write_tags(&file, details, track, track_nr, cover, crop_cover)
+        })
+        .await
+        .map_err(|e| DownloadError::AudioTag(format!("tagging task: {e}").into()))?
     }
 
-    async fn apply_audio_tags(
+    async fn fetch_cover(
         &self,
-        file: &Path,
-        details: VideoDetails,
+        track: &TrackItem,
         player_details: &VideoPlayerDetails,
-        track: TrackItem,
-        track_nr: Option<u16>,
-    ) -> Result<()> {
-        let mut tagged_file = lofty::read_from_path(file)?;
-        let tag = match tagged_file.primary_tag_mut() {
-            Some(primary_tag) => primary_tag,
-            None => {
-                if let Some(first_tag) = tagged_file.first_tag_mut() {
-                    first_tag
-                } else {
-                    let tag_type = tagged_file.primary_tag_type();
-                    tagged_file.insert_tag(Tag::new(tag_type));
-
-                    tagged_file.primary_tag_mut()
-                        .expect("a file accepts a tag of its own primary type")
-                }
-            }
-        };
-
-        let description = details.description.to_plaintext();
-
-        tag.set_album(
-            track
-                .album
-                .map(|b| b.name)
-                .unwrap_or_else(|| track.name.clone()),
-        );
-        tag.set_artist(
-            track
-                .artists
-                .into_iter()
-                .next()
-                .map(|a| a.name)
-                .unwrap_or(details.channel.name),
-        );
-        tag.set_title(track.name);
-        if let Some(release_date) = extract_yt_release_date(&description, details.publish_date) {
-            if let Ok(date_str) = release_date.format(&YMD_FORMAT) {
-                tag.insert_text(ItemKey::RecordingDate, date_str);
-            }
-        }
-        tag.set_comment(description);
-        if let Some(track_nr) = track_nr {
-            tag.set_track(track_nr.into());
-        }
-
+    ) -> Result<Option<Cover>> {
         // For YTM tracks the music details contain a high quality, square cover image, but for music videos
         // the cover images are cropped and of worse resolution.
         // Therefore we switch to the thumbnails from the player data if the music details contain no square
         // thumbnails.
-        let thumbnail_music = track.cover.into_iter().max_by_key(|c| c.height);
-        let thumbnail = if thumbnail_music
-            .as_ref()
-            .map(|tn| tn.height == tn.width)
-            .unwrap_or_default()
-        {
-            thumbnail_music
-        } else {
-            let thumbnail_player = player_details
-                .thumbnail
-                .iter()
-                .max_by_key(|c| c.height)
-                .cloned();
-            thumbnail_player.or(thumbnail_music)
+        let thumbnail_music = track.cover.iter().max_by_key(|c| c.height);
+        let thumbnail = thumbnail_music
+            .filter(|tn| tn.height == tn.width)
+            .or_else(|| player_details.thumbnail.iter().max_by_key(|c| c.height))
+            .or(thumbnail_music);
+        let Some(thumbnail) = thumbnail else {
+            return Ok(None);
+        };
+        let is_square = thumbnail.height == thumbnail.width;
+
+        // Attempt to get the higher resolution, uncropped maxresdefault.jpg thumbnail if available
+        let mut resp = None;
+        if !is_square {
+            let url = format!("https://i.ytimg.com/vi/{}/maxresdefault.jpg", track.id);
+            resp = self.request_image(&url).await?.error_for_status().ok();
+        }
+        let resp = match resp {
+            Some(resp) => resp,
+            None => self
+                .request_image(&thumbnail.url)
+                .await?
+                .error_for_status()?,
         };
 
-        if let Some(thumbnail) = thumbnail {
-            // Attempt to get the higher resolution, uncropped maxresdefault.jpg thumbnail if available
-            let mut resp = None;
-            if thumbnail.height != thumbnail.width {
-                if let Ok(x) = self
-                    .dl
-                    .i
-                    .http
-                    .get(format!(
-                        "https://i.ytimg.com/vi/{}/maxresdefault.jpg",
-                        track.id
-                    ))
-                    .send()
-                    .await?
-                    .error_for_status()
-                {
-                    resp = Some(x);
-                }
-            }
-
-            let resp = match resp {
-                Some(resp) => resp,
-                None => self
-                    .dl
-                    .i
-                    .http
-                    .get(thumbnail.url)
-                    .send()
-                    .await?
-                    .error_for_status()?,
-            };
-
-            let img_type = resp
-                .headers()
-                .get(header::CONTENT_TYPE)
-                .and_then(|fmt| fmt.to_str().ok())
-                .and_then(image::ImageFormat::from_mime_type);
-            let img_bts = resp.bytes().await?;
-
-            let mut lofty_img = if self.dl.i.crop_cover {
-                // Crop cover image if it is not square
-                if thumbnail.height != thumbnail.width {
-                    let mut img = if let Some(fmt) = img_type {
-                        image::load_from_memory_with_format(&img_bts, fmt)?
-                    } else {
-                        image::load_from_memory(&img_bts)?
-                    };
-
-                    let crop = smartcrop::find_best_crop_no_borders(
-                        &img,
-                        NonZeroU32::MIN,
-                        NonZeroU32::MIN,
-                    )
-                    .map_err(|e| DownloadError::AudioTag(format!("image crop: {e}").into()))?
-                    .crop;
-                    img = img.crop_imm(crop.x, crop.y, crop.width, crop.height);
-                    let mut enc_bts = Vec::new();
-                    img.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
-                        &mut enc_bts,
-                        90,
-                    ))?;
-                    let mut rd = Cursor::new(enc_bts);
-                    Picture::from_reader(&mut rd)?
-                } else {
-                    let mut rd = Cursor::new(img_bts);
-                    Picture::from_reader(&mut rd)?
-                }
-            } else {
-                let mut rd = Cursor::new(img_bts);
-                Picture::from_reader(&mut rd)?
-            };
-
-            lofty_img.set_pic_type(lofty::picture::PictureType::CoverFront);
-            tag.set_picture(0, lofty_img);
-        }
-
-        tag.save_to_path(file, WriteOptions::default())?;
-        Ok(())
+        let format = resp
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|fmt| fmt.to_str().ok())
+            .and_then(ImageFormat::from_mime_type);
+        Ok(Some(Cover {
+            data: read_limited(resp, COVER_SIZE_LIMIT).await?,
+            format,
+            is_square,
+        }))
     }
+
+    async fn request_image(&self, url: &str) -> Result<Response> {
+        let resp = self.dl.i.http.get(url).timeout(COVER_TIMEOUT).send().await?;
+        Ok(resp)
+    }
+}
+
+/// Cover image as sent by the server
+struct Cover {
+    data: Vec<u8>,
+    format: Option<ImageFormat>,
+    is_square: bool,
+}
+
+impl Cover {
+    /// Crop the image to a square
+    fn crop(self) -> Result<Self> {
+        let img = match self.format {
+            Some(format) => image::load_from_memory_with_format(&self.data, format)?,
+            None => image::load_from_memory(&self.data)?,
+        };
+
+        let crop = smartcrop::find_best_crop_no_borders(&img, NonZeroU32::MIN, NonZeroU32::MIN)
+            .map_err(|e| DownloadError::AudioTag(format!("image crop: {e}").into()))?
+            .crop;
+        let img = img.crop_imm(crop.x, crop.y, crop.width, crop.height);
+        let mut data = Vec::new();
+        img.write_with_encoder(JpegEncoder::new_with_quality(&mut data, 90))?;
+        Ok(Self {
+            data,
+            format: Some(ImageFormat::Jpeg),
+            is_square: true,
+        })
+    }
+}
+
+/// Read the body of an answer, an error if it is longer than `limit` bytes
+async fn read_limited(resp: Response, limit: usize) -> Result<Vec<u8>> {
+    let mut data = Vec::new();
+    let mut stream = resp.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk?;
+        if chunk.len() > limit.saturating_sub(data.len()) {
+            return Err(DownloadError::AudioTag(
+                format!("cover image is larger than {limit} bytes").into(),
+            ));
+        }
+        data.extend_from_slice(&chunk);
+    }
+    Ok(data)
+}
+
+fn write_tags(
+    file: &Path,
+    details: VideoDetails,
+    track: TrackItem,
+    track_nr: Option<u16>,
+    cover: Option<Cover>,
+    crop_cover: bool,
+) -> Result<()> {
+    let mut tagged_file = lofty::read_from_path(file)?;
+    let tag = match tagged_file.primary_tag_mut() {
+        Some(primary_tag) => primary_tag,
+        None => {
+            if let Some(first_tag) = tagged_file.first_tag_mut() {
+                first_tag
+            } else {
+                let tag_type = tagged_file.primary_tag_type();
+                tagged_file.insert_tag(Tag::new(tag_type));
+
+                tagged_file
+                    .primary_tag_mut()
+                    .expect("a file accepts a tag of its own primary type")
+            }
+        }
+    };
+
+    let description = details.description.to_plaintext();
+
+    tag.set_album(
+        track
+            .album
+            .map(|b| b.name)
+            .unwrap_or_else(|| track.name.clone()),
+    );
+    tag.set_artist(
+        track
+            .artists
+            .into_iter()
+            .next()
+            .map(|a| a.name)
+            .unwrap_or(details.channel.name),
+    );
+    tag.set_title(track.name);
+    if let Some(release_date) = extract_yt_release_date(&description, details.publish_date) {
+        if let Ok(date_str) = release_date.format(&YMD_FORMAT) {
+            tag.insert_text(ItemKey::RecordingDate, date_str);
+        }
+    }
+    tag.set_comment(description);
+    if let Some(track_nr) = track_nr {
+        tag.set_track(track_nr.into());
+    }
+
+    if let Some(mut cover) = cover {
+        if crop_cover && !cover.is_square {
+            cover = cover.crop()?;
+        }
+        let mut picture = Picture::from_reader(&mut Cursor::new(cover.data))?;
+        picture.set_pic_type(PictureType::CoverFront);
+        tag.set_picture(0, picture);
+    }
+
+    tag.save_to_path(file, WriteOptions::default())?;
+    Ok(())
 }
 
 fn extract_yt_release_date(
